@@ -45,6 +45,7 @@ internal class ConsoleSettingsOverlay(
     private val onOpenKeyMapper: () -> Unit,
     private val onDisplayScaleChanged: () -> Unit = {},
     private val onThemeChanged: () -> Unit = {},
+    private val onCoverStyleChanged: () -> Unit = {},
     private val onUiPrefsChanged: () -> Unit = {},
     private val onClearArtCache: () -> Unit,
     private val onCheckUpdates: () -> Unit,
@@ -607,6 +608,7 @@ internal class ConsoleSettingsOverlay(
             Cat.DISPLAY -> {
                 val themeMode = ConsoleStore.themeMode(context)
                 val animSpeed = ConsoleStore.uiAnimationSpeed(context)
+                val coverStyle = ConsoleStore.coverArtStyle(context)
                 val scaleStep = ConsoleStore.uiScaleStep(context)
                 rightRows.add(
                     SettingRow(
@@ -663,6 +665,32 @@ internal class ConsoleSettingsOverlay(
                             ConsoleStore.setUiAnimationSpeed(context, next)
                             ConsoleAnim.sync(context)
                             note("UI animations: ${next.label}")
+                            rebuildRight()
+                        }
+                    }
+                )
+                rightRows.add(
+                    SettingRow(
+                        title = "Cover Art Style",
+                        subtitle = "Choose full retail box covers or cartridge sticker labels",
+                        value = coverStyle.label,
+                        valueColor = ConsoleTheme.accent,
+                    ) {
+                        val styles = CoverArtStyle.entries
+                        val opts = styles.map {
+                            PickerOption(
+                                label = it.label,
+                                detail = when (it) {
+                                    CoverArtStyle.BOX_COVERS -> "Full retail box art (falls back to cart label)"
+                                    CoverArtStyle.CARTRIDGE_LABELS -> "Physical cartridge sticker art"
+                                },
+                            )
+                        }
+                        openChoicePicker("Cover Art Style", "Preferred game artwork", opts, styles.indexOf(coverStyle)) { idx ->
+                            val next = styles[idx]
+                            ConsoleStore.setCoverArtStyle(context, next)
+                            onCoverStyleChanged()
+                            note("Cover art: ${next.label}")
                             rebuildRight()
                         }
                     }

@@ -2,6 +2,10 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.1.0 — 27 December 2026
+- Added retail **Box Covers** support (`BoxCoverFetcher` / `BoxCoverMatcher` powered by **Libretro Thumbnails** `Named_Boxarts`) across all 14 non-PICO-8 classic platforms with cached per-repo indexes, smart title/region matching, 480 px downscaling, and live progress reporting.
+- Added **Cover Art Style** picker (**Box Covers** default / **Cartridge Labels**) in **Settings → Display & UI**, keeping `BoxCovers/` and `Labels/` stored separately so switching is instant with graceful fallback.
+
 ## v1.0.2 — 27 December 2026
 - Added OS-independent wall-clock `Choreographer` animator (`ConsoleAnim`, 0 CPU / 0 FPS idle) so animations run smoothly even when handheld firmware (e.g. GammaOS Lite) sets Android's global `animator_duration_scale` to `0`.
 - Added **UI Animations** speed picker (`Smooth` / `Fast` / `Off`) in **Settings → Display & UI**.

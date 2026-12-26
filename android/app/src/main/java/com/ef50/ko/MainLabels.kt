@@ -80,21 +80,8 @@ internal fun MainActivity.startAutoCartLabels() {
                 // successful saved label for an idle carousel repaint.
                 // Status/UI snapshots are completely separate.
                 val keepGoing = { autoLabelsMayRun() }
-                if (artworkRefreshRequested.getAndSet(false)) {
-                    PortableArtwork.beginRefresh(applicationContext)
-                    AutoCartLabels.resetForRefresh()
-                    HomeCartLabels.resetForRefresh()
-                    autoLabelsOwnPassDone = false
-                    val shelves = CartStudioCatalog.games(applicationContext).map { it.platform }.toSet()
-                    if (!SlotArtSet.refreshLibrary(applicationContext, shelves, keepGoing)) {
-                        artworkRefreshRequested.set(true)
-                        return@execute
-                    }
-                    ArtNames.forget()
-                    val required = shelves.toMutableSet()
-                    if (Systems.GB in required || Systems.GBC in required) { required.add(Systems.GB); required.add(Systems.GBC) }
-                    manualCatalogueFailed.set(!SlotArtSet.hasFreshIndexes(applicationContext, required.toList()))
-                }
+                val useBoxCovers = com.ef50.ko.ui.ConsoleStore.coverArtStyle(this) ==
+                    com.ef50.ko.ui.CoverArtStyle.BOX_COVERS
                 val savedLabel: (String) -> Unit = { uri ->
                     autoLabelUpdates.add(uri)
                     consoleShell?.onCoverSaved(uri)
@@ -110,27 +97,53 @@ internal fun MainActivity.startAutoCartLabels() {
                         }
                     }
                 }
-                // PICO-8 carts carry their labels: no network needed.
-                Pico8Labels.fill(applicationContext, shouldContinue = keepGoing, onSaved = savedLabel)
-                HomeCartLabels.announce(applicationContext)
-                if (!autoLabelsOwnPassDone) {
-                    // Both catalogue families precede slow external fallback.
-                    val focus = ArtworkPriority.focus(applicationContext)
-                    val platform = CartStudioCatalog.games(applicationContext)
-                        .firstOrNull { it.uri == focus }?.platform
-                    if (platform != null && platform in Systems.HOME_PLATFORMS) {
-                        HomeCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
-                        AutoCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
-                    } else {
-                        AutoCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
-                        HomeCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
+                if (useBoxCovers) {
+                    if (artworkRefreshRequested.getAndSet(false)) {
+                        BoxCoverFetcher.resetForRefresh(applicationContext)
+                        manualCatalogueFailed.set(false)
                     }
-                    autoLabelsOwnPassDone = keepGoing()
+                    // PICO-8 carts carry their own pictures: no network needed.
+                    Pico8Labels.fill(applicationContext, shouldContinue = keepGoing, onSaved = savedLabel)
+                    anotherBatch = BoxCoverFetcher.fill(applicationContext, keepGoing, savedLabel)
+                    passesFinished = keepGoing()
+                } else {
+                    if (artworkRefreshRequested.getAndSet(false)) {
+                        PortableArtwork.beginRefresh(applicationContext)
+                        AutoCartLabels.resetForRefresh()
+                        HomeCartLabels.resetForRefresh()
+                        autoLabelsOwnPassDone = false
+                        val shelves = CartStudioCatalog.games(applicationContext).map { it.platform }.toSet()
+                        if (!SlotArtSet.refreshLibrary(applicationContext, shelves, keepGoing)) {
+                            artworkRefreshRequested.set(true)
+                            return@execute
+                        }
+                        ArtNames.forget()
+                        val required = shelves.toMutableSet()
+                        if (Systems.GB in required || Systems.GBC in required) { required.add(Systems.GB); required.add(Systems.GBC) }
+                        manualCatalogueFailed.set(!SlotArtSet.hasFreshIndexes(applicationContext, required.toList()))
+                    }
+                    // PICO-8 carts carry their labels: no network needed.
+                    Pico8Labels.fill(applicationContext, shouldContinue = keepGoing, onSaved = savedLabel)
+                    HomeCartLabels.announce(applicationContext)
+                    if (!autoLabelsOwnPassDone) {
+                        // Both catalogue families precede slow external fallback.
+                        val focus = ArtworkPriority.focus(applicationContext)
+                        val platform = CartStudioCatalog.games(applicationContext)
+                            .firstOrNull { it.uri == focus }?.platform
+                        if (platform != null && platform in Systems.HOME_PLATFORMS) {
+                            HomeCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
+                            AutoCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
+                        } else {
+                            AutoCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
+                            HomeCartLabels.fill(applicationContext, keepGoing, savedLabel, ownOnly = true)
+                        }
+                        autoLabelsOwnPassDone = keepGoing()
+                    }
+                    // Existing permissive matching and paced sources.
+                    anotherBatch = AutoCartLabels.fill(applicationContext, keepGoing, savedLabel)
+                    anotherBatch = HomeCartLabels.fill(applicationContext, keepGoing, savedLabel) || anotherBatch
+                    passesFinished = keepGoing()
                 }
-                // Existing permissive matching and paced sources.
-                anotherBatch = AutoCartLabels.fill(applicationContext, keepGoing, savedLabel)
-                anotherBatch = HomeCartLabels.fill(applicationContext, keepGoing, savedLabel) || anotherBatch
-                passesFinished = keepGoing()
                 // Carts whose region the label search learnt (DumpRegions):
                 // the library is read again so the shelf draws their shell.
                 if (DumpRegions.takeChanged()) uiHandler.post { if (!isDestroyed) rescanForRegions() }
@@ -246,8 +259,10 @@ internal fun MainActivity.startAutoCartLabels() {
                     // Wait until the earliest bounded network/DAT
                     // retry is due. Fresh unchecked ROMs follow one
                     // second after the previous batch.
-                    uiHandler.postDelayed({ startAutoCartLabels() },
-                        AutoCartLabels.nextBatchDelayMs())
+                    val delayMs = if (com.ef50.ko.ui.ConsoleStore.coverArtStyle(this) ==
+                        com.ef50.ko.ui.CoverArtStyle.BOX_COVERS
+                    ) BoxCoverFetcher.nextBatchDelayMs() else AutoCartLabels.nextBatchDelayMs()
+                    uiHandler.postDelayed({ startAutoCartLabels() }, delayMs)
                 }
             }
         }

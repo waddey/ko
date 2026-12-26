@@ -17,4 +17,7 @@ internal object CartLabelPaths {
         if (!file.exists() && GameKeys.copyFromTwin(dir, romUri, ".png", file)) carried?.invoke(romUri)
         return file
     }
+
+    fun boxFile(filesDir: File, romUri: String): File =
+        GameKeys.file(File(filesDir, "BoxCovers"), romUri, ".png")
 }

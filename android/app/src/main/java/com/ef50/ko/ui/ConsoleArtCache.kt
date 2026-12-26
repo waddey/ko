@@ -78,7 +78,13 @@ internal class ConsoleArtCache(context: Context) {
                         loadAppIcon(uri.removePrefix("android://"), 160)
                     } else {
                         val file = try {
-                            CartLabelPaths.file(filesDir, uri)
+                            if (ConsoleStore.coverArtStyle(appContext) == CoverArtStyle.BOX_COVERS) {
+                                val box = CartLabelPaths.boxFile(filesDir, uri)
+                                if (box.isFile && box.length() > 0L) box
+                                else CartLabelPaths.file(filesDir, uri)
+                            } else {
+                                CartLabelPaths.file(filesDir, uri)
+                            }
                         } catch (_: Exception) {
                             null
                         }

@@ -1,20 +1,18 @@
-## ko. v1.0.2 (Minor Fix — `com.ef50.ko`)
+## ko. v1.1.0 (Stable — `com.ef50.ko`)
 
-### What's Fixed
-- **Animations Now Work With OS Animation Scale = `0`:** Custom handheld firmware (such as GammaOS Next Lite) sets Android's global `animator_duration_scale`, `transition_animation_scale`, and `window_animation_scale` to `0`, causing standard `ValueAnimator` / `view.animate()` calls to complete in `0 ms`.
-- Added **`ConsoleAnim`**, a lightweight wall-clock `Choreographer` animator (`0 CPU / 0 FPS` idle) that powers:
-  - Sliding platform pill glide (position, width & centered scroll)
-  - Directional platform grid & header transitions
-  - Collapsible Search bar slide/fade & `R2` Letter-Jump HUD pop-in
-  - Focused card scale & lift (`1.035×`, `-3 dp`)
-  - Settings category transitions, Key Mapper tab transitions, and overlay fade/pop-ins
-- **New `UI Animations` Setting:** Pick **Smooth** (`1.0×`), **Fast** (`0.55×`), or **Off** (`Instant`) under **Settings → Display & UI**.
+### What's New
+- **Full Retail Box Covers (Default) + Choice (`Box Covers` / `Cartridge Labels`)**
+  - Added **`BoxCoverFetcher`** & pure-JVM **`BoxCoverMatcher`** powered by **Libretro Thumbnails** (`Named_Boxarts`) across all 14 non-PICO-8 classic platforms (`GBA`, `GB`, `GBC`, `NES`, `SNES`, `MD`, `SMS`, `GG`, `NGP`, `WS`, `LYNX`, `POKEMINI`, `PCE`, `NEOGEO`).
+  - Uses cached single-call GitHub tree indexes (`cacheDir/box-art-index/`, 14-day TTL) with direct raw fallback, smart region/title/Neo Geo matching, 480 px PNG downscaling, persistent miss caching (`.misses.tsv`), and live top-bar `Covers X/Y` progress.
+  - Stored separately in `BoxCovers/` so switching between **`Box Covers`** and **`Cartridge Labels`** in **Settings → Display & UI → Cover Art Style** is instant, with seamless fallback to existing cartridge labels while box covers download.
+- **Repository Cleanup**
+  - Removed legacy unused `branding/slot-for-android/`, `docs/`, and `AGENTS.md`, and updated GitHub issue templates for **`ko.`**.
 
 ### Credits
-Built by **waddey** (GPL-3.0-or-later). Credits to **Baggio94** (`slot-for-android`), **Brandon Kowalski** (original `slot.`), **Markus (MarkusMaribu)** (original artwork), **Libretro Team**, **RetroAchievements / rcheevos**, and **Kotlin / AOSP**.
+Built by **waddey** (GPL-3.0-or-later). Credits to **Baggio94** (`slot-for-android`), **Brandon Kowalski** (original `slot.`), **Markus (MarkusMaribu)** (original artwork), **Libretro Team**, **Libretro Thumbnails**, **RetroAchievements / rcheevos**, and **Kotlin / AOSP**.
 
 ### Verification
-- Package ID: `com.ef50.ko`, App Label: `ko.`, `versionCode = 5`, `versionName = 1.0.2`, ABI: `arm64-v8a`
+- Package ID: `com.ef50.ko`, App Label: `ko.`, `versionCode = 6`, `versionName = 1.1.0`, ABI: `arm64-v8a`
 - Signed with `CN=slot-lowram, O=community, C=US` (`305cbbe5b913172971838f48abc5c69dee0ac35b1cb8b34161671d94ad5765db`)
-- APK Size: `93,751,834` bytes (**89.41 MB**)
-- APK SHA-256: `14009ed57a576244178beecf81ae279e66e0d24a30156397b6993d9174c30691`
+- APK Size: `93,780,506` bytes (**89.44 MB**)
+- APK SHA-256: `d6aad9204e5553baee5994e041fa6d6e7d15fcf2eb727cf49c122604fa47daf4`

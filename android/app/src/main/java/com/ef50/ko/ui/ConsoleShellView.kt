@@ -65,6 +65,7 @@ internal class ConsoleShellView(
     private val onRestoreHiddenGames: () -> Unit = {},
     private val onRemoveDuplicateRoms: () -> Unit = {},
     private val onThemeChangedExternal: () -> Unit = {},
+    private val onCoverStyleChanged: () -> Unit = {},
     private val onTogglePlatform: (platformKey: String, hideNow: Boolean) -> Unit,
     private val onPickRomFolder: () -> Unit,
     private val onPickBiosFolder: () -> Unit,
@@ -1405,6 +1406,7 @@ internal class ConsoleShellView(
                 applyTheme()
                 onThemeChangedExternal()
             },
+            onCoverStyleChanged = onCoverStyleChanged,
             onUiPrefsChanged = {
                 cols = computeCols()
                 grid.numColumns = cols

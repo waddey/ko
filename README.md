@@ -4,7 +4,7 @@
 
 **A fast, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered from the ground up for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain — with built-in libretro cores for 15 classic platforms.**
 
-[![Download ko. v1.0.2](https://img.shields.io/badge/Stable-ko.%20v1.0.2%20(com.ef50.ko)-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.0.2/ko-1.0.2-arm64.apk)
+[![Download ko. v1.1.0](https://img.shields.io/badge/Stable-ko.%20v1.1.0%20(com.ef50.ko)-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.0/ko-1.1.0-arm64.apk)
 [![Releases](https://img.shields.io/badge/Releases-GitHub-161920?style=for-the-badge&logo=github&logoColor=white)](https://github.com/waddey/ko/releases)
 
 ---
@@ -36,10 +36,12 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 
 ---
 
-## What's New in `ko. v1.0.2` (Minor Fix)
+## What's New in `ko. v1.1.0`
 
-- **Animations Now Work Even With OS Animation Scale = `0`:** Custom handheld ROMs (like GammaOS Lite) disable Android's global `animator_duration_scale`, which made `ValueAnimator` / `view.animate()` instant. **`ko.`** now uses a tiny wall-clock `Choreographer` animator (`ConsoleAnim`, 0 CPU / 0 FPS idle) so the sliding platform pill, grid slides, card scale/lift, search bar, letter HUD, and overlay transitions animate smoothly on every device.
-- **New `UI Animations` Setting:** Pick **Smooth** (`1.0×`), **Fast** (`0.55×`), or **Off** (`Instant`) under **Settings → Display & UI**.
+- **Box Covers Support + Choice (`Box Covers` / `Cartridge Labels`):**
+  - **`Box Covers`** is now the default across all classic platforms, pulling clean retail box art from **Libretro Thumbnails** (`Named_Boxarts`) into `BoxCovers/` with smart region matching and a seamless fallback to existing cartridge labels.
+  - Switch instantly between **`Box Covers`** and **`Cartridge Labels`** anytime in **Settings → Display & UI → Cover Art Style**.
+- **Includes All `v1.0.x` Polish:** OS-independent `Choreographer` animations (even when `animator_duration_scale = 0`), sliding platform pill glide, Display & UI option pickers, Stable/Beta update channel, and live cover art progress.
 
 ---
 
@@ -94,7 +96,7 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 
 | Release | Package | SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **[`v1.0.2`](https://github.com/waddey/ko/releases/tag/v1.0.2)** *(Stable · Latest)* | [`ko-1.0.2-arm64.apk`](https://github.com/waddey/ko/releases/download/v1.0.2/ko-1.0.2-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.0.2/SHA256SUMS.txt) | See `SHA256SUMS.txt` | OS-independent `Choreographer` animations (fixes `animator_duration_scale = 0` on GammaOS Lite) + `UI Animations` speed picker. |
+| **[`v1.1.0`](https://github.com/waddey/ko/releases/tag/v1.1.0)** *(Stable · Latest)* | [`ko-1.1.0-arm64.apk`](https://github.com/waddey/ko/releases/download/v1.1.0/ko-1.1.0-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.0/SHA256SUMS.txt) | See `SHA256SUMS.txt` | Full retail **Box Covers** (default) with instant switch to **Cartridge Labels** in Settings → Display & UI. |
 
 > **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Updates install seamlessly via **Settings → System → Check for Updates**.
 
@@ -128,5 +130,6 @@ gradle :app:assembleRelease :app:testDebugUnitTest \
 - **[Brandon Kowalski](https://github.com/BrandonKowalski/slot)** — original **slot.** playshell.
 - **[Markus (MarkusMaribu)](https://github.com/MarkusMaribu)** — original artwork.
 - **[Libretro Team & Core Authors](https://www.libretro.com/)** — emulation cores: mGBA, gpSP, Gambatte, SameBoy, FCEUmm, Nestopia, Snes9x, bsnes, Genesis Plus GX, PicoDrive, Gearsystem, Beetle PCE / NGP / WonderSwan / Lynx, FinalBurn Neo, Geolith, PokeMini, and Fake-08.
+- **[Libretro Thumbnails](https://github.com/libretro-thumbnails)** — retail box art catalog (`Named_Boxarts`).
 - **[RetroAchievements](https://retroachievements.org/) & [rcheevos](https://github.com/RetroAchievements/rcheevos)** — achievement tracking and offline badge caching.
 - **Kotlin & Android Open Source Project (AOSP)** — UI framework, input routing, and vector rendering.

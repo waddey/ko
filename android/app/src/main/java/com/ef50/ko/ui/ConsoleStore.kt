@@ -19,6 +19,11 @@ internal enum class UiAnimationSpeed(val label: String, val scale: Float) {
     OFF("Off", 0.0f),
 }
 
+internal enum class CoverArtStyle(val label: String) {
+    BOX_COVERS("Box Covers"),
+    CARTRIDGE_LABELS("Cartridge Labels"),
+}
+
 internal enum class AccentPreset(val label: String) {
     SKY("Sky Cyan"),
     EMERALD("Emerald"),
@@ -86,6 +91,7 @@ internal object ConsoleStore {
     private const val KEY_EXTRA_KEY_TRIGGERS = "extra_key_triggers"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_UI_ANIM_SPEED = "ui_animation_speed"
+    private const val KEY_COVER_ART_STYLE = "cover_art_style"
     private const val KEY_KID_SAFE_MODE = "kid_safe_mode"
     private const val KEY_BATTERY_DISPLAY_MODE = "battery_display_mode"
     private const val KEY_SHOW_WIFI_ICON = "show_wifi_icon"
@@ -243,6 +249,15 @@ internal object ConsoleStore {
 
     fun setUiAnimationSpeed(context: Context, speed: UiAnimationSpeed) {
         prefs(context).edit().putString(KEY_UI_ANIM_SPEED, speed.name).apply()
+    }
+
+    fun coverArtStyle(context: Context): CoverArtStyle {
+        val raw = prefs(context).getString(KEY_COVER_ART_STYLE, CoverArtStyle.BOX_COVERS.name)
+        return CoverArtStyle.entries.firstOrNull { it.name == raw } ?: CoverArtStyle.BOX_COVERS
+    }
+
+    fun setCoverArtStyle(context: Context, style: CoverArtStyle) {
+        prefs(context).edit().putString(KEY_COVER_ART_STYLE, style.name).apply()
     }
 
     fun isKidSafeMode(context: Context): Boolean =

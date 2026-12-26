@@ -113,6 +113,11 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onThemeChangedExternal = {
             rootFrame?.setBackgroundColor(ConsoleTheme.bg)
         },
+        onCoverStyleChanged = {
+            consoleShell?.clearArtCache()
+            AutoCartLabelDiagnostics.clear()
+            startAutoCartLabels()
+        },
         onTogglePlatform = { platformKey, hideNow ->
             organizerWorker.execute {
                 val cmd = JSONObject().put("action", "hide_system").put("key", platformKey).put("enabled", hideNow)
@@ -166,6 +171,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                         "• SIL Open Font License (OFL) label fonts & system sans-serif / monospace\n" +
                         "• Custom geometric SVG vector icons & controller glyphs\n" +
                         "• RetroAchievements & rcheevos\n" +
+                        "• Libretro Thumbnails — Official box art catalog\n" +
                         "• ScreenScraper & RomM integrations",
                 )
                 dialog.addButton("Close") { dialog.dismiss() }
