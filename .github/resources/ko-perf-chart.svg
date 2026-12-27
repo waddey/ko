@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 392" width="920" height="392" role="img" aria-label="Idle memory comparison between ko. and similar Android handheld frontends">
+  <defs>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Arial, sans-serif; }
+      .title { font-size: 20px; font-weight: 800; fill: #f3f5f8; letter-spacing: -0.3px; }
+      .sub { font-size: 13px; fill: #9aa6ba; }
+      .label { font-size: 14px; font-weight: 700; fill: #f3f5f8; }
+      .meta { font-size: 12px; fill: #8b98ae; }
+      .val { font-size: 14px; font-weight: 800; fill: #f3f5f8; }
+      .axis { font-size: 11px; fill: #68758b; }
+      .tag-m { font-size: 10.5px; font-weight: 700; fill: #22c55e; }
+      .tag-t { font-size: 10.5px; font-weight: 700; fill: #9aa6ba; }
+      .foot { font-size: 11.5px; fill: #738199; }
+    </style>
+  </defs>
+
+  <!-- Card background -->
+  <rect x="0.5" y="0.5" width="919" height="391" rx="16" fill="#141820" stroke="#252c3b" stroke-width="1"/>
+
+  <!-- Header -->
+  <text class="t title" x="34" y="42">Idle Memory Comparison (Lower is Better)</text>
+  <text class="t sub" x="34" y="64">Total PSS while browsing ~3,500 games on a 3 GB Android handheld</text>
+
+  <!-- Grid lines (plot area x: 34..886, width: 852? Better: bar area x: 320..816, width: 496 -> 600 MB scale) -->
+  <!-- Wait: stacked bar layout looks cleaner and never truncates long labels! Bar area x: 34..800, width: 766 -> 600 MB = 766px (1.2767 px/MB) -->
+  <g stroke="#222a38" stroke-width="1" stroke-dasharray="3 4">
+    <line x1="34" y1="90" x2="34" y2="332"/>
+    <line x1="225.5" y1="90" x2="225.5" y2="332"/>
+    <line x1="417" y1="90" x2="417" y2="332"/>
+    <line x1="608.5" y1="90" x2="608.5" y2="332"/>
+    <line x1="800" y1="90" x2="800" y2="332"/>
+  </g>
+  <text class="t axis" x="34" y="348" text-anchor="middle">0 MB</text>
+  <text class="t axis" x="225.5" y="348" text-anchor="middle">150 MB</text>
+  <text class="t axis" x="417" y="348" text-anchor="middle">300 MB</text>
+  <text class="t axis" x="608.5" y="348" text-anchor="middle">450 MB</text>
+  <text class="t axis" x="800" y="348" text-anchor="middle">600 MB</text>
+
+  <!-- Row 1: ko. (123.4 MB -> 157.5px) -->
+  <text class="t label" x="34" y="110">ko. (Pure Kotlin Views, 15 built-in cores)</text>
+  <rect x="358" y="96" width="66" height="19" rx="9.5" fill="rgba(34,197,94,0.14)" stroke="rgba(34,197,94,0.45)" stroke-width="1"/>
+  <text class="t tag-m" x="391" y="109" text-anchor="middle">Measured</text>
+  <text class="t meta" x="886" y="110" text-anchor="end">22.5 MB native heap, 0 KB GLES, 0 FPS idle</text>
+  <rect x="34" y="119" width="766" height="22" rx="11" fill="#1d2330"/>
+  <rect x="34" y="119" width="157.5" height="22" rx="11" fill="#22c55e"/>
+  <text class="t val" x="814" y="135">123 MB</text>
+
+  <!-- Row 2: Native Android Launchers (~280 MB -> 357.5px) -->
+  <text class="t label" x="34" y="168">Native Android Launchers (Daijisho / Beacon)</text>
+  <rect x="394" y="154" width="56" height="19" rx="9.5" fill="#1d2330" stroke="#30394d" stroke-width="1"/>
+  <text class="t tag-t" x="422" y="167" text-anchor="middle">Typical</text>
+  <text class="t meta" x="886" y="168" text-anchor="end">240-320 MB typical, external emulators needed</text>
+  <rect x="34" y="177" width="766" height="22" rx="11" fill="#1d2330"/>
+  <rect x="34" y="177" width="357.5" height="22" rx="11" fill="#38bdf8" opacity="0.88"/>
+  <text class="t val" x="814" y="193">~280 MB</text>
+
+  <!-- Row 3: OpenGL / Qt Frontends (~410 MB -> 523.4px) -->
+  <text class="t label" x="34" y="226">OpenGL / Qt Frontends (ES-DE / Pegasus)</text>
+  <rect x="368" y="212" width="56" height="19" rx="9.5" fill="#1d2330" stroke="#30394d" stroke-width="1"/>
+  <text class="t tag-t" x="396" y="225" text-anchor="middle">Typical</text>
+  <text class="t meta" x="886" y="226" text-anchor="end">360-460 MB typical, active GLES surface</text>
+  <rect x="34" y="235" width="766" height="22" rx="11" fill="#1d2330"/>
+  <rect x="34" y="235" width="523.4" height="22" rx="11" fill="#f59e0b" opacity="0.88"/>
+  <text class="t val" x="814" y="251">~410 MB</text>
+
+  <!-- Row 4: Heavy 3D GL Carousel Frontend (578.6 MB -> 738.7px) -->
+  <text class="t label" x="34" y="284">Heavy 3D GL Carousel Frontend (Baseline)</text>
+  <rect x="372" y="270" width="66" height="19" rx="9.5" fill="rgba(34,197,94,0.14)" stroke="rgba(34,197,94,0.45)" stroke-width="1"/>
+  <text class="t tag-m" x="405" y="283" text-anchor="middle">Measured</text>
+  <text class="t meta" x="886" y="284" text-anchor="end">550.8 MB native heap, continuous GLES scene</text>
+  <rect x="34" y="293" width="766" height="22" rx="11" fill="#1d2330"/>
+  <rect x="34" y="293" width="738.7" height="22" rx="11" fill="#f87171" opacity="0.9"/>
+  <text class="t val" x="814" y="309">579 MB</text>
+
+  <!-- Footer -->
+  <line x1="34" y1="360" x2="886" y2="360" stroke="#222a38" stroke-width="1"/>
+  <text class="t foot" x="34" y="378">Measured values captured via dumpsys meminfo (2.82 GiB RAM, 3,537 games). Typical values are approximate ranges and vary by theme, artwork cache, and library size.</text>
+</svg>

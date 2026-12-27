@@ -235,6 +235,100 @@
       margin-top: 2px;
     }
 
+    /* Perf chart */
+    .perf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px 20px;
+      box-shadow: var(--shadow);
+    }
+    .chart-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 6px;
+    }
+    .chart-row-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .chart-name-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .badge-kind {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface-elev);
+      color: var(--ink-sec);
+      border: 1px solid var(--border);
+    }
+    .badge-kind.measured {
+      background: rgba(34, 197, 94, 0.14);
+      color: #22c55e;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+    .chart-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .chart-bar-line {
+      display: grid;
+      grid-template-columns: 1fr 82px;
+      align-items: center;
+      gap: 14px;
+    }
+    .chart-track {
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface-elev);
+      overflow: hidden;
+    }
+    .chart-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+    .chart-val {
+      font-size: 14px;
+      font-weight: 800;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .chart-axis {
+      display: grid;
+      grid-template-columns: 1fr 82px;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .chart-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .chart-note {
+      margin: 16px 0 0;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
     /* Sections */
     section { padding: 34px 0; }
     .sec-title {
@@ -372,6 +466,7 @@
       </a>
       <nav class="nav-links">
         <a class="hide-sm" href="#screenshots">Screenshots</a>
+        <a class="hide-sm" href="#performance">Benchmarks</a>
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#install">Install</a>
         <a class="hide-sm" href="https://github.com/waddey/ko">GitHub</a>
@@ -438,6 +533,70 @@
         <div class="sub">100% event-driven UI</div>
       </div>
     </div>
+
+    <section id="performance">
+      <h2 class="sec-title">Frontend performance comparison</h2>
+      <p class="sec-sub">Idle memory on a 3 GB Android handheld with ~3,500 games. Lower is better.</p>
+      <div class="tabs" role="tablist" aria-label="Benchmark metrics">
+        <button class="tab active" type="button" data-chart="pss">Total Idle RAM (PSS)</button>
+        <button class="tab" type="button" data-chart="heap">Idle Native Heap &amp; GPU</button>
+      </div>
+      <div class="perf-card">
+        <div class="chart-rows" id="chart-rows">
+          <div class="chart-row" data-key="ko">
+            <div class="chart-row-head">
+              <span class="chart-name-wrap">ko. (Pure Kotlin Views, 15 built-in cores) <span class="badge-kind measured">Measured</span></span>
+              <span class="chart-meta">22.5 MB native heap, 0 KB GLES, 0 FPS idle</span>
+            </div>
+            <div class="chart-bar-line">
+              <div class="chart-track"><div class="chart-fill" style="width:20.6%;background:#22c55e;"></div></div>
+              <div class="chart-val">123 MB</div>
+            </div>
+          </div>
+          <div class="chart-row" data-key="native">
+            <div class="chart-row-head">
+              <span class="chart-name-wrap">Native Android Launchers (Daijisho / Beacon) <span class="badge-kind">Typical</span></span>
+              <span class="chart-meta">240-320 MB typical, external emulators needed</span>
+            </div>
+            <div class="chart-bar-line">
+              <div class="chart-track"><div class="chart-fill" style="width:46.7%;background:#38bdf8;opacity:0.88;"></div></div>
+              <div class="chart-val">~280 MB</div>
+            </div>
+          </div>
+          <div class="chart-row" data-key="glqt">
+            <div class="chart-row-head">
+              <span class="chart-name-wrap">OpenGL / Qt Frontends (ES-DE / Pegasus) <span class="badge-kind">Typical</span></span>
+              <span class="chart-meta">360-460 MB typical, active GLES surface</span>
+            </div>
+            <div class="chart-bar-line">
+              <div class="chart-track"><div class="chart-fill" style="width:68.3%;background:#f59e0b;opacity:0.88;"></div></div>
+              <div class="chart-val">~410 MB</div>
+            </div>
+          </div>
+          <div class="chart-row" data-key="baseline">
+            <div class="chart-row-head">
+              <span class="chart-name-wrap">Heavy 3D GL Carousel Frontend (Baseline) <span class="badge-kind measured">Measured</span></span>
+              <span class="chart-meta">550.8 MB native heap, continuous GLES scene</span>
+            </div>
+            <div class="chart-bar-line">
+              <div class="chart-track"><div class="chart-fill" style="width:96.4%;background:#f87171;opacity:0.9;"></div></div>
+              <div class="chart-val">579 MB</div>
+            </div>
+          </div>
+        </div>
+        <div class="chart-axis">
+          <div class="chart-ticks" id="chart-ticks">
+            <span>0 MB</span><span>150 MB</span><span>300 MB</span><span>450 MB</span><span>600 MB</span>
+          </div>
+          <div></div>
+        </div>
+        <p class="chart-note">
+          <strong>Measured</strong> figures come from <code>dumpsys meminfo</code> on a 2.82 GiB RAM Android 14 handheld with 3,537 games.
+          <strong>Typical</strong> entries are approximate ranges and vary with theme, artwork cache size, and library count.
+          External launchers also require separate emulator apps, while <strong>ko.</strong> bundles 15 classic cores.
+        </p>
+      </div>
+    </section>
 
     <section id="features">
       <h2 class="sec-title">What it includes</h2>
@@ -537,7 +696,7 @@
   </footer>
 
   <script>
-    const tabs = document.querySelectorAll('.tab');
+    const tabs = document.querySelectorAll('#screenshots .tab');
     const img = document.getElementById('shot-img');
     const cap = document.getElementById('shot-cap');
     tabs.forEach(tab => {
@@ -553,6 +712,45 @@
           img.style.opacity = '1';
         };
         pre.src = nextSrc;
+      });
+    });
+
+    const chartData = {
+      pss: {
+        ticks: ['0 MB', '150 MB', '300 MB', '450 MB', '600 MB'],
+        rows: [
+          { key: 'ko', pct: 20.6, val: '123 MB', meta: '22.5 MB native heap, 0 KB GLES, 0 FPS idle' },
+          { key: 'native', pct: 46.7, val: '~280 MB', meta: '240-320 MB typical, external emulators needed' },
+          { key: 'glqt', pct: 68.3, val: '~410 MB', meta: '360-460 MB typical, active GLES surface' },
+          { key: 'baseline', pct: 96.4, val: '579 MB', meta: '550.8 MB native heap, continuous GLES scene' },
+        ],
+      },
+      heap: {
+        ticks: ['0 MB', '150 MB', '300 MB', '450 MB', '600 MB'],
+        rows: [
+          { key: 'ko', pct: 3.8, val: '22.5 MB', meta: '0 KB GLES idle, 12 MB RGB_565 thumbnail cache' },
+          { key: 'native', pct: 18.3, val: '~110 MB', meta: '0-30 MB GLES cache, image loader pools' },
+          { key: 'glqt', pct: 43.3, val: '~260 MB', meta: 'Active GLES context and texture atlases' },
+          { key: 'baseline', pct: 91.8, val: '551 MB', meta: '550.8 MB native heap, continuous GLES FBOs' },
+        ],
+      },
+    };
+    const chartTabs = document.querySelectorAll('#performance .tab');
+    const chartTicks = document.getElementById('chart-ticks');
+    chartTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        chartTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const data = chartData[tab.dataset.chart];
+        if (!data) return;
+        chartTicks.innerHTML = data.ticks.map(t => `<span>${t}</span>`).join('');
+        data.rows.forEach(r => {
+          const el = document.querySelector(`.chart-row[data-key="${r.key}"]`);
+          if (!el) return;
+          el.querySelector('.chart-fill').style.width = `${r.pct}%`;
+          el.querySelector('.chart-val').textContent = r.val;
+          el.querySelector('.chart-meta').textContent = r.meta;
+        });
       });
     });
 

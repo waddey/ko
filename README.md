@@ -20,6 +20,10 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 - **Automatic RAM Tiering:** Reads `/proc/meminfo` `MemTotal` at startup and picks a texture tier automatically: **Ultra (`1.0×`)** ≤ 2.2 GiB, **Balanced (`4/3×`)** ≤ 3.5 GiB, and **Full** > 3.5 GiB.
 - **Smaller APK & Fast Pre-Warming:** Focuses on 2D and classic cores (~15 MB smaller without heavy 3D assets), 900 ms debounced hover ROM pre-warming, and quick cache release via `onTrimMemory()` / `onLowMemory()`.
 
+<p align="center"><img src=".github/resources/ko-perf-chart.svg" alt="ko. vs similar Android frontends idle memory comparison" width="100%"></p>
+
+*Measured values come from `dumpsys meminfo` (2.82 GiB RAM, 3,537 games). Typical values for other frontend types are approximate ranges that vary by theme, artwork cache, and library size.*
+
 | Metric (3,537 Games, 2.8 GiB RAM Handheld) | Heavy GL Frontend Baseline | **`ko.` Pure-Kotlin UI** | Reduction |
 | --- | ---: | ---: | ---: |
 | **Native Heap Allocation (Idle)** | 550.8 MB | **22.5 MB** | **−96%** |
