@@ -326,6 +326,28 @@
       font-size: 13px;
       text-align: center;
     }
+    .legal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin: 0 auto 24px;
+      max-width: 900px;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-sec);
+    }
+    .legal h3 {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+    }
+    .legal p { margin: 0 0 8px; }
+    .legal p:last-child { margin-bottom: 0; }
+    .legal strong { color: var(--ink); }
     footer a { color: var(--ink-sec); text-decoration: underline; text-underline-offset: 3px; }
     footer a:hover { color: var(--ink); }
 
@@ -495,6 +517,13 @@
 
   <footer>
     <div class="wrap">
+      <div class="legal" aria-label="Disclaimer and copyright notice">
+        <h3>Disclaimer, Trademarks &amp; Copyright Notice</h3>
+        <p><strong>No Games or BIOS Included:</strong> <strong>ko.</strong> is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It <strong>does not include, bundle, host, link to, or distribute</strong> any games, ROMs, system BIOS files, or copyrighted firmware. You must supply your own legally obtained backups or homebrew software.</p>
+        <p><strong>Showcase Imagery &amp; Cover Art:</strong> All game titles, box art, and cover images visible in the screenshots on this page are used strictly for illustrative, non-commercial purposes to demonstrate the <strong>ko.</strong> user interface, layout, and card scaling. Cover artwork is not bundled inside the APK and is optionally fetched on demand from third-party community catalogs (Libretro Thumbnails).</p>
+        <p><strong>Trademarks &amp; Copyrights:</strong> All game titles, character artwork, logos, system/platform names, controller names, and brand names referenced or shown — including Nintendo&reg;, Game Boy&reg;, Game Boy Color&reg;, Game Boy Advance&reg;, NES&reg;, SNES&reg;, Sega&reg;, Mega Drive&reg;, Master System&reg;, Game Gear&reg;, PC Engine&reg;, Neo Geo&reg;, WonderSwan&reg;, Atari Lynx&reg;, Pok&eacute;mon&reg;, PlayStation&reg;, Xbox&reg;, and Android&trade; — are trademarks, registered trademarks, or copyrights of their respective owners.</p>
+        <p><strong>No Affiliation &amp; Takedown Contact:</strong> <strong>ko.</strong> is an independent, non-commercial, open-source project provided &ldquo;as is&rdquo; without warranty of any kind (GPL-3.0-or-later) and is not affiliated with, sponsored by, or endorsed by any hardware manufacturer, game publisher, or rights holder. If you are a rights holder and would like any showcase image or reference removed or updated, please open an issue on <a href="https://github.com/waddey/ko/issues">GitHub Issues</a> for prompt removal.</p>
+      </div>
       Built by <strong>waddey</strong> · Licensed under GPL-3.0-or-later ·
       <a href="https://github.com/waddey/ko">Source</a> ·
       <a href="https://github.com/waddey/ko/releases">Releases</a><br/>

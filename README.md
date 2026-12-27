@@ -134,3 +134,12 @@ gradle :app:assembleRelease :app:testDebugUnitTest \
 - **[Libretro Thumbnails](https://github.com/libretro-thumbnails)** — retail box art catalog (`Named_Boxarts`).
 - **[RetroAchievements](https://retroachievements.org/) & [rcheevos](https://github.com/RetroAchievements/rcheevos)** — achievement tracking and offline badge caching.
 - **Kotlin & Android Open Source Project (AOSP)** — UI framework, input routing, and vector rendering.
+
+---
+
+## Disclaimer & Copyright Notice
+
+- **No Games or BIOS Included:** **`ko.`** is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It **does not include, bundle, host, link to, or distribute** any games, ROMs, system BIOS files, or copyrighted firmware. Users must provide their own legally obtained backups or homebrew software.
+- **Showcase Imagery & Cover Art:** All game titles, box art, and cover images visible in screenshots are used strictly for illustrative, non-commercial purposes to demonstrate the **`ko.`** user interface, layout, and card scaling. Optional cover artwork is not bundled inside the APK and is fetched on demand from third-party community catalogs (Libretro Thumbnails).
+- **Trademarks & Copyrights:** All game titles, character artwork, logos, system/platform names, controller names, and brand names — including Nintendo®, Game Boy®, Game Boy Color®, Game Boy Advance®, NES®, SNES®, Sega®, Mega Drive®, Master System®, Game Gear®, PC Engine®, Neo Geo®, WonderSwan®, Atari Lynx®, Pokémon®, PlayStation®, Xbox®, and Android™ — are trademarks, registered trademarks, or copyrights of their respective owners.
+- **No Affiliation & Takedown Contact:** **`ko.`** is an independent, non-commercial, open-source project provided "as is" without warranty of any kind (GPL-3.0-or-later) and is not affiliated with, sponsored by, or endorsed by any hardware manufacturer, game publisher, or rights holder. Rights holders requesting removal or changes to any showcase material may open an issue on [GitHub Issues](https://github.com/waddey/ko/issues) for prompt removal.
