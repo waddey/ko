@@ -1,0 +1,11 @@
+ko. v1.3.0:
+- Clean Game Titles toggle hides (USA)/(Rev 1)/[!] tags
+- Multi-slot save states (Slots 1-4) with thumbnails
+- In-game pause menu brightness & audio mute controls
+- Per-platform shader, bezel & blending presets
+- Custom local cover art picker & reset
+- Surprise Me random game picker & quick Continue button
+- Search history chips & shelf/All/Favorites filter
+- Rename/delete collections & reorder platform tabs
+- RetroAchievements summary on game options sheet
+- Optional UI sounds (off by default) & uniform top bar dimness

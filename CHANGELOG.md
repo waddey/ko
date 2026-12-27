@@ -2,6 +2,20 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.3.0 (28 December 2026)
+- Added **Clean Game Titles** toggle (default ON in **Settings → Display & UI**) to hide noisy ROM dump tags like `(USA)`, `(Europe)`, `(Rev 1)`, and `[!]` while keeping search matching against raw titles and filenames.
+- Added **Multi-Slot Save States (Slots 1-4)** with live thumbnail previews inside the in-game pause menu, synced cleanly with the active auto-resume state.
+- Added **Brightness** (`Auto`, `10%-100%`) and **Game Audio Mute** controls directly inside the in-game pause menu.
+- Added **Per-Platform Shaders & Bezels** presets in **Settings → Emulation** (writes directly to `slot-konkr-settings.json` / `slot-konkr-device.json` while preserving unknown keys).
+- Added **Custom Cover Picker** and **Reset Cover Art** in the Game Options sheet to pick any local PNG/JPG image as a cover.
+- Added **Surprise Me** random game picker and **Continue Last Game** quick button (or optional auto-launch on startup).
+- Added **Search History** chips and a scope toggle (`This Shelf` / `All Games` / `Favorites`) in the search bar.
+- Added **Manage Collections** (rename/delete) in **Settings → Library** and **Reorder Platforms** in **Settings → Platforms** (persisted in `konkr-platform-order.json` and included in ZIP backups).
+- Added local cached **RetroAchievements summary** on the Game Options sheet when available.
+- Added optional lazy **Console UI Sounds** (`SoundPool`, OFF by default, zero idle RAM when off) in **Settings → Controls & Keys**.
+- Matched the top-bar clock text and battery fill dimness to the gear, search, Wi-Fi, and Bluetooth icons (`ConsoleTheme.inkSecondary`).
+- Updated the GitHub Page with `v1.3.0` features, a scannable F-Droid repo QR code, and a collapsible **Report a bug or request a feature** button; removed legacy upstream workflows and retained the latest 2 stable APKs in the F-Droid repo for rollback support.
+
 ## v1.2.0 (27 December 2026)
 - Hardened persistence across app updates and ZIP backups: hidden platforms are saved synchronously in both `SharedPreferences` (`hidden_systems`) and `konkr-hidden-systems.json`, merged safely at startup instead of overwritten, `console_keymap.json` is now included in ZIP backup & restore with `reload()`, and settings/keybinds flush synchronously right before launching an update installer.
 - Added **Recents Tab** and **All Games Tab** show/hide toggles (both enabled by default) in **Settings → Platforms**.

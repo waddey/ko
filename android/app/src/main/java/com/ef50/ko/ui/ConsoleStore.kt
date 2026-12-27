@@ -77,6 +77,12 @@ internal enum class UpdateChannel(val label: String) {
     BETA("Beta"),
 }
 
+internal enum class ContinueMode(val label: String) {
+    QUICK_BUTTON("Quick Button"),
+    AUTO_LAUNCH("Auto-Launch on Startup"),
+    OFF("Off"),
+}
+
 /**
  * Shared persistence bridge between ko.'s Kotlin console UI and the native engine
  * data files (favorites, recents, hidden platforms, scale, controller profile, Space key & haptics).
@@ -121,10 +127,17 @@ internal object ConsoleStore {
     private const val KEY_HIDDEN_SYSTEMS = "hidden_systems"
     private const val KEY_SHOW_RECENTS_TAB = "show_recents_tab"
     private const val KEY_SHOW_ALL_TAB = "show_all_tab"
+    private const val KEY_CLEAN_TITLES = "clean_game_titles"
+    private const val KEY_UI_SOUNDS = "console_ui_sounds"
+    private const val KEY_CONTINUE_MODE = "continue_last_mode"
+    private const val KEY_PLATFORM_ORDER = "platform_order_csv"
+    private const val KEY_SEARCH_HISTORY = "search_history_json"
 
     private const val FAVORITES_FILE = "konkr-favorites.json"
     private const val RECENTS_FILE = "konkr-recents.json"
     private const val HIDDEN_SYSTEMS_FILE = "konkr-hidden-systems.json"
+    private const val PLATFORM_ORDER_FILE = "konkr-platform-order.json"
+    private const val MAX_SEARCH_HISTORY = 6
 
     private val SCALE_FACTORS = floatArrayOf(0.85f, 1.0f, 1.15f, 1.30f)
     private val SCALE_LABELS = arrayOf("Compact (85%)", "Standard (100%)", "Large (115%)", "Extra Large (130%)")
@@ -414,6 +427,100 @@ internal object ConsoleStore {
 
     fun setShowAllTab(context: Context, show: Boolean) {
         prefs(context).edit().putBoolean(KEY_SHOW_ALL_TAB, show).commit()
+    }
+
+    fun isCleanTitles(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_CLEAN_TITLES, true)
+
+    fun setCleanTitles(context: Context, clean: Boolean) {
+        prefs(context).edit().putBoolean(KEY_CLEAN_TITLES, clean).commit()
+    }
+
+    fun isUiSoundsEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_UI_SOUNDS, false)
+
+    fun setUiSoundsEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_UI_SOUNDS, enabled).commit()
+    }
+
+    fun continueMode(context: Context): ContinueMode {
+        val raw = prefs(context).getString(KEY_CONTINUE_MODE, ContinueMode.QUICK_BUTTON.name)
+        return ContinueMode.entries.firstOrNull { it.name == raw } ?: ContinueMode.QUICK_BUTTON
+    }
+
+    fun setContinueMode(context: Context, mode: ContinueMode) {
+        prefs(context).edit().putString(KEY_CONTINUE_MODE, mode.name).commit()
+    }
+
+    fun loadPlatformOrderFile(filesDir: File): List<String> =
+        loadStringList(File(filesDir, PLATFORM_ORDER_FILE)).map { it.lowercase(Locale.ROOT) }
+
+    fun savePlatformOrderFile(filesDir: File, order: Collection<String>) {
+        val norm = LinkedHashSet<String>()
+        order.forEach {
+            val k = it.trim().lowercase(Locale.ROOT)
+            if (k.isNotEmpty()) norm.add(k)
+        }
+        saveStringList(File(filesDir, PLATFORM_ORDER_FILE), norm)
+    }
+
+    fun platformOrder(context: Context): List<String> {
+        val fromFile = loadPlatformOrderFile(context.filesDir)
+        if (fromFile.isNotEmpty()) return fromFile
+        val csv = prefs(context).getString(KEY_PLATFORM_ORDER, "").orEmpty()
+        if (csv.isBlank()) return emptyList()
+        return csv.split(',').map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.distinct()
+    }
+
+    fun setPlatformOrder(context: Context, order: Collection<String>) {
+        val norm = LinkedHashSet<String>()
+        order.forEach {
+            val k = it.trim().lowercase(Locale.ROOT)
+            if (k.isNotEmpty()) norm.add(k)
+        }
+        prefs(context).edit().putString(KEY_PLATFORM_ORDER, norm.joinToString(",")).commit()
+        savePlatformOrderFile(context.filesDir, norm)
+    }
+
+    fun searchHistory(context: Context): List<String> {
+        val raw = prefs(context).getString(KEY_SEARCH_HISTORY, "").orEmpty()
+        if (raw.isBlank()) return emptyList()
+        return parseSearchHistory(raw)
+    }
+
+    fun addSearchHistory(context: Context, query: String) {
+        val updated = mergeSearchHistory(searchHistory(context), query, MAX_SEARCH_HISTORY)
+        val arr = JSONArray()
+        updated.forEach { arr.put(it) }
+        prefs(context).edit().putString(KEY_SEARCH_HISTORY, arr.toString()).commit()
+    }
+
+    fun clearSearchHistory(context: Context) {
+        prefs(context).edit().remove(KEY_SEARCH_HISTORY).commit()
+    }
+
+    internal fun parseSearchHistory(raw: String): List<String> {
+        val out = ArrayList<String>()
+        runCatching {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val s = arr.optString(i).trim()
+                if (s.isNotEmpty() && s !in out) out.add(s)
+            }
+        }
+        return out
+    }
+
+    internal fun mergeSearchHistory(existing: List<String>, query: String, limit: Int = MAX_SEARCH_HISTORY): List<String> {
+        val q = query.trim()
+        if (q.length < 2) return existing
+        val out = ArrayList<String>(limit)
+        out.add(q)
+        for (item in existing) {
+            if (out.size >= limit) break
+            if (!item.equals(q, ignoreCase = true)) out.add(item)
+        }
+        return out
     }
 
     fun flush(context: Context) {

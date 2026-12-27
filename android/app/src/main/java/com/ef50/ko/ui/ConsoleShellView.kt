@@ -83,6 +83,12 @@ internal class ConsoleShellView(
     private val onResetPlaytime: () -> Unit = {},
     private val onManageCollections: (uri: String, title: String, onDone: () -> Unit) -> Unit = { _, _, done -> done() },
     private val onCreateCollection: (onDone: () -> Unit) -> Unit = { done -> done() },
+    private val onManageAllCollections: (onDone: () -> Unit) -> Unit = { done -> done() },
+    private val onPickCustomCover: (uri: String) -> Unit = {},
+    private val onResetCustomCover: (uri: String) -> Unit = {},
+    private val onSurpriseMe: (pool: List<RomLibrary.IndexEntry>, onJump: (RomLibrary.IndexEntry) -> Unit) -> Unit = { _, _ -> },
+    private val onOpenPlatformDisplay: () -> Unit = {},
+    private val onReorderPlatforms: (onChanged: () -> Unit) -> Unit = { done -> done() },
     private val onEmulationPrefsChanged: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
@@ -118,9 +124,17 @@ internal class ConsoleShellView(
     private var activeSection = 0
     private var shownItems: List<DisplayItem> = emptyList()
     private var selectedPos = 0
+    private enum class SearchScope(val label: String) {
+        CURRENT("This Shelf"),
+        ALL("All Games"),
+        FAVORITES("Favorites"),
+    }
+
     private var searchQuery = ""
     private var searchVisible = false
+    private var searchScope = SearchScope.CURRENT
     private var cols: Int = 5
+    private var autoContinueTriggered = false
 
     // Views
     private val countPill = TextView(context)
@@ -132,10 +146,15 @@ internal class ConsoleShellView(
     private var lastCoverRefreshAt: Long = 0L
     private var coverRefreshPending = false
     private val brandMark: ImageView
+    private val continueBtn: ImageView
+    private val shuffleBtn: ImageView
     private val searchBtn: ImageView
     private val settingsBtn: ImageView
     private val searchBarIcon: ImageView
+    private val searchScopePill = TextView(context)
     private val searchCloseBtn: ImageView
+    private val searchHistoryScroll = HorizontalScrollView(context)
+    private val searchHistoryRow = LinearLayout(context)
     private val emptyIcon: ImageView
     private val wifiIcon: ImageView
     private val btIcon: ImageView
@@ -264,6 +283,26 @@ internal class ConsoleShellView(
 
         topBar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
 
+        // Quick Continue Last Game SVG button (36dp touch target)
+        continueBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_play, 17, ConsoleTheme.inkSecondary).apply {
+            visibility = View.GONE
+            setPadding(dp(context, 9), dp(context, 9), dp(context, 9), dp(context, 9))
+            setOnClickListener {
+                launchLastRecentGame()
+            }
+        }
+        topBar.addView(continueBtn, LinearLayout.LayoutParams(dp(context, 36), dp(context, 36)).apply { rightMargin = dp(context, 2) })
+
+        // Quick Surprise Me / Random Game SVG button (36dp touch target)
+        shuffleBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_shuffle, 17, ConsoleTheme.inkSecondary).apply {
+            visibility = View.GONE
+            setPadding(dp(context, 9), dp(context, 9), dp(context, 9), dp(context, 9))
+            setOnClickListener {
+                triggerSurpriseMe()
+            }
+        }
+        topBar.addView(shuffleBtn, LinearLayout.LayoutParams(dp(context, 36), dp(context, 36)).apply { rightMargin = dp(context, 2) })
+
         // Quick Search SVG button (36dp touch target for kids & adults)
         searchBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_search, 18, ConsoleTheme.inkSecondary).apply {
             setPadding(dp(context, 9), dp(context, 9), dp(context, 9), dp(context, 9))
@@ -305,7 +344,7 @@ internal class ConsoleShellView(
 
         clockText.apply {
             text = clockFmt.format(Date())
-            styleLabel(12f, ConsoleTheme.ink, tabular = true)
+            styleLabel(12f, ConsoleTheme.inkSecondary, tabular = true)
         }
         topBar.addView(clockText)
         root.addView(topBar, LinearLayout.LayoutParams(-1, dp(context, 38)))
@@ -376,18 +415,31 @@ internal class ConsoleShellView(
                 override fun afterTextChanged(s: Editable?) {
                     searchQuery = s?.toString().orEmpty().trim()
                     selectedPos = 0
+                    rebuildSearchHistoryChips()
                     applyFilter()
                 }
             })
             setOnEditorActionListener { _, actionId, event ->
                 val isEnter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN
                 if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE || isEnter) {
+                    if (searchQuery.length >= 2) {
+                        ConsoleStore.addSearchHistory(context, searchQuery)
+                        rebuildSearchHistoryChips()
+                    }
                     hideKeyboard()
                     true
                 } else false
             }
         }
         searchBar.addView(searchInput, LinearLayout.LayoutParams(0, -2, 1f))
+        searchScopePill.apply {
+            text = searchScope.label
+            styleLabel(10f, ConsoleTheme.accent)
+            background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+            setPadding(dp(context, 10), dp(context, 4), dp(context, 10), dp(context, 4))
+            setOnClickListener { cycleSearchScope() }
+        }
+        searchBar.addView(searchScopePill, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(context, 8) })
         searchCloseBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_close, 16, ConsoleTheme.inkSecondary).apply {
             setOnClickListener {
                 searchInput.setText("")
@@ -396,6 +448,16 @@ internal class ConsoleShellView(
         }
         searchBar.addView(searchCloseBtn)
         root.addView(searchBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 6) })
+
+        // Recent Search History chips row (shown below search bar when query is empty)
+        searchHistoryScroll.apply {
+            visibility = View.GONE
+            isHorizontalScrollBarEnabled = false
+            searchHistoryRow.orientation = LinearLayout.HORIZONTAL
+            searchHistoryRow.gravity = Gravity.CENTER_VERTICAL
+            addView(searchHistoryRow, LayoutParams(-2, -2))
+        }
+        root.addView(searchHistoryScroll, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 5) })
 
         // --- Content Area (Grid + Empty State) ---
         val contentFrame = FrameLayout(context).apply {
@@ -561,7 +623,7 @@ internal class ConsoleShellView(
         scanBadge.styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
         artBadge.styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
         battText.styleLabel(11f, ConsoleTheme.inkSecondary, tabular = true)
-        clockText.styleLabel(12f, ConsoleTheme.ink, tabular = true)
+        clockText.styleLabel(12f, ConsoleTheme.inkSecondary, tabular = true)
         (legend.layoutParams as? LinearLayout.LayoutParams)?.height = sdp(context, 30)
         rebuildStrip()
         rebuildLegend()
@@ -590,13 +652,18 @@ internal class ConsoleShellView(
         stripDivider.setBackgroundColor(ConsoleTheme.border)
         gridTopShadow.background = ConsoleTheme.shelfShadowDrawable(topToBottom = true)
         gridBottomShadow.background = ConsoleTheme.shelfShadowDrawable(topToBottom = false)
+        continueBtn.imageTintList = secTint
+        shuffleBtn.imageTintList = secTint
         searchBtn.imageTintList = secTint
         settingsBtn.imageTintList = secTint
         searchBar.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 10f, ConsoleTheme.borderStrong, 1f)
         searchBarIcon.imageTintList = accentTint
+        searchScopePill.setTextColor(ConsoleTheme.accent)
+        searchScopePill.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
         searchCloseBtn.imageTintList = secTint
         searchInput.setTextColor(ConsoleTheme.ink)
         searchInput.setHintTextColor(ConsoleTheme.inkMuted)
+        rebuildSearchHistoryChips()
         emptyBox.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 16f, ConsoleTheme.border, 1f)
         emptyIcon.imageTintList = accentTint
         emptyTitle.setTextColor(ConsoleTheme.ink)
@@ -615,7 +682,7 @@ internal class ConsoleShellView(
                 else -> ConsoleTheme.inkSecondary
             }
         )
-        clockText.setTextColor(ConsoleTheme.ink)
+        clockText.setTextColor(ConsoleTheme.inkSecondary)
         applyStatusBarPrefs()
         updateClockAndWifi()
         rebuildStrip()
@@ -743,6 +810,131 @@ internal class ConsoleShellView(
         romsByGameKey = byKey
         rebuildSections()
         applyFilter()
+        updateQuickActionButtons()
+        if (!autoContinueTriggered && ConsoleStore.continueMode(context) == ContinueMode.AUTO_LAUNCH) {
+            autoContinueTriggered = true
+            val target = findLastRecentRom()
+            if (target != null) {
+                postDelayed({
+                    if (isAttachedToWindow && !hasModalOpen()) {
+                        onLaunchRom(target, false)
+                    }
+                }, 320L)
+            }
+        }
+    }
+
+    fun onCustomCoverUpdated(uri: String) {
+        artCache.invalidate(uri)
+        post {
+            adapter.notifyDataSetChanged()
+        }
+    }
+
+    private fun findLastRecentRom(): RomLibrary.IndexEntry? {
+        for (r in recents) {
+            val found = romsByUri[r] ?: romsByGameKey[r]
+                ?: allRoms.firstOrNull {
+                    it.filename.isNotEmpty() && r.endsWith(it.filename, ignoreCase = true)
+                }
+            if (found != null && found.platform.lowercase(Locale.ROOT) !in hiddenSystems) return found
+        }
+        return null
+    }
+
+    private fun updateQuickActionButtons() {
+        val showContinue = ConsoleStore.continueMode(context) != ContinueMode.OFF && findLastRecentRom() != null
+        continueBtn.visibility = if (showContinue) View.VISIBLE else View.GONE
+        shuffleBtn.visibility = if (allRoms.isNotEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun launchLastRecentGame() {
+        val entry = findLastRecentRom() ?: run {
+            com.ef50.ko.SlotToast.makeText(context, "No recent game yet.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        UiSoundEffects.playConfirm(context)
+        onLaunchRom(entry, false)
+    }
+
+    private fun triggerSurpriseMe() {
+        val visible = shownItems.mapNotNull { it.rom }
+        val pool = if (visible.size >= 2) visible else allRoms.filter { it.platform.lowercase(Locale.ROOT) !in hiddenSystems }
+        if (pool.isEmpty()) {
+            com.ef50.ko.SlotToast.makeText(context, "Load games first to use Surprise Me.", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        UiSoundEffects.playConfirm(context)
+        onSurpriseMe(pool) { entry ->
+            val targetIdx = shownItems.indexOfFirst { it.id == entry.uri }
+            if (targetIdx >= 0) {
+                selectedPos = targetIdx
+                adapter.notifyDataSetChanged()
+                ensureSelectedVisible()
+            } else {
+                val secIdx = sections.indexOf(entry.platform).takeIf { it >= 0 }
+                    ?: sections.indexOf(ConsoleTheme.SECTION_ALL)
+                if (secIdx >= 0) switchSection(secIdx)
+                val nextIdx = shownItems.indexOfFirst { it.id == entry.uri }
+                if (nextIdx >= 0) {
+                    selectedPos = nextIdx
+                    adapter.notifyDataSetChanged()
+                    ensureSelectedVisible()
+                }
+            }
+        }
+    }
+
+    private fun cycleSearchScope() {
+        val vals = SearchScope.entries
+        searchScope = vals[(vals.indexOf(searchScope) + 1) % vals.size]
+        searchScopePill.text = searchScope.label
+        UiSoundEffects.playSwitch(context)
+        selectedPos = 0
+        applyFilter()
+    }
+
+    private fun rebuildSearchHistoryChips() {
+        searchHistoryRow.removeAllViews()
+        if (!searchVisible || searchQuery.isNotEmpty()) {
+            searchHistoryScroll.visibility = View.GONE
+            return
+        }
+        val history = ConsoleStore.searchHistory(context)
+        if (history.isEmpty()) {
+            searchHistoryScroll.visibility = View.GONE
+            return
+        }
+        searchHistoryRow.addView(TextView(context).apply {
+            text = "Recent:"
+            styleLabel(10f, ConsoleTheme.inkMuted)
+            setPadding(dp(context, 4), 0, dp(context, 8), 0)
+        })
+        history.forEach { term ->
+            val chip = TextView(context).apply {
+                text = term
+                styleLabel(10.5f, ConsoleTheme.inkSecondary)
+                background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.border, 1f)
+                setPadding(dp(context, 10), dp(context, 4), dp(context, 10), dp(context, 4))
+                setOnClickListener {
+                    searchInput.setText(term)
+                    searchInput.setSelection(term.length)
+                    UiSoundEffects.playConfirm(context)
+                }
+            }
+            searchHistoryRow.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(context, 6) })
+        }
+        val clearChip = TextView(context).apply {
+            text = "Clear"
+            styleLabel(10f, ConsoleTheme.danger)
+            setPadding(dp(context, 8), dp(context, 4), dp(context, 8), dp(context, 4))
+            setOnClickListener {
+                ConsoleStore.clearSearchHistory(context)
+                rebuildSearchHistoryChips()
+            }
+        }
+        searchHistoryRow.addView(clearChip)
+        searchHistoryScroll.visibility = View.VISIBLE
     }
 
     fun loadAndroidAppsAsync() {
@@ -945,7 +1137,12 @@ internal class ConsoleShellView(
             list.add(ConsoleTheme.SECTION_COLLECTION_PREFIX + colName)
         }
         if (ConsoleStore.showAllTab(context)) list.add(ConsoleTheme.SECTION_ALL)
-        for (p in Systems.PLATFORMS) {
+        val savedOrder = ConsoleStore.platformOrder(context)
+        val rank = savedOrder.withIndex().associate { (i, k) -> k to i }
+        val orderedPlatforms = Systems.PLATFORMS.withIndex().sortedWith(
+            compareBy<IndexedValue<String>> { rank[it.value.lowercase(Locale.ROOT)] ?: (savedOrder.size + it.index) }
+        ).map { it.value }
+        for (p in orderedPlatforms) {
             if (p in present && p.lowercase(Locale.ROOT) !in hiddenSystems) list.add(p)
         }
         if (androidApps.isNotEmpty()) list.add(ConsoleTheme.SECTION_APPS)
@@ -953,6 +1150,7 @@ internal class ConsoleShellView(
         sections = list
         activeSection = currentKey?.let { list.indexOf(it) }?.takeIf { it >= 0 } ?: 0
         rebuildStrip()
+        updateQuickActionButtons()
     }
 
     private fun rebuildStrip() {
@@ -1163,7 +1361,24 @@ internal class ConsoleShellView(
             }
         }
         val q = searchQuery.lowercase(Locale.ROOT)
-        shownItems = if (q.isEmpty()) sortedBase else sortedBase.filter { it.title.lowercase(Locale.ROOT).contains(q) }
+        val searchPool: List<DisplayItem> = if (q.isEmpty()) {
+            sortedBase
+        } else {
+            when (searchScope) {
+                SearchScope.CURRENT -> sortedBase
+                SearchScope.ALL -> allRoms
+                    .filter { it.platform.lowercase(Locale.ROOT) !in hiddenSystems }
+                    .map { toItem(it) } + androidApps
+                SearchScope.FAVORITES -> allRoms
+                    .filter { it.platform.lowercase(Locale.ROOT) !in hiddenSystems && ConsoleStore.isFavorite(favorites, it.uri) }
+                    .map { toItem(it) }
+            }
+        }
+        shownItems = if (q.isEmpty()) sortedBase else searchPool.filter { item ->
+            item.title.lowercase(Locale.ROOT).contains(q) ||
+                item.rom?.displayTitle?.lowercase(Locale.ROOT)?.contains(q) == true ||
+                item.rom?.filename?.lowercase(Locale.ROOT)?.contains(q) == true
+        }
         countPill.text = shownItems.size.toString()
         selectedPos = selectedPos.coerceIn(0, (shownItems.size - 1).coerceAtLeast(0))
 
@@ -1194,13 +1409,17 @@ internal class ConsoleShellView(
         if (shownItems.isNotEmpty()) ensureSelectedVisible()
     }
 
-    private fun toItem(entry: RomLibrary.IndexEntry): DisplayItem = DisplayItem(
-        id = entry.uri,
-        title = entry.displayTitle.ifBlank { entry.title }.ifBlank { entry.filename },
-        platform = entry.platform,
-        isApp = false,
-        rom = entry,
-    )
+    private fun toItem(entry: RomLibrary.IndexEntry): DisplayItem {
+        val raw = entry.displayTitle.ifBlank { entry.title }.ifBlank { entry.filename }
+        val clean = if (ConsoleStore.isCleanTitles(context)) TitleCleaner.clean(raw) else raw
+        return DisplayItem(
+            id = entry.uri,
+            title = clean,
+            platform = entry.platform,
+            isApp = false,
+            rom = entry,
+        )
+    }
 
     private fun updateBattery(intent: Intent) {
         val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
@@ -1257,6 +1476,8 @@ internal class ConsoleShellView(
         searchVisible = next
         if (next) {
             searchBar.visibility = View.VISIBLE
+            searchScopePill.text = searchScope.label
+            rebuildSearchHistoryChips()
             ConsoleAnim.animateView(
                 view = searchBar,
                 durationMs = 150L,
@@ -1277,6 +1498,7 @@ internal class ConsoleShellView(
             }
         } else {
             hideKeyboard()
+            searchHistoryScroll.visibility = View.GONE
             ConsoleAnim.animateView(
                 view = searchBar,
                 durationMs = 110L,
@@ -1326,6 +1548,7 @@ internal class ConsoleShellView(
             sections.getOrNull(activeSection)?.let { lastPosBySection[it] } ?: 0
         } else 0
         updateStripSelection(animate = true)
+        UiSoundEffects.playSwitch(context)
         applyFilter()
         if (dir != 0) animateSectionTransition(dir)
     }
@@ -1361,6 +1584,10 @@ internal class ConsoleShellView(
             return
         }
         haptic()
+        UiSoundEffects.playConfirm(context)
+        if (searchQuery.length >= 2) {
+            ConsoleStore.addSearchHistory(context, searchQuery)
+        }
         val childIdx = selectedPos - grid.firstVisiblePosition
         val cardView = if (childIdx in 0 until grid.childCount) grid.getChildAt(childIdx) else null
         if (cardView != null) {
@@ -1418,6 +1645,9 @@ internal class ConsoleShellView(
             listOf(dur, ago).filter { it.isNotEmpty() }.joinToString(" · ")
         } else ""
         val colCount = if (item.isApp) 0 else CollectionsStore.collectionsForGame(collections, item.id).size
+        val raBadge = if (item.isApp) "" else {
+            com.ef50.ko.RaGameSummary.lookup(context.filesDir, item.id)?.formatBadge().orEmpty()
+        }
         val sheet = GameActionSheet(
             context = context,
             title = item.title,
@@ -1428,6 +1658,7 @@ internal class ConsoleShellView(
                 ?: Systems.row(item.platform)?.cores?.firstOrNull(),
             kidSafe = ConsoleStore.isKidSafeMode(context),
             playtimeSubtitle = ptText,
+            raSummary = raBadge,
             collectionCount = colCount,
             onPlay = { fresh -> launchSelected(fresh) },
             onToggleFavorite = {
@@ -1459,6 +1690,12 @@ internal class ConsoleShellView(
                         applyFilter()
                     }
                 }
+            },
+            onPickCustomCover = if (item.isApp) null else {
+                { onPickCustomCover(item.id) }
+            },
+            onResetCustomCover = if (item.isApp) null else {
+                { onResetCustomCover(item.id) }
             },
             onSelectCore = if (item.isApp) null else { core -> onSelectCore(item.id, core) },
             onHide = if (item.isApp) null else {
@@ -1551,6 +1788,21 @@ internal class ConsoleShellView(
                     applyFilter()
                 }
             },
+            onManageAllCollections = {
+                onManageAllCollections {
+                    collections = CollectionsStore.loadAll(context.filesDir)
+                    rebuildSections()
+                    applyFilter()
+                }
+            },
+            onSurpriseMe = { triggerSurpriseMe() },
+            onReorderPlatforms = {
+                onReorderPlatforms {
+                    rebuildSections()
+                    applyFilter()
+                }
+            },
+            onOpenPlatformDisplay = onOpenPlatformDisplay,
             onEmulationPrefsChanged = onEmulationPrefsChanged,
             onSleepTimerChanged = onSleepTimerChanged,
             activeSleepLabel = activeSleepLabel,
@@ -1635,6 +1887,10 @@ internal class ConsoleShellView(
                 return true
             }
             if (keyCode == KeyEvent.KEYCODE_BUTTON_L1 || keyCode == KeyEvent.KEYCODE_BUTTON_R1) {
+                if (searchVisible && searchQuery.isNotEmpty()) {
+                    cycleSearchScope()
+                    return true
+                }
                 hideKeyboard()
                 if (sections.isNotEmpty()) {
                     val delta = if (keyCode == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1
@@ -1718,6 +1974,7 @@ internal class ConsoleShellView(
         if (next != selectedPos) {
             selectedPos = next
             haptic()
+            UiSoundEffects.playTick(context)
             adapter.notifyDataSetChanged()
             ensureSelectedVisible()
             shownItems.getOrNull(selectedPos)?.takeIf { !it.isApp }?.let { onFocusRom(it.id) }
@@ -1918,7 +2175,7 @@ internal class ConsoleShellView(
             }
             val showTitles = ConsoleStore.showCardTitles(context)
             val showPlatformTag = showTitles && (
-                searchQuery.isNotEmpty() ||
+                (searchQuery.isNotEmpty() && searchScope != SearchScope.CURRENT) ||
                     currentSection == ConsoleTheme.SECTION_ALL ||
                     currentSection == ConsoleTheme.SECTION_RECENTS ||
                     currentSection == ConsoleTheme.SECTION_FAVORITES ||

@@ -13,6 +13,9 @@ import java.util.concurrent.TimeUnit
 
 /* Sound: the AudioTrack worker that plays what the core made. */
 
+@Volatile
+internal var gameAudioMuted: Boolean = false
+
 /** The whole low-latency track, as before 3.2.3 (adb testing switch). */
 internal fun MainActivity.legacyAudioBuffer(): Boolean =
     getSharedPreferences("slot-audio", Context.MODE_PRIVATE).getBoolean("legacy_buffer", false)
@@ -232,9 +235,8 @@ internal fun MainActivity.startAudio() {
                 // Immutable reference for the inlined PCM writer. Avoid
                 // capturing a mutable nullable AudioTrack in hot-path lambdas.
                 val track = player ?: continue
-                // Volume - / Volume + (#157): a gain on the track, never
-                // on the samples or Android's own volume.
-                val volume = nativeVolumePercent().coerceIn(0, 100)
+                // Volume - / Volume + (#157) + in-game pause menu mute: gain on the track.
+                val volume = if (gameAudioMuted) 0 else nativeVolumePercent().coerceIn(0, 100)
                 if (volume != trackVolume) {
                     track.setVolume(volume / 100f)
                     trackVolume = volume

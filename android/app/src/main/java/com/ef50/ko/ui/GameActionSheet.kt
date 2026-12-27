@@ -27,11 +27,14 @@ internal class GameActionSheet(
     private val currentCore: String?,
     private val kidSafe: Boolean = false,
     private val playtimeSubtitle: String = "",
+    private val raSummary: String = "",
     private val collectionCount: Int = 0,
     private val onPlay: (fresh: Boolean) -> Unit,
     private val onToggleFavorite: () -> Boolean,
     private val onRemoveFromRecents: (() -> Unit)? = null,
     private val onManageCollections: (() -> Unit)? = null,
+    private val onPickCustomCover: (() -> Unit)? = null,
+    private val onResetCustomCover: (() -> Unit)? = null,
     private val onSelectCore: ((String) -> Unit)?,
     private val onHide: (() -> Unit)?,
     private val onClose: () -> Unit,
@@ -83,6 +86,13 @@ internal class GameActionSheet(
             styleLabel(11f, ConsoleTheme.platformAccent(platform))
             setPadding(0, dp(context, 2), 0, 0)
         })
+        if (raSummary.isNotEmpty()) {
+            textCol.addView(TextView(context).apply {
+                text = raSummary
+                styleLabel(10.5f, ConsoleTheme.warning, tabular = true)
+                setPadding(0, dp(context, 3), 0, 0)
+            })
+        }
         head.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
         card.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 14) })
 
@@ -163,6 +173,26 @@ internal class GameActionSheet(
             ) {
                 onClose()
                 onManageCollections.invoke()
+            })
+        }
+        if (!kidSafe && onPickCustomCover != null) {
+            items.add(ActionItem(
+                R.drawable.ic_ui_folder,
+                "Set Custom Cover",
+                "Pick image",
+            ) {
+                onClose()
+                onPickCustomCover.invoke()
+            })
+        }
+        if (!kidSafe && onResetCustomCover != null) {
+            items.add(ActionItem(
+                R.drawable.ic_ui_refresh,
+                "Reset Cover Art",
+                "Re-fetch default",
+            ) {
+                onClose()
+                onResetCustomCover.invoke()
             })
         }
         val cores = Systems.row(platform)?.cores?.distinct().orEmpty()

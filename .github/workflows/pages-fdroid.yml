@@ -96,16 +96,18 @@ jobs:
           AntiFeatures: {}
           YAML
 
-          # Fetch latest stable release APK (and up to 1 previous release for fallback)
-          REL_JSON="$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/waddey/ko/releases/latest")"
-          APK_URL="$(printf '%s' "$REL_JSON" | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n1)"
-          APK_NAME="$(printf '%s' "$REL_JSON" | jq -r '.assets[] | select(.name | endswith(".apk")) | .name' | head -n1)"
-          if [ -z "$APK_URL" ] || [ "$APK_URL" = "null" ]; then
-            echo "No APK asset found on latest release" >&2
+          # Fetch latest 2 non-prerelease, non-draft stable release APKs for rollback support
+          RELS_JSON="$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/waddey/ko/releases?per_page=10")"
+          ASSETS="$(printf '%s' "$RELS_JSON" | jq -r '[.[] | select(.draft == false and .prerelease == false)] | .[:2] | .[] | (.assets[] | select(.name | endswith(".apk")) | "\(.name)\t\(.browser_download_url)")' | head -n2)"
+          if [ -z "$ASSETS" ]; then
+            echo "No APK assets found on stable releases" >&2
             exit 1
           fi
-          echo "Downloading $APK_NAME from $APK_URL"
-          curl -fSL -o "$WORK/repo/$APK_NAME" "$APK_URL"
+          while IFS=$'\t' read -r APK_NAME APK_URL; do
+            [ -z "$APK_NAME" ] && continue
+            echo "Downloading $APK_NAME from $APK_URL"
+            curl -fSL -o "$WORK/repo/$APK_NAME" "$APK_URL"
+          done <<< "$ASSETS"
 
           # Generate signed F-Droid index (v1 + v2 if supported by installed fdroidserver)
           cd "$WORK"

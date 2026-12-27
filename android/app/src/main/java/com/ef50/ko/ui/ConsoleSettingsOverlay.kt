@@ -63,6 +63,10 @@ internal class ConsoleSettingsOverlay(
     private val onFetchCovers: () -> Unit = {},
     private val onResetPlaytime: () -> Unit = {},
     private val onCreateCollection: () -> Unit = {},
+    private val onManageAllCollections: () -> Unit = {},
+    private val onSurpriseMe: () -> Unit = {},
+    private val onReorderPlatforms: () -> Unit = {},
+    private val onOpenPlatformDisplay: () -> Unit = {},
     private val onEmulationPrefsChanged: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
@@ -657,6 +661,13 @@ internal class ConsoleSettingsOverlay(
                 rightRows.add(SettingRow("New Custom Collection", "Create a playlist tab (Kids Picks, RPGs, Multiplayer…)", "CREATE", ConsoleTheme.accent) {
                     onCreateCollection()
                 })
+                rightRows.add(SettingRow("Manage Collections", "Rename or delete your custom collections", "MANAGE", ConsoleTheme.accent) {
+                    onManageAllCollections()
+                })
+                rightRows.add(SettingRow("Surprise Me (Random Game)", "Pick a random game to jump right into", "PICK", ConsoleTheme.accent) {
+                    onClose()
+                    onSurpriseMe()
+                })
                 rightRows.add(SettingRow(
                     title = "Default Sort Order",
                     subtitle = "How games are ordered across shelves",
@@ -688,6 +699,40 @@ internal class ConsoleSettingsOverlay(
                 val autoResume = ConsoleStore.isAutoResumeState(context)
                 val showFps = ConsoleStore.showFpsCounter(context)
                 val ffSpeed = ConsoleStore.fastForwardSpeed(context)
+                val continueMode = ConsoleStore.continueMode(context)
+                rightRows.add(SettingRow(
+                    title = "Per-Platform Shaders & Bezels",
+                    subtitle = "Choose CRT/LCD shaders, bezels, and frame blending per console",
+                    value = "CONFIGURE",
+                    valueColor = ConsoleTheme.accent,
+                ) {
+                    onOpenPlatformDisplay()
+                })
+                rightRows.add(SettingRow(
+                    title = "Continue Last Game",
+                    subtitle = "Quick top-bar play button or auto-launch on startup",
+                    value = continueMode.label,
+                    valueColor = ConsoleTheme.accent,
+                ) {
+                    val modes = ContinueMode.entries
+                    val opts = modes.map {
+                        PickerOption(
+                            label = it.label,
+                            detail = when (it) {
+                                ContinueMode.QUICK_BUTTON -> "Show a one-tap Play button in the top bar"
+                                ContinueMode.AUTO_LAUNCH -> "Automatically launch your last game on startup"
+                                ContinueMode.OFF -> "Hide the quick continue button"
+                            },
+                        )
+                    }
+                    openChoicePicker("Continue Last Game", "Quick resume behavior", opts, modes.indexOf(continueMode)) { idx ->
+                        val next = modes[idx]
+                        ConsoleStore.setContinueMode(context, next)
+                        onUiPrefsChanged()
+                        note("Continue: ${next.label}")
+                        rebuildRight()
+                    }
+                })
                 rightRows.add(SettingRow(
                     title = "Auto Save & Resume State",
                     subtitle = "Resume games where you left off (off = always boot fresh)",
@@ -753,6 +798,16 @@ internal class ConsoleSettingsOverlay(
                         onUiPrefsChanged()
                         note("All Games tab: ${if (next) "Visible" else "Hidden"}")
                         rebuildRight()
+                    }
+                )
+                rightRows.add(
+                    SettingRow(
+                        title = "Reorder Platforms",
+                        subtitle = "Move platform tabs up or down on the home strip",
+                        value = "ORDER",
+                        valueColor = ConsoleTheme.accent,
+                    ) {
+                        onReorderPlatforms()
                     }
                 )
                 Systems.PLATFORMS.forEach { p ->
@@ -897,6 +952,19 @@ internal class ConsoleSettingsOverlay(
                     note("Haptics: ${if (!haptics) "ON" else "OFF"}")
                     rebuildRight()
                 })
+                val uiSounds = ConsoleStore.isUiSoundsEnabled(context)
+                rightRows.add(SettingRow(
+                    title = "Console UI Sounds",
+                    subtitle = "Subtle synthesized tick & confirm sounds (0 idle RAM when off)",
+                    value = if (uiSounds) "ON" else "OFF",
+                    valueColor = if (uiSounds) ConsoleTheme.success else ConsoleTheme.inkMuted,
+                ) {
+                    val next = !uiSounds
+                    ConsoleStore.setUiSoundsEnabled(context, next)
+                    if (next) UiSoundEffects.playConfirm(context) else UiSoundEffects.release()
+                    note("UI Sounds: ${if (next) "ON" else "OFF"}")
+                    rebuildRight()
+                })
                 if (pads.isEmpty()) {
                     rightRows.add(SettingRow("Detected Controllers", "None attached", "0", ConsoleTheme.inkMuted, interactive = false))
                 } else {
@@ -915,7 +983,28 @@ internal class ConsoleSettingsOverlay(
                 val themeMode = ConsoleStore.themeMode(context)
                 val animSpeed = ConsoleStore.uiAnimationSpeed(context)
                 val coverStyle = ConsoleStore.coverArtStyle(context)
+                val cleanTitles = ConsoleStore.isCleanTitles(context)
                 val scaleStep = ConsoleStore.uiScaleStep(context)
+                rightRows.add(
+                    SettingRow(
+                        title = "Clean Game Titles",
+                        subtitle = "Hide tags like (USA), (Europe), (Rev 1), and [!] on cards",
+                        value = if (cleanTitles) "ON" else "OFF",
+                        valueColor = if (cleanTitles) ConsoleTheme.success else ConsoleTheme.inkMuted,
+                    ) {
+                        val opts = listOf(
+                            PickerOption("Clean Titles", "Hide region and dump tags on game cards"),
+                            PickerOption("Full Filenames", "Show raw titles including tags"),
+                        )
+                        openChoicePicker("Clean Game Titles", "Card title formatting", opts, if (cleanTitles) 0 else 1) { idx ->
+                            val next = idx == 0
+                            ConsoleStore.setCleanTitles(context, next)
+                            onUiPrefsChanged()
+                            note("Clean titles: ${if (next) "ON" else "OFF"}")
+                            rebuildRight()
+                        }
+                    }
+                )
                 rightRows.add(
                     SettingRow(
                         title = "Theme",

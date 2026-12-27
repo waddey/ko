@@ -75,6 +75,7 @@ open class MainActivity : Activity() {
         internal const val STUDIO_PICTURE_REQUEST = 4712
         internal const val EXPORT_BACKUP_REQUEST = 4721
         internal const val IMPORT_BACKUP_REQUEST = 4722
+        internal const val PICK_CUSTOM_COVER_REQUEST = 4723
         internal const val PREFS = "slot_konkr_library"
         internal const val PREFS_NAME = PREFS
         internal const val ROM_ROOT = "rom_root_uri"
@@ -1717,11 +1718,20 @@ open class MainActivity : Activity() {
     internal val labelsAfterFolder = Runnable { startAutoCartLabels() }
 
     internal var pendingStudioPictureUri: String? = null
+    internal var pendingCustomCoverUri: String? = null
 
     @Deprecated("Android 12 SAF activity result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (duplicate) return
+        if (requestCode == PICK_CUSTOM_COVER_REQUEST) {
+            val target = pendingCustomCoverUri
+            pendingCustomCoverUri = null
+            if (target != null && resultCode == RESULT_OK && data?.data != null) {
+                handleCustomCoverPicked(target, data.data!!)
+            }
+            return
+        }
         if (requestCode == EXPORT_BACKUP_REQUEST) {
             if (resultCode == RESULT_OK && data?.data != null) handleBackupExportResult(data.data!!)
             return
@@ -1890,6 +1900,7 @@ open class MainActivity : Activity() {
         stopAudio()
         if (::view.isInitialized) view.close()
         consoleShell?.shutdown()
+        com.ef50.ko.ui.UiSoundEffects.release()
         cartSounds.release()
         super.onDestroy()
     }

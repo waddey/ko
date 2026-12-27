@@ -212,6 +212,18 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         },
         onManageCollections = { uri, title, onDone -> showManageCollectionsDialog(uri, title, onDone) },
         onCreateCollection = { onDone -> showCreateCollectionDialog(onDone) },
+        onManageAllCollections = { onDone -> showManageAllCollectionsDialog(onDone) },
+        onPickCustomCover = { uri -> openCustomCoverPicker(uri) },
+        onResetCustomCover = { uri -> resetCustomCover(uri) },
+        onSurpriseMe = { pool, onJump ->
+            showSurpriseGameDialog(
+                pool = pool,
+                onLaunch = { entry -> launchGameFromConsoleUi(entry, false) },
+                onJump = onJump,
+            )
+        },
+        onOpenPlatformDisplay = { showPlatformDisplayPresetsDialog() },
+        onReorderPlatforms = { onChanged -> showReorderPlatformsDialog(onChanged) },
         onEmulationPrefsChanged = { syncNativeUserPrefs() },
         onSleepTimerChanged = { rescheduleSleepTimer() },
         activeSleepLabel = { currentSleepRemainingLabel() },
@@ -497,6 +509,8 @@ private var sleepDeadlineMs: Long = 0L
 private var sleepWarn5Run: Runnable? = null
 private var sleepWarn1Run: Runnable? = null
 private var sleepFireRun: Runnable? = null
+private var pendingPauseScreenshotPng: ByteArray? = null
+private var activePauseBrightness: Float = -1f
 
 internal fun MainActivity.syncNativeUserPrefs() {
     runCatching {
@@ -685,6 +699,317 @@ internal fun MainActivity.showCreateCollectionDialog(onDone: () -> Unit) {
         dialog.addButton("Cancel") { dialog.dismiss() }
         dialog.show()
     }
+}
+
+internal fun MainActivity.openCustomCoverPicker(romUri: String) {
+    pendingCustomCoverUri = romUri
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "image/*"
+    }
+    runCatching { startActivityForResult(intent, MainActivity.PICK_CUSTOM_COVER_REQUEST) }
+        .onFailure {
+            pendingCustomCoverUri = null
+            SlotToast.makeText(this, "No image picker available.", Toast.LENGTH_SHORT).show()
+        }
+}
+
+internal fun MainActivity.handleCustomCoverPicked(romUri: String, imageUri: Uri) {
+    SlotToast.makeText(this, "Saving custom cover…", Toast.LENGTH_SHORT).show()
+    organizerWorker.execute {
+        val ok = runCatching {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(imageUri)?.use { inp ->
+                android.graphics.BitmapFactory.decodeStream(inp, null, bounds)
+            }
+            var sample = 1
+            while (bounds.outWidth / sample > 960 || bounds.outHeight / sample > 960) sample *= 2
+            val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+            val decoded = contentResolver.openInputStream(imageUri)?.use { inp ->
+                android.graphics.BitmapFactory.decodeStream(inp, null, opts)
+            } ?: return@runCatching false
+
+            val maxDim = 480
+            val w = decoded.width.coerceAtLeast(1)
+            val h = decoded.height.coerceAtLeast(1)
+            val scale = (maxDim.toFloat() / maxOf(w, h)).coerceAtMost(1f)
+            val scaled = if (scale < 1f) {
+                android.graphics.Bitmap.createScaledBitmap(
+                    decoded,
+                    (w * scale).toInt().coerceAtLeast(1),
+                    (h * scale).toInt().coerceAtLeast(1),
+                    true,
+                ).also { if (it !== decoded) decoded.recycle() }
+            } else decoded
+
+            val dest = if (ConsoleStore.coverArtStyle(this) == com.ef50.ko.ui.CoverArtStyle.CARTRIDGE_LABELS) {
+                CartLabelPaths.file(filesDir, romUri)
+            } else {
+                CartLabelPaths.boxFile(filesDir, romUri)
+            }
+            dest.parentFile?.mkdirs()
+            val tmp = File(dest.parentFile, dest.name + ".tmp")
+            tmp.outputStream().buffered().use { out ->
+                scaled.compress(android.graphics.Bitmap.CompressFormat.PNG, 92, out)
+            }
+            scaled.recycle()
+            if (!tmp.renameTo(dest)) {
+                tmp.copyTo(dest, overwrite = true)
+                tmp.delete()
+            }
+            true
+        }.getOrDefault(false)
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            if (ok) {
+                consoleShell?.onCustomCoverUpdated(romUri)
+                SlotToast.makeText(this, "Custom cover saved", Toast.LENGTH_SHORT).show()
+            } else {
+                SlotToast.makeText(this, "Could not load selected image", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+internal fun MainActivity.resetCustomCover(romUri: String) {
+    organizerWorker.execute {
+        runCatching {
+            CartLabelPaths.boxFile(filesDir, romUri).delete()
+            CartLabelPaths.file(filesDir, romUri).delete()
+        }
+        runOnUiThread {
+            if (isDestroyed) return@runOnUiThread
+            consoleShell?.onCustomCoverUpdated(romUri)
+            SlotToast.makeText(this, "Cover cleared. Run Fetch Missing Cover Art to re-download.", Toast.LENGTH_LONG).show()
+        }
+    }
+}
+
+internal fun MainActivity.showManageAllCollectionsDialog(onDone: () -> Unit) {
+    runCatching {
+        val all = CollectionsStore.loadAll(filesDir)
+        if (all.isEmpty()) {
+            showCreateCollectionDialog(onDone)
+            return
+        }
+        val dialog = SlotModalDialog(
+            this,
+            "MANAGE COLLECTIONS",
+            "Choose a collection to rename or delete (${all.size} total):",
+        )
+        for ((name, items) in all) {
+            dialog.addButton("$name (${items.size})") {
+                dialog.dismiss()
+                showEditCollectionDialog(name, items.size, onDone)
+            }
+        }
+        dialog.addButton("+ New Collection") {
+            dialog.dismiss()
+            showCreateCollectionDialog(onDone)
+        }
+        dialog.addButton("Close") { dialog.dismiss() }
+        dialog.show()
+    }
+}
+
+private fun MainActivity.showEditCollectionDialog(oldName: String, count: Int, onDone: () -> Unit) {
+    val dialog = SlotModalDialog(
+        this,
+        "RENAME COLLECTION",
+        "\"$oldName\" contains $count game(s). Rename or delete it:",
+    )
+    val input = dialog.addInput("New Name", oldName)
+    dialog.addButton("Save Name") {
+        val newName = input.text?.toString().orEmpty().trim()
+        if (CollectionsStore.rename(filesDir, oldName, newName)) {
+            SlotToast.makeText(this, "Renamed to \"$newName\"", Toast.LENGTH_SHORT).show()
+            onDone()
+            dialog.dismiss()
+        } else {
+            SlotToast.makeText(this, "Enter a unique name", Toast.LENGTH_SHORT).show()
+        }
+    }
+    dialog.addButton("Delete Collection") {
+        dialog.dismiss()
+        val confirm = SlotModalDialog(
+            this,
+            "DELETE COLLECTION",
+            "Remove collection \"$oldName\"? Your games and saves will NOT be deleted.",
+        )
+        confirm.addButton("Cancel") { confirm.dismiss() }
+        confirm.addButton("Delete") {
+            CollectionsStore.delete(filesDir, oldName)
+            SlotToast.makeText(this, "Deleted \"$oldName\"", Toast.LENGTH_SHORT).show()
+            onDone()
+            confirm.dismiss()
+        }
+        confirm.show()
+    }
+    dialog.addButton("Back") {
+        dialog.dismiss()
+        showManageAllCollectionsDialog(onDone)
+    }
+    dialog.show()
+}
+
+internal fun MainActivity.showPlatformDisplayPresetsDialog() {
+    runCatching {
+        val dialog = SlotModalDialog(
+            this,
+            "PLATFORM DISPLAY",
+            "Pick a console to customize its shader, bezel, and frame blending:",
+        )
+        for (p in NativeDisplaySettings.PLATFORMS) {
+            val preset = NativeDisplaySettings.readPlatform(filesDir, p)
+            val shLabel = NativeDisplaySettings.labelFor(NativeDisplaySettings.shaderOptions(p), preset.shader)
+            val dispName = ConsoleTheme.platformDisplayName(p)
+            dialog.addButton("$dispName  ·  $shLabel") {
+                dialog.dismiss()
+                showSinglePlatformDisplayDialog(p)
+            }
+        }
+        dialog.addButton("Close") { dialog.dismiss() }
+        dialog.show()
+    }
+}
+
+private fun MainActivity.showSinglePlatformDisplayDialog(platform: String) {
+    val preset = NativeDisplaySettings.readPlatform(filesDir, platform)
+    val shaders = NativeDisplaySettings.shaderOptions(platform)
+    val bezels = NativeDisplaySettings.bezelOptions(platform)
+    val blends = NativeDisplaySettings.blendingOptions()
+    val shIdx = shaders.indexOfFirst { it.id.equals(preset.shader, ignoreCase = true) }.coerceAtLeast(0)
+    val bzIdx = bezels.indexOfFirst { it.id.equals(preset.bezel, ignoreCase = true) }.coerceAtLeast(0)
+    val blIdx = blends.indexOfFirst { it.id.equals(preset.blending, ignoreCase = true) }.coerceAtLeast(0)
+
+    val dialog = SlotModalDialog(
+        this,
+        "PLATFORM DISPLAY",
+        "${ConsoleTheme.platformDisplayName(platform)} video settings (applies on next launch):",
+    )
+    dialog.addChoice("SHADER", shaders.map { it.label }, shIdx) { idx ->
+        NativeDisplaySettings.writeShader(filesDir, platform, shaders[idx].id)
+        runCatching { nativeReloadAll() }
+    }
+    dialog.addChoice("BEZEL", bezels.map { it.label }, bzIdx) { idx ->
+        NativeDisplaySettings.writeBezel(filesDir, platform, bezels[idx].id)
+        runCatching { nativeReloadAll() }
+    }
+    dialog.addChoice("BLENDING", blends.map { it.label }, blIdx) { idx ->
+        NativeDisplaySettings.writeBlending(filesDir, platform, blends[idx].id)
+        runCatching { nativeReloadAll() }
+    }
+    dialog.addButton("Back") {
+        dialog.dismiss()
+        showPlatformDisplayPresetsDialog()
+    }
+    dialog.addButton("Done") { dialog.dismiss() }
+    dialog.show()
+}
+
+internal fun MainActivity.showReorderPlatformsDialog(onChanged: () -> Unit) {
+    runCatching {
+        val current = ConsoleStore.platformOrder(this).toMutableList()
+        for (p in Systems.PLATFORMS) {
+            val k = p.lowercase(Locale.ROOT)
+            if (k !in current) current.add(k)
+        }
+        val order = current.filter { k -> Systems.PLATFORMS.any { it.equals(k, ignoreCase = true) } }.toMutableList()
+        fun openAt(selectedPlatform: String?) {
+            val summary = order.mapIndexed { idx, k ->
+                val mark = if (k == selectedPlatform) "▸ " else "  "
+                "$mark${idx + 1}. ${ConsoleTheme.platformShortName(k)}"
+            }.joinToString("   ")
+            val dialog = SlotModalDialog(
+                this,
+                "REORDER PLATFORMS",
+                "Tap a platform to move it earlier or later on the home strip:\n\n$summary",
+            )
+            order.forEachIndexed { idx, k ->
+                dialog.addButton("${idx + 1}. ${ConsoleTheme.platformDisplayName(k)}") {
+                    dialog.dismiss()
+                    val actions = SlotModalDialog(
+                        this,
+                        "REORDER PLATFORMS",
+                        "Move ${ConsoleTheme.platformDisplayName(k)} (position ${idx + 1} of ${order.size}):",
+                    )
+                    if (idx > 0) {
+                        actions.addButton("Move Up") {
+                            order[idx] = order[idx - 1]
+                            order[idx - 1] = k
+                            ConsoleStore.setPlatformOrder(this, order)
+                            onChanged()
+                            actions.dismiss()
+                            openAt(k)
+                        }
+                    }
+                    if (idx < order.lastIndex) {
+                        actions.addButton("Move Down") {
+                            order[idx] = order[idx + 1]
+                            order[idx + 1] = k
+                            ConsoleStore.setPlatformOrder(this, order)
+                            onChanged()
+                            actions.dismiss()
+                            openAt(k)
+                        }
+                    }
+                    actions.addButton("Move to Top") {
+                        order.removeAt(idx)
+                        order.add(0, k)
+                        ConsoleStore.setPlatformOrder(this, order)
+                        onChanged()
+                        actions.dismiss()
+                        openAt(k)
+                    }
+                    actions.addButton("Back") {
+                        actions.dismiss()
+                        openAt(null)
+                    }
+                    actions.show()
+                }
+            }
+            dialog.addButton("Reset Default Order") {
+                ConsoleStore.setPlatformOrder(this, emptyList())
+                onChanged()
+                dialog.dismiss()
+                SlotToast.makeText(this, "Platform order reset", Toast.LENGTH_SHORT).show()
+            }
+            dialog.addButton("Done") { dialog.dismiss() }
+            dialog.show()
+        }
+        openAt(null)
+    }
+}
+
+internal fun MainActivity.showSurpriseGameDialog(
+    pool: List<RomLibrary.IndexEntry>,
+    onLaunch: (RomLibrary.IndexEntry) -> Unit,
+    onJump: (RomLibrary.IndexEntry) -> Unit,
+) {
+    if (pool.isEmpty()) return
+    val pick = pool.random()
+    val rawTitle = pick.displayTitle.ifBlank { pick.title }.ifBlank { pick.filename }
+    val title = if (ConsoleStore.isCleanTitles(this)) com.ef50.ko.ui.TitleCleaner.clean(rawTitle) else rawTitle
+    val plat = ConsoleTheme.platformDisplayName(pick.platform)
+    val dialog = SlotModalDialog(
+        this,
+        "SURPRISE ME",
+        "Random pick:\n\n$title\n($plat)",
+    )
+    dialog.addButton("Play Now") {
+        dialog.dismiss()
+        onLaunch(pick)
+    }
+    dialog.addButton("Roll Again") {
+        dialog.dismiss()
+        showSurpriseGameDialog(pool, onLaunch, onJump)
+    }
+    dialog.addButton("Go to Card") {
+        dialog.dismiss()
+        onJump(pick)
+    }
+    dialog.addButton("Cancel") { dialog.dismiss() }
+    dialog.show()
 }
 
 internal fun MainActivity.showManageCollectionsDialog(uri: String, title: String, onDone: () -> Unit) {
@@ -942,6 +1267,17 @@ internal fun MainActivity.returnToConsoleUi() {
     nativeAnalog(0, 0, 0, 0)
     drainPendingSaveFlush()
     hideInGameMenu()
+    pendingPauseScreenshotPng = null
+    activePauseBrightness = -1f
+    runOnUiThread {
+        runCatching {
+            val lp = window.attributes
+            if (lp.screenBrightness != android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
+                lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                window.attributes = lp
+            }
+        }
+    }
     inGameKeyMapper?.let { rootFrame?.removeView(it) }
     inGameKeyMapper = null
 
@@ -975,6 +1311,30 @@ internal fun MainActivity.returnToConsoleUi() {
 internal fun MainActivity.showInGameMenu() {
     val frame = rootFrame ?: return
     if (inGameMenu != null || inGameKeyMapper != null) return
+    pendingPauseScreenshotPng = null
+    if (hasView && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        val sv = view.surfaceView
+        if (sv.width > 0 && sv.height > 0) {
+            runCatching {
+                val snap = android.graphics.Bitmap.createBitmap(240, 180, android.graphics.Bitmap.Config.RGB_565)
+                android.view.PixelCopy.request(sv, snap, { code ->
+                    if (code == android.view.PixelCopy.SUCCESS) {
+                        organizerWorker.execute {
+                            val bytes = runCatching {
+                                val out = java.io.ByteArrayOutputStream()
+                                snap.compress(android.graphics.Bitmap.CompressFormat.PNG, 85, out)
+                                out.toByteArray()
+                            }.getOrNull()
+                            snap.recycle()
+                            pendingPauseScreenshotPng = bytes
+                        }
+                    } else {
+                        snap.recycle()
+                    }
+                }, uiHandler)
+            }
+        }
+    }
     if (hasView) {
         view.queueEvent { nativeSuspend() }
         view.onPause()
@@ -983,11 +1343,17 @@ internal fun MainActivity.showInGameMenu() {
     stopRumble()
     stopAudio()
     val restartEntry = activeGameEntry
+    val activeUri = restartEntry?.uri ?: glLaunchUri
+    val activeTarget = activeUri?.let { activeTargets[it] }
+    val slotDigest = activeTarget?.romIdentity
+    val slotCoreLower = activeTarget?.let { RetroArchStorage.coreLower(it.core) }
     val menu = InGameMenuOverlay(
         context = this,
         gameTitle = activeGameTitle,
         platform = activeGamePlatform,
         sleepTimerLabel = currentSleepRemainingLabel(),
+        initialBrightness = activePauseBrightness,
+        initialMuted = gameAudioMuted,
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
@@ -1007,6 +1373,81 @@ internal fun MainActivity.showInGameMenu() {
                 uiHandler.postDelayed(restartRun, 450L)
             }
         } else null,
+        onListSlots = if (slotDigest != null && slotCoreLower != null) {
+            { SaveSlotManager.listSlots(filesDir, slotDigest, slotCoreLower) }
+        } else null,
+        onSaveSlot = if (activeTarget != null && slotDigest != null && slotCoreLower != null) {
+            { slotIdx, onDone ->
+                SlotToast.makeText(this, "Saving to Slot $slotIdx…", Toast.LENGTH_SHORT).show()
+                organizerWorker.execute {
+                    val ok = SaveSlotManager.saveSlot(filesDir, activeTarget, slotIdx, pendingPauseScreenshotPng)
+                    val updated = SaveSlotManager.listSlots(filesDir, slotDigest, slotCoreLower)
+                    runOnUiThread {
+                        if (!isDestroyed) {
+                            onDone(updated)
+                            val msg = if (ok) "Saved to Slot $slotIdx" else "No active state yet. Play a moment first."
+                            SlotToast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        } else null,
+        onLoadSlot = if (restartEntry != null && activeTarget != null) {
+            { slotIdx ->
+                val expectedSerial = glLaunchSerial
+                SlotToast.makeText(this, "Loading Slot $slotIdx…", Toast.LENGTH_SHORT).show()
+                organizerWorker.execute {
+                    val staged = SaveSlotManager.stageSlotForLoad(filesDir, activeTarget, slotIdx)
+                    runOnUiThread {
+                        if (isDestroyed || !staged) {
+                            if (!isDestroyed) SlotToast.makeText(this, "Slot $slotIdx is empty.", Toast.LENGTH_SHORT).show()
+                            return@runOnUiThread
+                        }
+                        cancelPendingRestart()
+                        hideInGameMenu(resumeGame = true)
+                        nativeExitGame()
+                        wakeCarouselRender()
+                        val loadRun = Runnable {
+                            pendingRestartRun = null
+                            if (!isDestroyed && modernUiActive && glGameSessionActive && glLaunchSerial == expectedSerial) {
+                                returnToConsoleUi()
+                                launchGameFromConsoleUi(restartEntry, fresh = false)
+                            }
+                        }
+                        pendingRestartRun = loadRun
+                        uiHandler.postDelayed(loadRun, 450L)
+                    }
+                }
+            }
+        } else null,
+        onDeleteSlot = if (slotDigest != null && slotCoreLower != null) {
+            { slotIdx, onDone ->
+                organizerWorker.execute {
+                    SaveSlotManager.deleteSlot(filesDir, slotDigest, slotCoreLower, slotIdx)
+                    val updated = SaveSlotManager.listSlots(filesDir, slotDigest, slotCoreLower)
+                    runOnUiThread {
+                        if (!isDestroyed) {
+                            onDone(updated)
+                            SlotToast.makeText(this, "Slot $slotIdx deleted", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        } else null,
+        onBrightnessChanged = { fraction ->
+            activePauseBrightness = fraction
+            runCatching {
+                val lp = window.attributes
+                lp.screenBrightness = if (fraction < 0f) {
+                    android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                } else fraction.coerceIn(0.05f, 1.0f)
+                window.attributes = lp
+            }
+        },
+        onToggleMute = {
+            gameAudioMuted = !gameAudioMuted
+            gameAudioMuted
+        },
         onOpenKeyMapper = {
             hideInGameMenu(resumeGame = false)
             val mapper = KeyMapperOverlay(

@@ -61,7 +61,7 @@ internal class BatteryIconView(context: Context) : View(context) {
             charging -> ConsoleTheme.success
             percent in 0..15 -> ConsoleTheme.danger
             percent in 16..30 -> ConsoleTheme.warning
-            else -> ConsoleTheme.ink
+            else -> ConsoleTheme.inkSecondary
         }
 
         // Outer battery shell
