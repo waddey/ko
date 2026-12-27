@@ -725,6 +725,36 @@ internal class ConsoleSettingsOverlay(
                 })
             }
             Cat.PLATFORMS -> {
+                val showRecents = ConsoleStore.showRecentsTab(context)
+                rightRows.add(
+                    SettingRow(
+                        title = "Recents Tab",
+                        subtitle = "Show recently played games tab on the home strip",
+                        value = if (showRecents) "ON" else "OFF",
+                        valueColor = if (showRecents) ConsoleTheme.success else ConsoleTheme.inkMuted,
+                    ) {
+                        val next = !showRecents
+                        ConsoleStore.setShowRecentsTab(context, next)
+                        onUiPrefsChanged()
+                        note("Recents tab: ${if (next) "Visible" else "Hidden"}")
+                        rebuildRight()
+                    }
+                )
+                val showAll = ConsoleStore.showAllTab(context)
+                rightRows.add(
+                    SettingRow(
+                        title = "All Games Tab",
+                        subtitle = "Show combined All Games tab on the home strip",
+                        value = if (showAll) "ON" else "OFF",
+                        valueColor = if (showAll) ConsoleTheme.success else ConsoleTheme.inkMuted,
+                    ) {
+                        val next = !showAll
+                        ConsoleStore.setShowAllTab(context, next)
+                        onUiPrefsChanged()
+                        note("All Games tab: ${if (next) "Visible" else "Hidden"}")
+                        rebuildRight()
+                    }
+                )
                 Systems.PLATFORMS.forEach { p ->
                     val key = p.lowercase(Locale.ROOT)
                     val hidden = key in hiddenSystems
@@ -889,7 +919,7 @@ internal class ConsoleSettingsOverlay(
                 rightRows.add(
                     SettingRow(
                         title = "Theme",
-                        subtitle = "Choose Dark, true-black AMOLED, or crisp Light mode",
+                        subtitle = "Choose Dark, AMOLED, Light, Retro, or Playful theme",
                         value = themeMode.label,
                         valueColor = ConsoleTheme.accent,
                     ) {
@@ -901,6 +931,8 @@ internal class ConsoleSettingsOverlay(
                                     ThemeMode.DARK -> "Balanced slate dark surface"
                                     ThemeMode.AMOLED -> "True black for OLED panels"
                                     ThemeMode.LIGHT -> "Crisp bright daylight theme"
+                                    ThemeMode.RETRO -> "Warm classic handheld cream & burgundy"
+                                    ThemeMode.PLAYFUL -> "Vibrant indigo with colorful highlights"
                                 },
                             )
                         }

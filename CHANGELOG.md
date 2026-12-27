@@ -2,6 +2,13 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.2.0 (27 December 2026)
+- Hardened persistence across app updates and ZIP backups: hidden platforms are saved synchronously in both `SharedPreferences` (`hidden_systems`) and `konkr-hidden-systems.json`, merged safely at startup instead of overwritten, `console_keymap.json` is now included in ZIP backup & restore with `reload()`, and settings/keybinds flush synchronously right before launching an update installer.
+- Added **Recents Tab** and **All Games Tab** show/hide toggles (both enabled by default) in **Settings → Platforms**.
+- Added **Remove from Recents** to the Game Options sheet for recently played games.
+- Added **Retro** (warm classic handheld cream & burgundy) and **Playful** (vibrant indigo with pop pink & gold highlights) themes across cards, cover stages, shadows, and overlays.
+- Added Obtainium configuration (`docs/obtainium-ko.json`), one-tap **Add to Obtainium** links on the GitHub Page and README, and updated `PersistenceAndRecentsTest`.
+
 ## v1.1.3 (27 December 2026)
 - Added **Report Bug / Feature Request** in **Settings → System** to open a pre-filled GitHub issue on `waddey/ko` with non-personal device diagnostics (plus a **Copy Report & Link** fallback when no browser is available).
 - Added pure-JVM `IssueReportHelper` and unit tests (`IssueReportHelperTest`).

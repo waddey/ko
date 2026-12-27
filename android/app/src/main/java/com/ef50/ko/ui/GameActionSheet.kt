@@ -23,12 +23,14 @@ internal class GameActionSheet(
     private val title: String,
     private val platform: String,
     private var isFavorite: Boolean,
+    private val isRecent: Boolean = false,
     private val currentCore: String?,
     private val kidSafe: Boolean = false,
     private val playtimeSubtitle: String = "",
     private val collectionCount: Int = 0,
     private val onPlay: (fresh: Boolean) -> Unit,
     private val onToggleFavorite: () -> Boolean,
+    private val onRemoveFromRecents: (() -> Unit)? = null,
     private val onManageCollections: (() -> Unit)? = null,
     private val onSelectCore: ((String) -> Unit)?,
     private val onHide: (() -> Unit)?,
@@ -143,6 +145,16 @@ internal class GameActionSheet(
             isFavorite = onToggleFavorite()
             rebuild()
         })
+        if (isRecent && onRemoveFromRecents != null) {
+            items.add(ActionItem(
+                R.drawable.ic_ui_close,
+                "Remove from Recents",
+                "Clear from recent list",
+            ) {
+                onClose()
+                onRemoveFromRecents.invoke()
+            })
+        }
         if (onManageCollections != null) {
             items.add(ActionItem(
                 R.drawable.ic_ui_layers,

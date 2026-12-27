@@ -670,14 +670,26 @@ internal class ConsoleKeyEngine(private val filesDir: File? = null) {
         runCatching { fromJson(file.readText(Charsets.UTF_8)) }
     }
 
+    fun reload() {
+        val defaults = defaultGlobalBindings()
+        globalBindings.clear()
+        globalBindings.putAll(defaults)
+        platformBindings.clear()
+        load()
+    }
+
     fun save() {
         val dir = filesDir ?: return
         runCatching {
             dir.mkdirs()
+            val text = toJson()
             val target = File(dir, KEYMAP_FILE)
             val tmp = File(dir, "$KEYMAP_FILE.tmp")
-            tmp.writeText(toJson(), Charsets.UTF_8)
-            tmp.renameTo(target)
+            tmp.writeText(text, Charsets.UTF_8)
+            if (!tmp.renameTo(target)) {
+                target.writeText(text, Charsets.UTF_8)
+                tmp.delete()
+            }
         }
     }
 }

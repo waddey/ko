@@ -130,7 +130,7 @@ internal class CoverStageView(context: Context) : View(context) {
             stagePath.addRoundRect(stageRect, stageRadius, stageRadius, Path.Direction.CW)
 
             val base = ConsoleTheme.surfaceElevated
-            val isLight = theme == ThemeMode.LIGHT
+            val isLight = ConsoleTheme.isLightMode(theme)
             val isAmoled = theme == ThemeMode.AMOLED
             val bmpReady = artwork != null && artwork?.isRecycled == false
             val (c1, c2) = if (bmpReady) {
@@ -178,7 +178,7 @@ internal class CoverStageView(context: Context) : View(context) {
                 val artRadius = dpF(context, 6f)
                 val shadowOffsetY = dpF(context, 2f)
                 shadowRect.set(left, top + shadowOffsetY, left + drawW, top + drawH + shadowOffsetY)
-                shadowPaint.alpha = ((if (ConsoleTheme.currentTheme == ThemeMode.LIGHT) 0x24 else 0x55) * (artAlpha / 255f)).toInt()
+                shadowPaint.alpha = ((if (ConsoleTheme.isLightMode()) 0x24 else 0x55) * (artAlpha / 255f)).toInt()
                 canvas.drawRoundRect(shadowRect, artRadius, artRadius, shadowPaint)
 
                 artPath.reset()

@@ -112,7 +112,7 @@ internal class ConsoleShellView(
     private var collections: LinkedHashMap<String, LinkedHashSet<String>> = CollectionsStore.loadAll(context.filesDir)
     private var playtime: Map<String, PlaytimeStore.Entry> = PlaytimeStore.loadAll(context.filesDir)
     private val lastPosBySection = HashMap<String, Int>()
-    private val hiddenSystems: MutableSet<String> = LinkedHashSet()
+    private val hiddenSystems: MutableSet<String> = ConsoleStore.hiddenSystems(context)
 
     private var sections: List<String> = emptyList()
     private var activeSection = 0
@@ -939,16 +939,17 @@ internal class ConsoleShellView(
         val currentKey = sections.getOrNull(activeSection)
         val present = allRoms.map { it.platform }.toSet()
         val list = ArrayList<String>()
-        if (recents.isNotEmpty()) list.add(ConsoleTheme.SECTION_RECENTS)
+        if (ConsoleStore.showRecentsTab(context) && recents.isNotEmpty()) list.add(ConsoleTheme.SECTION_RECENTS)
         if (favorites.isNotEmpty()) list.add(ConsoleTheme.SECTION_FAVORITES)
         for (colName in collections.keys) {
             list.add(ConsoleTheme.SECTION_COLLECTION_PREFIX + colName)
         }
-        list.add(ConsoleTheme.SECTION_ALL)
+        if (ConsoleStore.showAllTab(context)) list.add(ConsoleTheme.SECTION_ALL)
         for (p in Systems.PLATFORMS) {
             if (p in present && p.lowercase(Locale.ROOT) !in hiddenSystems) list.add(p)
         }
         if (androidApps.isNotEmpty()) list.add(ConsoleTheme.SECTION_APPS)
+        if (list.isEmpty()) list.add(ConsoleTheme.SECTION_ALL)
         sections = list
         activeSection = currentKey?.let { list.indexOf(it) }?.takeIf { it >= 0 } ?: 0
         rebuildStrip()
@@ -1422,6 +1423,7 @@ internal class ConsoleShellView(
             title = item.title,
             platform = item.platform,
             isFavorite = ConsoleStore.isFavorite(favorites, item.id),
+            isRecent = !item.isApp && ConsoleStore.isRecent(recents, item.id),
             currentCore = ConsoleStore.selectedCoreFor(context.filesDir, item.id)
                 ?: Systems.row(item.platform)?.cores?.firstOrNull(),
             kidSafe = ConsoleStore.isKidSafeMode(context),
@@ -1434,6 +1436,20 @@ internal class ConsoleShellView(
                 rebuildSections()
                 applyFilter()
                 added
+            },
+            onRemoveFromRecents = if (item.isApp) null else {
+                {
+                    if (ConsoleStore.removeRecent(context.filesDir, item.id)) {
+                        recents = ConsoleStore.loadRecents(context.filesDir)
+                        rebuildSections()
+                        applyFilter()
+                        com.ef50.ko.SlotToast.makeText(
+                            context,
+                            "Removed from Recents",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
             },
             onManageCollections = if (item.isApp) null else {
                 {
@@ -1510,6 +1526,7 @@ internal class ConsoleShellView(
                 rebuildLegend()
                 applyStatusBarPrefs()
                 updateClockAndWifi()
+                rebuildSections()
                 applyFilter()
                 onEmulationPrefsChanged()
             },

@@ -57,6 +57,9 @@ internal object ConsoleTheme {
         ConsoleAnim.sync(context)
     }
 
+    fun isLightMode(mode: ThemeMode = currentTheme): Boolean =
+        mode == ThemeMode.LIGHT || mode == ThemeMode.RETRO
+
     fun applyTheme(mode: ThemeMode, accentPreset: AccentPreset = currentAccentPreset) {
         currentTheme = mode
         currentAccentPreset = accentPreset
@@ -121,8 +124,48 @@ internal object ConsoleTheme {
                 warning = rgb(0xD9, 0x77, 0x06)
                 danger = rgb(0xDC, 0x26, 0x26)
             }
+            ThemeMode.RETRO -> {
+                bg = rgb(0xEA, 0xE2, 0xD0)
+                bgOverlay = argb(0xC2, 0x26, 0x20, 0x18)
+                surface = rgb(0xF6, 0xF1, 0xE5)
+                surfaceElevated = rgb(0xDF, 0xD5, 0xBF)
+                surfaceHover = rgb(0xD4, 0xC8, 0xAE)
+                border = rgb(0xCC, 0xC0, 0xA6)
+                borderStrong = rgb(0xA6, 0x97, 0x7A)
+                focusFill = rgb(0xFC, 0xF8, 0xEE)
+                focusRing = rgb(0x8C, 0x23, 0x2E)
+                accent = rgb(0xB8, 0x33, 0x3E)
+                accentDim = rgb(0xF2, 0xDC, 0xDC)
+                ink = rgb(0x23, 0x1E, 0x18)
+                cardTitleUnfocused = rgb(0x3A, 0x32, 0x28)
+                inkSecondary = rgb(0x5E, 0x54, 0x45)
+                inkMuted = rgb(0x7F, 0x73, 0x60)
+                success = rgb(0x2B, 0x7A, 0x4B)
+                warning = rgb(0xB8, 0x6B, 0x11)
+                danger = rgb(0xB8, 0x2E, 0x2E)
+            }
+            ThemeMode.PLAYFUL -> {
+                bg = rgb(0x13, 0x11, 0x2A)
+                bgOverlay = argb(0xDC, 0x0D, 0x0B, 0x20)
+                surface = rgb(0x1E, 0x1B, 0x40)
+                surfaceElevated = rgb(0x2A, 0x25, 0x56)
+                surfaceHover = rgb(0x34, 0x2E, 0x69)
+                border = rgb(0x3A, 0x33, 0x70)
+                borderStrong = rgb(0x5B, 0x4F, 0xA6)
+                focusFill = rgb(0x2C, 0x25, 0x5C)
+                focusRing = rgb(0xFF, 0xD1, 0x66)
+                accent = rgb(0xFF, 0x5E, 0xA8)
+                accentDim = rgb(0x3E, 0x1A, 0x45)
+                ink = rgb(0xFF, 0xFA, 0xFF)
+                cardTitleUnfocused = rgb(0xE2, 0xDC, 0xFF)
+                inkSecondary = rgb(0xB4, 0xAA, 0xE3)
+                inkMuted = rgb(0x88, 0x7D, 0xBC)
+                success = rgb(0x2E, 0xE6, 0xA6)
+                warning = rgb(0xFF, 0xD1, 0x66)
+                danger = rgb(0xFF, 0x6B, 0x8B)
+            }
         }
-        val light = mode == ThemeMode.LIGHT
+        val light = isLightMode(mode)
         when (accentPreset) {
             AccentPreset.SKY -> Unit
             AccentPreset.EMERALD -> {
@@ -156,20 +199,24 @@ internal object ConsoleTheme {
 
     fun cardShadowColor(focused: Boolean): Int = when (currentTheme) {
         ThemeMode.LIGHT -> if (focused) 0x660F172A else 0x360F172A
+        ThemeMode.RETRO -> if (focused) 0x5C2B2014 else 0x2E2B2014
         ThemeMode.AMOLED -> if (focused) (accent and 0x00FFFFFF) or 0xAA000000.toInt() else 0x00000000
+        ThemeMode.PLAYFUL -> if (focused) 0xCCFF5EA8.toInt() else 0xAA08061A.toInt()
         ThemeMode.DARK -> if (focused) 0xFF000000.toInt() else 0xCC000000.toInt()
     }
 
     fun pillInactiveBg(context: Context): GradientDrawable = when (currentTheme) {
         ThemeMode.AMOLED -> pillBg(context, 0xFF141822.toInt(), Color.TRANSPARENT, 0f)
-        ThemeMode.LIGHT -> pillBg(context, surfaceElevated, Color.TRANSPARENT, 0f)
-        ThemeMode.DARK -> pillBg(context, surfaceElevated, Color.TRANSPARENT, 0f)
+        ThemeMode.LIGHT, ThemeMode.RETRO, ThemeMode.PLAYFUL, ThemeMode.DARK ->
+            pillBg(context, surfaceElevated, Color.TRANSPARENT, 0f)
     }
 
     fun shelfShadowDrawable(topToBottom: Boolean): GradientDrawable {
         val startColor = when (currentTheme) {
             ThemeMode.LIGHT -> 0x240F172A
+            ThemeMode.RETRO -> 0x28261E14
             ThemeMode.AMOLED -> 0xB8000000.toInt()
+            ThemeMode.PLAYFUL -> 0x7809071C
             ThemeMode.DARK -> 0x6E000000
         }
         val orientation = if (topToBottom) {
@@ -182,7 +229,7 @@ internal object ConsoleTheme {
 
     fun accentSwatchColor(
         preset: AccentPreset,
-        light: Boolean = currentTheme == ThemeMode.LIGHT,
+        light: Boolean = isLightMode(),
     ): Int = when (preset) {
         AccentPreset.SKY -> if (light) rgb(0x02, 0x84, 0xC7) else rgb(0x38, 0xBD, 0xF8)
         AccentPreset.EMERALD -> if (light) rgb(0x05, 0x96, 0x69) else rgb(0x34, 0xD3, 0x99)
@@ -436,7 +483,7 @@ internal object ConsoleTheme {
     }
 
     fun platformAccent(key: String): Int {
-        val light = currentTheme == ThemeMode.LIGHT
+        val light = isLightMode()
         return when {
             key == Systems.GBA -> if (light) Color.rgb(0x4F, 0x46, 0xE5) else Color.rgb(0x81, 0x8C, 0xF8)
             key == Systems.GB -> if (light) Color.rgb(0x4D, 0x7C, 0x0F) else Color.rgb(0xA3, 0xE6, 0x35)

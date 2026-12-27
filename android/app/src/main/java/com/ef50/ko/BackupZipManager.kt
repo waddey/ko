@@ -43,7 +43,11 @@ internal object BackupZipManager {
                 }
             }
             filesDir.listFiles()?.forEach { f ->
-                if (f.isFile && f.name.startsWith("konkr-") && f.name.endsWith(".json")) {
+                if (f.isFile && (
+                        (f.name.startsWith("konkr-") && f.name.endsWith(".json")) ||
+                            f.name == com.ef50.ko.input.ConsoleKeyEngine.KEYMAP_FILE
+                        )
+                ) {
                     zip.putNextEntry(ZipEntry(f.name))
                     f.inputStream().use { inp -> total += inp.copyTo(zip) }
                     zip.closeEntry()
@@ -102,7 +106,8 @@ internal object BackupZipManager {
                     continue
                 }
                 val allowed = name.startsWith("Saves/") || name.startsWith("Config/") ||
-                    (name.startsWith("konkr-") && name.endsWith(".json") && '/' !in name)
+                    (name.startsWith("konkr-") && name.endsWith(".json") && '/' !in name) ||
+                    name == com.ef50.ko.input.ConsoleKeyEngine.KEYMAP_FILE
                 if (!allowed) continue
                 val target = File(canonicalRoot, name).canonicalFile
                 if (!target.path.startsWith(canonicalRoot.path + File.separator)) {

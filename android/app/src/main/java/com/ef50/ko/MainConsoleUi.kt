@@ -123,6 +123,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
             startAutoCartLabels()
         },
         onTogglePlatform = { platformKey, hideNow ->
+            ConsoleStore.setPlatformHidden(this, platformKey, hideNow)
             organizerWorker.execute {
                 val cmd = JSONObject().put("action", "hide_system").put("key", platformKey).put("enabled", hideNow)
                 runCatching { nativeOrganizerRequest(cmd.toString()) }
@@ -134,7 +135,11 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onPickSaveFolder = { openSharedFolderPicker(MainActivity.SAVE_REQUEST) },
         onPickStateFolder = { openSharedFolderPicker(MainActivity.STATE_REQUEST) },
         onCheckUpdates = { slotUpdater.check(true) },
-        onInstallUpdate = { installUpdate() },
+        onInstallUpdate = {
+            ConsoleStore.flush(this)
+            keyEngine.save()
+            installUpdate()
+        },
         onUpdateChannelChanged = { slotUpdater.clearCacheAndCheck() },
         onOpenRa = { openRetroAchievementsAccount() },
         onShowCredits = {
@@ -444,20 +449,30 @@ private fun romFileStem(fileName: String): String {
 }
 
 private fun MainActivity.loadHiddenSystemsIntoConsoleUi(shell: ConsoleShellView) {
+    val persisted = ConsoleStore.hiddenSystems(this)
+    if (persisted.isNotEmpty()) {
+        shell.setHiddenSystems(persisted)
+    }
     organizerWorker.execute {
-        val hidden = LinkedHashSet<String>()
+        val merged = LinkedHashSet<String>(persisted)
+        var addedFromLegacy = false
         runCatching {
             val raw = nativeOrganizerRequest("""{"action":"read"}""") ?: return@runCatching
             val root = JSONObject(raw)
             val arr = root.optJSONObject("data")?.optJSONArray("hidden_systems") ?: return@runCatching
             for (i in 0 until arr.length()) {
                 val k = arr.optString(i).trim().lowercase(Locale.ROOT)
-                if (k.isNotEmpty()) hidden.add(k)
+                if (k.isNotEmpty() && merged.add(k)) {
+                    addedFromLegacy = true
+                }
             }
+        }
+        if (addedFromLegacy) {
+            ConsoleStore.setHiddenSystems(this, merged)
         }
         runOnUiThread {
             if (!isDestroyed && consoleShell === shell) {
-                shell.setHiddenSystems(hidden)
+                shell.setHiddenSystems(merged)
             }
         }
     }
@@ -556,8 +571,10 @@ internal fun MainActivity.handleBackupImportResult(uri: Uri) {
         runOnUiThread {
             if (isDestroyed) return@runOnUiThread
             result.onSuccess { res ->
+                keyEngine.reload()
                 ConsoleTheme.syncTheme(this)
                 ConsoleTheme.syncScale(this)
+                consoleShell?.setHiddenSystems(ConsoleStore.hiddenSystems(this))
                 consoleShell?.applyTheme()
                 consoleShell?.applyDisplayScale()
                 consoleShell?.refreshState()

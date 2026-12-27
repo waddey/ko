@@ -4,7 +4,8 @@
 
 **A lightweight, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 15 classic platforms.**
 
-[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.1.3-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.3/ko-1.1.3-arm64.apk)
+[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.2.0-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.2.0/ko-1.2.0-arm64.apk)
+[![Add to Obtainium](https://img.shields.io/badge/Add_to-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D)
 [![Project Page](https://img.shields.io/badge/Website-waddey.github.io%2Fko-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://waddey.github.io/ko/)
 [![All Releases](https://img.shields.io/badge/All_Releases-GitHub-161920?style=for-the-badge&logo=github&logoColor=white)](https://github.com/waddey/ko/releases)
 
@@ -35,16 +36,23 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 ## Screenshots
 
-| SNES Per-Platform Scaling | Light Mode | AMOLED Black | 2-Pane Settings & Search |
+| Retro Theme | Playful Theme | SNES Scaling | Settings & Search |
 | :---: | :---: | :---: | :---: |
-| <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> | <img src=".github/resources/ko-light.png" alt="ko. Light Mode" width="100%"> | <img src=".github/resources/ko-amoled.png" alt="ko. AMOLED Black" width="100%"> | <img src=".github/resources/ko-settings.png" alt="ko. Settings Search" width="100%"> |
+| <img src=".github/resources/ko-retro.png" alt="ko. Retro Theme" width="100%"> | <img src=".github/resources/ko-playful.png" alt="ko. Playful Theme" width="100%"> | <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> | <img src=".github/resources/ko-settings.png" alt="ko. Settings Search" width="100%"> |
+
+| Light Mode | AMOLED Black |
+| :---: | :---: |
+| <img src=".github/resources/ko-light.png" alt="ko. Light Mode" width="100%"> | <img src=".github/resources/ko-amoled.png" alt="ko. AMOLED Black" width="100%"> |
 
 ---
 
-## What's New in `ko. v1.1.3`
+## What's New in `ko. v1.2.0`
 
-- **Submit GitHub Issues (In-App & Web):** Added **Settings → System → Report Bug / Feature Request** to open a pre-filled GitHub issue on `waddey/ko` with non-personal device diagnostics (`ko.` version, Android/API, device model, SoC, GPU/GLES, RAM tier, theme, cover style, and controller profile), plus a clipboard fallback if no browser is installed. Also added an interactive **Report Issue** form on **[waddey.github.io/ko](https://waddey.github.io/ko/#issues)**.
-- **Includes `v1.1.2` & `v1.1.1`:** Depth shadows, borderless platform pills, shelf edge shadows, smoother transitions, Settings Search (`L2`/`SELECT`), per-platform cover card height scaling, and clean single-platform cards.
+- **Bulletproof Persistence Across Updates:** Settings, custom keybinds (`console_keymap.json`), and hidden platforms (`hidden_systems` + `konkr-hidden-systems.json`) are now synchronously flushed before updates, merged safely without ever being wiped on startup, and included in ZIP backups & restores.
+- **Recents & All Games Controls:** Toggle the **Recents** and **All Games** tabs on (default) or off in **Settings → Platforms**, and remove individual games from Recents directly from the Game Options sheet (`X` / `□`).
+- **Two New Themes:** Added **Retro** (warm classic handheld cream & burgundy) and **Playful** (vibrant indigo with pop pink & gold highlights) in **Settings → Display & UI → Theme**.
+- **Obtainium Ready:** Includes a one-tap **Add to Obtainium** link and ready-to-import [`docs/obtainium-ko.json`](docs/obtainium-ko.json) config.
+- **Includes `v1.1.x`:** In-app & web GitHub Issue submission, elevation shadows, smoother transitions, Settings Search (`L2`/`SELECT`), per-platform cover card height scaling, and retail Box Covers.
 
 ---
 
@@ -99,9 +107,9 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 | Release | Package | SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **[`v1.1.3`](https://github.com/waddey/ko/releases/tag/v1.1.3)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.1.3/ko-1.1.3-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.3/SHA256SUMS.txt) | See `SHA256SUMS.txt` | In-app and web **GitHub Issue submission** with auto-filled device diagnostics. |
+| **[`v1.2.0`](https://github.com/waddey/ko/releases/tag/v1.2.0)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.2.0/ko-1.2.0-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.2.0/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **Retro & Playful themes**, Recents/All toggles, Remove from Recents, hardened update persistence & **Obtainium** config. |
 
-> **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Future updates install from **Settings → System → Check for Updates**.
+> **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Future updates install from **Settings → System → Check for Updates** or automatically via **Obtainium** (`https://github.com/waddey/ko`, config: [`docs/obtainium-ko.json`](docs/obtainium-ko.json)).
 
 ---
 

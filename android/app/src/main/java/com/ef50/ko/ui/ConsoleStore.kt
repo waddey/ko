@@ -11,6 +11,8 @@ internal enum class ThemeMode(val label: String) {
     DARK("Dark"),
     AMOLED("AMOLED Black"),
     LIGHT("Light"),
+    RETRO("Retro"),
+    PLAYFUL("Playful"),
 }
 
 internal enum class UiAnimationSpeed(val label: String, val scale: Float) {
@@ -116,9 +118,13 @@ internal object ConsoleStore {
     private const val KEY_GPU_RENDERER = "cached_gpu_renderer"
     private const val KEY_GPU_VENDOR = "cached_gpu_vendor"
     private const val KEY_UPDATE_CHANNEL = "update_channel"
+    private const val KEY_HIDDEN_SYSTEMS = "hidden_systems"
+    private const val KEY_SHOW_RECENTS_TAB = "show_recents_tab"
+    private const val KEY_SHOW_ALL_TAB = "show_all_tab"
 
     private const val FAVORITES_FILE = "konkr-favorites.json"
     private const val RECENTS_FILE = "konkr-recents.json"
+    private const val HIDDEN_SYSTEMS_FILE = "konkr-hidden-systems.json"
 
     private val SCALE_FACTORS = floatArrayOf(0.85f, 1.0f, 1.15f, 1.30f)
     private val SCALE_LABELS = arrayOf("Compact (85%)", "Standard (100%)", "Large (115%)", "Extra Large (130%)")
@@ -363,6 +369,57 @@ internal object ConsoleStore {
     fun setUpdateChannel(context: Context, channel: UpdateChannel) =
         prefs(context).edit().putString(KEY_UPDATE_CHANNEL, channel.name).apply()
 
+    fun hiddenSystems(context: Context): LinkedHashSet<String> {
+        val out = LinkedHashSet<String>()
+        prefs(context).getStringSet(KEY_HIDDEN_SYSTEMS, null)?.forEach {
+            val k = it?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            if (k.isNotEmpty()) out.add(k)
+        }
+        loadStringList(File(context.filesDir, HIDDEN_SYSTEMS_FILE)).forEach {
+            val k = it.trim().lowercase(Locale.ROOT)
+            if (k.isNotEmpty()) out.add(k)
+        }
+        return out
+    }
+
+    fun setHiddenSystems(context: Context, keys: Collection<String>) {
+        val norm = LinkedHashSet<String>()
+        keys.forEach {
+            val k = it.trim().lowercase(Locale.ROOT)
+            if (k.isNotEmpty()) norm.add(k)
+        }
+        prefs(context).edit().putStringSet(KEY_HIDDEN_SYSTEMS, LinkedHashSet(norm)).commit()
+        saveStringList(File(context.filesDir, HIDDEN_SYSTEMS_FILE), norm)
+    }
+
+    fun setPlatformHidden(context: Context, key: String, hidden: Boolean): LinkedHashSet<String> {
+        val set = hiddenSystems(context)
+        val norm = key.trim().lowercase(Locale.ROOT)
+        if (norm.isNotEmpty()) {
+            if (hidden) set.add(norm) else set.remove(norm)
+            setHiddenSystems(context, set)
+        }
+        return set
+    }
+
+    fun showRecentsTab(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHOW_RECENTS_TAB, true)
+
+    fun setShowRecentsTab(context: Context, show: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_RECENTS_TAB, show).commit()
+    }
+
+    fun showAllTab(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHOW_ALL_TAB, true)
+
+    fun setShowAllTab(context: Context, show: Boolean) {
+        prefs(context).edit().putBoolean(KEY_SHOW_ALL_TAB, show).commit()
+    }
+
+    fun flush(context: Context) {
+        prefs(context).edit().putLong("_flushed_at", System.currentTimeMillis()).commit()
+    }
+
     fun analogDeadzonePct(context: Context): Int = prefs(context).getInt(KEY_ANALOG_DEADZONE, 25).coerceIn(10, 45)
     fun analogDeadzoneFloat(context: Context): Float = analogDeadzonePct(context) / 100f
     fun setAnalogDeadzonePct(context: Context, pct: Int) =
@@ -433,12 +490,32 @@ internal object ConsoleStore {
 
     private fun saveStringList(file: File, items: Collection<String>) {
         runCatching {
+            file.parentFile?.mkdirs()
             val arr = JSONArray()
             items.forEach { arr.put(it) }
+            val text = arr.toString(2)
             val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(arr.toString(2), Charsets.UTF_8)
-            tmp.renameTo(file)
+            tmp.writeText(text, Charsets.UTF_8)
+            if (!tmp.renameTo(file)) {
+                file.writeText(text, Charsets.UTF_8)
+                tmp.delete()
+            }
         }
+    }
+
+    fun isRecent(recents: Collection<String>, uri: String): Boolean {
+        if (uri in recents) return true
+        val key = safeGameKey(uri)
+        return key != null && key in recents
+    }
+
+    fun removeRecent(filesDir: File, uri: String): Boolean {
+        val file = File(filesDir, RECENTS_FILE)
+        val set = loadStringList(file)
+        val key = safeGameKey(uri)
+        val removed = set.remove(uri) || (key != null && key != uri && set.remove(key))
+        if (removed) saveStringList(file, set)
+        return removed
     }
 
     fun isFavorite(favorites: Set<String>, uri: String): Boolean {
