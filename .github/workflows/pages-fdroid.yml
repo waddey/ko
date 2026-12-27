@@ -1,0 +1,150 @@
+name: Build F-Droid Repo & Deploy Pages
+
+on:
+  push:
+    branches: [ main ]
+  release:
+    types: [ published, edited ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Install fdroidserver and tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fdroidserver aapt apksigner curl jq python3
+
+      - name: Build signed F-Droid repository
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+          FDROID_KEY_PASS: ${{ secrets.FDROID_KEY_PASS }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          WORK="/tmp/fdroid-work"
+          rm -rf "$WORK"
+          mkdir -p "$WORK/repo/icons" "$WORK/metadata/com.ef50.ko/en-US"
+
+          # Restore persistent signing keystore
+          printf '%s' "$FDROID_KEYSTORE_BASE64" | base64 --decode > "$WORK/keystore.p12"
+          chmod 600 "$WORK/keystore.p12"
+
+          # Locate apksigner/keytool on ubuntu-latest
+          APKSIGNER_BIN="$(command -v apksigner || true)"
+          KEYTOOL_BIN="$(command -v keytool)"
+
+          # Write config.yml using env vars for secrets
+          python3 - <<'PY'
+          import os, json
+          cfg = "\n".join([
+              'repo_url: "https://waddey.github.io/ko/fdroid/repo"',
+              'repo_name: "ko. F-Droid Repo"',
+              'repo_icon: "icon.png"',
+              'repo_description: "Official repository for ko., a lightweight pure-Kotlin console frontend for Android handhelds with 15 built-in classic cores."',
+              'archive_older: 0',
+              'keystore: "/tmp/fdroid-work/keystore.p12"',
+              'repo_keyalias: "fdroidrepo"',
+              'keystorepass: ' + json.dumps(os.environ['FDROID_KEYSTORE_PASS']),
+              'keypass: ' + json.dumps(os.environ['FDROID_KEY_PASS']),
+              'keydname: "CN=ko. F-Droid Repo, O=waddey, C=US"',
+              'apksigner: ' + json.dumps(os.popen('command -v apksigner').read().strip()),
+          ]) + "\n"
+          with open('/tmp/fdroid-work/config.yml', 'w', encoding='utf-8') as f:
+              f.write(cfg)
+          PY
+          chmod 600 "$WORK/config.yml"
+
+          # Copy repo icon and Fastlane metadata
+          cp fastlane/metadata/android/en-US/images/icon.png "$WORK/repo/icons/icon.png"
+          cp -r fastlane/metadata/android/en-US/. "$WORK/metadata/com.ef50.ko/en-US/"
+
+          cat > "$WORK/metadata/com.ef50.ko.yml" <<'YAML'
+          Categories:
+            - Games
+          License: GPL-3.0-or-later
+          AuthorName: waddey
+          Name: ko.
+          WebSite: https://waddey.github.io/ko/
+          SourceCode: https://github.com/waddey/ko
+          IssueTracker: https://github.com/waddey/ko/issues
+          Changelog: https://github.com/waddey/ko/blob/main/CHANGELOG.md
+          AntiFeatures: {}
+          YAML
+
+          # Fetch latest stable release APK (and up to 1 previous release for fallback)
+          REL_JSON="$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/waddey/ko/releases/latest")"
+          APK_URL="$(printf '%s' "$REL_JSON" | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' | head -n1)"
+          APK_NAME="$(printf '%s' "$REL_JSON" | jq -r '.assets[] | select(.name | endswith(".apk")) | .name' | head -n1)"
+          if [ -z "$APK_URL" ] || [ "$APK_URL" = "null" ]; then
+            echo "No APK asset found on latest release" >&2
+            exit 1
+          fi
+          echo "Downloading $APK_NAME from $APK_URL"
+          curl -fSL -o "$WORK/repo/$APK_NAME" "$APK_URL"
+
+          # Generate signed F-Droid index (v1 + v2 if supported by installed fdroidserver)
+          cd "$WORK"
+          fdroid update --verbose
+          ls -la "$WORK/repo"
+
+          # Confirm expected index files exist
+          if [ ! -f "$WORK/repo/index-v1.jar" ] && [ ! -f "$WORK/repo/entry.jar" ]; then
+            echo "F-Droid index file missing!" >&2
+            exit 1
+          fi
+
+      - name: Assemble GitHub Pages artifact
+        run: |
+          set -euo pipefail
+          rm -rf public
+          mkdir -p public/fdroid
+          cp -r docs/. public/
+          cp -r /tmp/fdroid-work/repo public/fdroid/repo
+          cat > public/fdroid/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <meta http-equiv="refresh" content="0; url=https://waddey.github.io/ko/#fdroid" />
+            <title>ko. F-Droid Repo</title>
+          </head>
+          <body>
+            <p>Redirecting to <a href="https://waddey.github.io/ko/#fdroid">ko. F-Droid repository setup</a>...</p>
+          </body>
+          </html>
+          HTML
+          rm -rf /tmp/fdroid-work
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
