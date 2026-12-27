@@ -1,8 +1,8 @@
-<p align="center"><img src=".github/resources/ko-dark.png" alt="ko. — Ultra-Lightweight Kotlin Console Frontend (1280×960)" width="100%"></p>
+<p align="center"><img src=".github/resources/ko-dark.png" alt="ko. Lightweight Kotlin Console Frontend (1280×960)" width="100%"></p>
 
-# ko. — Ultra-Lightweight Console Frontend
+# ko.
 
-**A fast, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered from the ground up for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain — with built-in libretro cores for 15 classic platforms.**
+**A lightweight, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 15 classic platforms.**
 
 [![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.1.2-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk)
 [![Project Page](https://img.shields.io/badge/Website-waddey.github.io%2Fko-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://waddey.github.io/ko/)
@@ -10,15 +10,15 @@
 
 ---
 
-## Engineered for Ultra-Low RAM & Low CPU
+## Low RAM & Low CPU
 
-Most Android console frontends keep an OpenGL scene running continuously in the background, eating hundreds of megabytes of RAM and draining battery even while you are just picking a game. **`ko.` takes the opposite approach:**
+Most Android console frontends keep an OpenGL scene running in the background, using hundreds of megabytes of RAM and draining battery even while you pick a game. **`ko.` keeps the home screen completely idle:**
 
-- **0 FPS Idle · 0 KB GLES on the Home Screen:** OpenGL ES stays completely shut off while you browse your library, search, or tweak settings. The native graphics pipeline wakes lazily *only* the moment you launch a game and shuts right back down on exit.
-- **Zero Background Polling Loops:** Clock, battery, Wi-Fi, Bluetooth, and cover art progress indicators are 100% event-driven — no 100 ms ticker, no idle rumble thread, and all home monitors pause cleanly during gameplay.
-- **Tiny Memory Footprint:** Built with pure Android/Kotlin Views (no Jetpack Compose overhead, no heavy animation frameworks) and a hard-capped **12 MB `RGB_565` thumbnail LRU cache** (≤ 280 px). On a 3 GB handheld with **3,537 games**, `ko.` idles at **~22.5 MB native heap** and **~123 MB total PSS**.
-- **Automatic RAM Tiering:** Reads `/proc/meminfo` `MemTotal` at launch and tunes texture density automatically — **Ultra (`1.0×`)** ≤ 2.2 GiB, **Balanced (`4/3×`)** ≤ 3.5 GiB, and **Full** > 3.5 GiB — so 2–3 GB handhelds stay snappy without manual tweaking.
-- **Leaner APK & Fast Pre-Warming:** Focused purely on fast, rock-solid 2D/classic cores (~15 MB smaller APK without heavy 3D assets), 900 ms debounced hover ROM pre-warming, and immediate cache release via `onTrimMemory()` / `onLowMemory()`.
+- **0 FPS Idle · 0 KB GLES on the Home Screen:** OpenGL ES stays off while you browse, search, or change settings. It starts only when you launch a game and shuts back down on exit.
+- **No Background Polling Loops:** Clock, battery, Wi-Fi, Bluetooth, and cover download indicators are event-driven (no 100 ms ticker or idle rumble thread), and monitors pause during gameplay.
+- **Small Memory Footprint:** Uses plain Android/Kotlin Views (no Jetpack Compose overhead) and a capped **12 MB `RGB_565` thumbnail LRU cache** (≤ 280 px). On a 3 GB handheld with **3,537 games**, `ko.` idles at **~22.5 MB native heap** and **~123 MB total PSS**.
+- **Automatic RAM Tiering:** Reads `/proc/meminfo` `MemTotal` at startup and picks a texture tier automatically: **Ultra (`1.0×`)** ≤ 2.2 GiB, **Balanced (`4/3×`)** ≤ 3.5 GiB, and **Full** > 3.5 GiB.
+- **Smaller APK & Fast Pre-Warming:** Focuses on 2D and classic cores (~15 MB smaller without heavy 3D assets), 900 ms debounced hover ROM pre-warming, and quick cache release via `onTrimMemory()` / `onLowMemory()`.
 
 | Metric (3,537 Games, 2.8 GiB RAM Handheld) | Heavy GL Frontend Baseline | **`ko.` Pure-Kotlin UI** | Reduction |
 | --- | ---: | ---: | ---: |
@@ -39,10 +39,10 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 
 ## What's New in `ko. v1.1.2`
 
-- **Depth Shadows & Clearer Platform Separation:** Platform filter pills now use crisp borderless fills separated from the game grid by a hairline divider and soft top/bottom shelf edge shadows. Game cards feature real elevation drop shadows (plus a subtle accent glow halo when focused on AMOLED) so active cards lift cleanly off the grid.
-- **Smoother, Richer Transitions:** Added spring (`easeOutBack`) glide for the active platform pill, directional title/count/grid slides with subtle scale, card elevation + scale focus animations, async cover cross-fades, press-to-play card dip, favorite star pop, directional Settings pane slides, status toast slide-in, and smooth scale/fade open & close transitions for all overlays.
-- **Refreshed Screenshots & Project Page:** New `1280×960` handheld screenshots and a live project page at **[waddey.github.io/ko](https://waddey.github.io/ko/)** with an unmistakable **Download APK** button.
-- **Includes All `v1.1.1` & `v1.1.0` Features:** **Search in Settings** (`L2`/`SELECT`), per-platform cover card height scaling (keeping NES, GG, and MD at their crisp tall-box scale), clean single-platform cards, and retail **Box Covers** with instant switch to **Cartridge Labels**.
+- **Depth Shadows & Platform Separation:** Platform pills now use borderless fills separated from the game grid by a hairline divider and soft top/bottom shelf shadows. Game cards have elevation drop shadows (plus a subtle accent halo when focused on AMOLED).
+- **Smoother Transitions:** Added spring (`easeOutBack`) glide on the active platform pill, directional title/count/grid slides, card elevation focus animations, async cover cross-fades, press-to-play card dip, favorite star pop, directional Settings pane slides, status toast slide-in, and overlay open/close animations.
+- **New Screenshots & Project Page:** Updated `1280×960` handheld screenshots and added a simple project page at **[waddey.github.io/ko](https://waddey.github.io/ko/)** with a direct **Download APK** button.
+- **Includes `v1.1.1` & `v1.1.0`:** Search in Settings (`L2`/`SELECT`), per-platform cover card height scaling (keeping NES, GG, and MD at their tall-box scale), clean single-platform cards, and retail Box Covers with an option to switch to Cartridge Labels.
 
 ---
 
@@ -74,7 +74,7 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 
 ---
 
-## Controls (Default — Fully Remappable)
+## Controls (Default, Fully Remappable)
 
 | Input | Home Screen | In-Game |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 | --- | --- | --- | --- |
 | **[`v1.1.2`](https://github.com/waddey/ko/releases/tag/v1.1.2)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.2/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **Elevation shadows**, distinct platform strip separation, richer UI transitions, fresh screenshots & GitHub Page. |
 
-> **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Updates install seamlessly via **Settings → System → Check for Updates**.
+> **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Future updates install from **Settings → System → Check for Updates**.
 
 ---
 
@@ -127,13 +127,13 @@ gradle :app:assembleRelease :app:testDebugUnitTest \
 
 **`ko.`** (`com.ef50.ko`) is developed and maintained by **waddey** (GPL-3.0-or-later). Huge thanks to the upstream projects and authors whose work powers this frontend:
 
-- **[Baggio94/slot-for-android](https://github.com/Baggio94/slot-for-android)** — Android native libretro runtime, RetroAchievements integration, save sync, and tooling.
-- **[Brandon Kowalski](https://github.com/BrandonKowalski/slot)** — original **slot.** playshell.
-- **[Markus (MarkusMaribu)](https://github.com/MarkusMaribu)** — original artwork.
-- **[Libretro Team & Core Authors](https://www.libretro.com/)** — emulation cores: mGBA, gpSP, Gambatte, SameBoy, FCEUmm, Nestopia, Snes9x, bsnes, Genesis Plus GX, PicoDrive, Gearsystem, Beetle PCE / NGP / WonderSwan / Lynx, FinalBurn Neo, Geolith, PokeMini, and Fake-08.
-- **[Libretro Thumbnails](https://github.com/libretro-thumbnails)** — retail box art catalog (`Named_Boxarts`).
-- **[RetroAchievements](https://retroachievements.org/) & [rcheevos](https://github.com/RetroAchievements/rcheevos)** — achievement tracking and offline badge caching.
-- **Kotlin & Android Open Source Project (AOSP)** — UI framework, input routing, and vector rendering.
+- **[Baggio94/slot-for-android](https://github.com/Baggio94/slot-for-android):** Android native libretro runtime, RetroAchievements integration, save sync, and tooling.
+- **[Brandon Kowalski](https://github.com/BrandonKowalski/slot):** original **slot.** playshell.
+- **[Markus (MarkusMaribu)](https://github.com/MarkusMaribu):** original artwork.
+- **[Libretro Team & Core Authors](https://www.libretro.com/):** emulation cores (mGBA, gpSP, Gambatte, SameBoy, FCEUmm, Nestopia, Snes9x, bsnes, Genesis Plus GX, PicoDrive, Gearsystem, Beetle PCE / NGP / WonderSwan / Lynx, FinalBurn Neo, Geolith, PokeMini, and Fake-08).
+- **[Libretro Thumbnails](https://github.com/libretro-thumbnails):** retail box art catalog (`Named_Boxarts`).
+- **[RetroAchievements](https://retroachievements.org/) & [rcheevos](https://github.com/RetroAchievements/rcheevos):** achievement tracking and offline badge caching.
+- **Kotlin & Android Open Source Project (AOSP):** UI framework, input routing, and vector rendering.
 
 ---
 
@@ -141,5 +141,5 @@ gradle :app:assembleRelease :app:testDebugUnitTest \
 
 - **No Games or BIOS Included:** **`ko.`** is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It **does not include, bundle, host, link to, or distribute** any games, ROMs, system BIOS files, or copyrighted firmware. Users must provide their own legally obtained backups or homebrew software.
 - **Showcase Imagery & Cover Art:** All game titles, box art, and cover images visible in screenshots are used strictly for illustrative, non-commercial purposes to demonstrate the **`ko.`** user interface, layout, and card scaling. Optional cover artwork is not bundled inside the APK and is fetched on demand from third-party community catalogs (Libretro Thumbnails).
-- **Trademarks & Copyrights:** All game titles, character artwork, logos, system/platform names, controller names, and brand names — including Nintendo®, Game Boy®, Game Boy Color®, Game Boy Advance®, NES®, SNES®, Sega®, Mega Drive®, Master System®, Game Gear®, PC Engine®, Neo Geo®, WonderSwan®, Atari Lynx®, Pokémon®, PlayStation®, Xbox®, and Android™ — are trademarks, registered trademarks, or copyrights of their respective owners.
+- **Trademarks & Copyrights:** All game titles, character artwork, logos, system/platform names, controller names, and brand names shown or referenced (including Nintendo®, Game Boy®, Game Boy Color®, Game Boy Advance®, NES®, SNES®, Sega®, Mega Drive®, Master System®, Game Gear®, PC Engine®, Neo Geo®, WonderSwan®, Atari Lynx®, Pokémon®, PlayStation®, Xbox®, and Android™) are trademarks, registered trademarks, or copyrights of their respective owners.
 - **No Affiliation & Takedown Contact:** **`ko.`** is an independent, non-commercial, open-source project provided "as is" without warranty of any kind (GPL-3.0-or-later) and is not affiliated with, sponsored by, or endorsed by any hardware manufacturer, game publisher, or rights holder. Rights holders requesting removal or changes to any showcase material may open an issue on [GitHub Issues](https://github.com/waddey/ko/issues) for prompt removal.

@@ -1,4 +1,4 @@
-## ko. v1.1.2 (Stable — `com.ef50.ko`)
+## ko. v1.1.2 (Stable, `com.ef50.ko`)
 
 ### What's New
 - **Depth Shadows & Clearer Platform Separation**

@@ -1,32 +1,32 @@
-# Changelog — ko.
+# ko. Changelog
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
-## v1.1.2 — 27 December 2026
+## v1.1.2 (27 December 2026)
 - Separated platform filter pills from the game card grid with borderless pill fills, a subtle hairline divider, and soft top/bottom shelf edge shadows.
 - Added real hardware elevation shadows to game cards (including a subtle accent focus halo on AMOLED) and modal overlays (`GameActionSheet`, `InGameMenuOverlay`, choice picker, and key capture modal).
 - Upgraded UI transitions across the app: spring (`easeOutBack`) active pill glide, directional header/count/grid slides with subtle scale, card elevation + scale focus animation, async cover cross-fade, press-to-play card dip, favorite star pop, directional Settings pane slides, status toast slide-in, and smooth overlay open/close animations (still 0 FPS idle and immune to `animator_duration_scale = 0`).
 - Added a static GitHub Page (`docs/index.html` → `https://waddey.github.io/ko/`), simplified the README download button (clear **Download APK**, no package name), and refreshed all `1280×960` screenshots from hardware.
 
-## v1.1.1 — 27 December 2026
+## v1.1.1 (27 December 2026)
 - Added **Search in Settings** (`L2`, `SELECT`, or header search button) to search across all 7 Settings categories with live category prefixes and full controller/touch navigation.
 - Added **per-platform cover art card height scaling** so each platform's grid cards match its cover aspect ratio (preserving NES, Game Gear, and Mega Drive's tall-box scale, square framing for GB/GBC/GBA/PCE/NGP/Pokémon mini, landscape framing for SNES, plus Cartridge Labels proportions).
 - Hid redundant platform labels below card titles inside dedicated platform tabs and Apps, while keeping platform labels visible in **All Games**, **Recents**, **Favorites**, custom **Collections**, and **Search** results.
 
-## v1.1.0 — 27 December 2026
+## v1.1.0 (27 December 2026)
 - Added retail **Box Covers** support (`BoxCoverFetcher` / `BoxCoverMatcher` powered by **Libretro Thumbnails** `Named_Boxarts`) across all 14 non-PICO-8 classic platforms with cached per-repo indexes, smart title/region matching, 480 px downscaling, and live progress reporting.
 - Added **Cover Art Style** picker (**Box Covers** default / **Cartridge Labels**) in **Settings → Display & UI**, keeping `BoxCovers/` and `Labels/` stored separately so switching is instant with graceful fallback.
 
-## v1.0.2 — 27 December 2026
+## v1.0.2 (27 December 2026)
 - Added OS-independent wall-clock `Choreographer` animator (`ConsoleAnim`, 0 CPU / 0 FPS idle) so animations run smoothly even when handheld firmware (e.g. GammaOS Lite) sets Android's global `animator_duration_scale` to `0`.
 - Added **UI Animations** speed picker (`Smooth` / `Fast` / `Off`) in **Settings → Display & UI**.
 
-## v1.0.1 — 27 December 2026
+## v1.0.1 (27 December 2026)
 - Added sliding platform pill animation (interpolating position, width, and centered scroll) across the platform strip.
 - Added smooth hardware-composited transitions for platform grid/header switches, search bar, `R2` Letter-Jump HUD pill, focused card scale/lift, Settings categories, Key Mapper tabs, and overlay fade/pop-ins.
 - Replaced blind click-to-cycle toggling in **Settings → Display & UI** with selectable option-picker modals (including live color swatches for **Accent Color**).
 
-## v1.0.0 — 27 December 2026
+## v1.0.0 (27 December 2026)
 - First stable standalone release of **`ko.`** (`com.ef50.ko`, 15 built-in classic platforms, lean ~89.4 MB APK).
 - Fixed double A/B swap in Settings and Game Options menus.
 - Fixed live cover art progress badge (`Covers X/Y` / `✓ N covers added`) so interrupted passes and retry pauses clear cleanly instead of sticking.
