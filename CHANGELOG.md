@@ -2,6 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.1.3 (27 December 2026)
+- Added **Report Bug / Feature Request** in **Settings → System** to open a pre-filled GitHub issue on `waddey/ko` with non-personal device diagnostics (plus a **Copy Report & Link** fallback when no browser is available).
+- Added pure-JVM `IssueReportHelper` and unit tests (`IssueReportHelperTest`).
+- Added an interactive **Report a bug or request a feature** form to the GitHub Page (`docs/index.html#issues`).
+
 ## v1.1.2 (27 December 2026)
 - Separated platform filter pills from the game card grid with borderless pill fills, a subtle hairline divider, and soft top/bottom shelf edge shadows.
 - Added real hardware elevation shadows to game cards (including a subtle accent focus halo on AMOLED) and modal overlays (`GameActionSheet`, `InGameMenuOverlay`, choice picker, and key capture modal).

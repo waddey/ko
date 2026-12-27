@@ -114,6 +114,7 @@ fn export(destination: &std::path::Path) -> Result<(), Box<dyn std::error::Error
         ("heading-fetch-covers.png", heading("FETCH COVERS")),
         ("heading-hardware-report.png", heading("HARDWARE REPORT")),
         ("heading-hardware-alert.png", heading("HARDWARE ALERT")),
+        ("heading-submit-github-issue.png", heading("SUBMIT GITHUB ISSUE")),
     ] {
         let expected_height = if filename.starts_with("heading-") { 40 } else { 24 };
         assert!(face.w > 20 && face.h == expected_height,

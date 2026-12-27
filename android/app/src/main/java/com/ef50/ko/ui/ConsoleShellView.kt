@@ -87,6 +87,7 @@ internal class ConsoleShellView(
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
+    private val onReportIssue: () -> Unit = {},
 ) : FrameLayout(context) {
 
     data class DisplayItem(
@@ -1537,6 +1538,7 @@ internal class ConsoleShellView(
             onSleepTimerChanged = onSleepTimerChanged,
             activeSleepLabel = activeSleepLabel,
             onShowHardwareReport = onShowHardwareReport,
+            onReportIssue = onReportIssue,
             onClose = {
                 val cur = settingsOverlay
                 settingsOverlay = null

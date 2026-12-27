@@ -4,7 +4,7 @@
 
 **A lightweight, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 15 classic platforms.**
 
-[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.1.2-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk)
+[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.1.3-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.3/ko-1.1.3-arm64.apk)
 [![Project Page](https://img.shields.io/badge/Website-waddey.github.io%2Fko-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://waddey.github.io/ko/)
 [![All Releases](https://img.shields.io/badge/All_Releases-GitHub-161920?style=for-the-badge&logo=github&logoColor=white)](https://github.com/waddey/ko/releases)
 
@@ -41,12 +41,10 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 ---
 
-## What's New in `ko. v1.1.2`
+## What's New in `ko. v1.1.3`
 
-- **Depth Shadows & Platform Separation:** Platform pills now use borderless fills separated from the game grid by a hairline divider and soft top/bottom shelf shadows. Game cards have elevation drop shadows (plus a subtle accent halo when focused on AMOLED).
-- **Smoother Transitions:** Added spring (`easeOutBack`) glide on the active platform pill, directional title/count/grid slides, card elevation focus animations, async cover cross-fades, press-to-play card dip, favorite star pop, directional Settings pane slides, status toast slide-in, and overlay open/close animations.
-- **New Screenshots & Project Page:** Updated `1280×960` handheld screenshots and added a simple project page at **[waddey.github.io/ko](https://waddey.github.io/ko/)** with a direct **Download APK** button.
-- **Includes `v1.1.1` & `v1.1.0`:** Search in Settings (`L2`/`SELECT`), per-platform cover card height scaling (keeping NES, GG, and MD at their tall-box scale), clean single-platform cards, and retail Box Covers with an option to switch to Cartridge Labels.
+- **Submit GitHub Issues (In-App & Web):** Added **Settings → System → Report Bug / Feature Request** to open a pre-filled GitHub issue on `waddey/ko` with non-personal device diagnostics (`ko.` version, Android/API, device model, SoC, GPU/GLES, RAM tier, theme, cover style, and controller profile), plus a clipboard fallback if no browser is installed. Also added an interactive **Report Issue** form on **[waddey.github.io/ko](https://waddey.github.io/ko/#issues)**.
+- **Includes `v1.1.2` & `v1.1.1`:** Depth shadows, borderless platform pills, shelf edge shadows, smoother transitions, Settings Search (`L2`/`SELECT`), per-platform cover card height scaling, and clean single-platform cards.
 
 ---
 
@@ -101,7 +99,7 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 | Release | Package | SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **[`v1.1.2`](https://github.com/waddey/ko/releases/tag/v1.1.2)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.2/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **Elevation shadows**, distinct platform strip separation, richer UI transitions, fresh screenshots & GitHub Page. |
+| **[`v1.1.3`](https://github.com/waddey/ko/releases/tag/v1.1.3)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.1.3/ko-1.1.3-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.3/SHA256SUMS.txt) | See `SHA256SUMS.txt` | In-app and web **GitHub Issue submission** with auto-filled device diagnostics. |
 
 > **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Future updates install from **Settings → System → Check for Updates**.
 

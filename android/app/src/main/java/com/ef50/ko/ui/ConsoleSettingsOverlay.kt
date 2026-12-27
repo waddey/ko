@@ -67,6 +67,7 @@ internal class ConsoleSettingsOverlay(
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
+    private val onReportIssue: () -> Unit = {},
     private val onClose: () -> Unit,
 ) : FrameLayout(context) {
 
@@ -1388,6 +1389,14 @@ internal class ConsoleSettingsOverlay(
                     valueColor = ConsoleTheme.accent,
                 ) {
                     onShowHardwareReport()
+                })
+                rightRows.add(SettingRow(
+                    title = "Report Bug / Feature Request",
+                    subtitle = "Open a pre-filled GitHub issue with device diagnostics",
+                    value = "SUBMIT",
+                    valueColor = ConsoleTheme.accent,
+                ) {
+                    onReportIssue()
                 })
                 rightRows.add(SettingRow("Version", "ko. — Modern Kotlin Console", "v$versionName", ConsoleTheme.inkSecondary, interactive = false))
                 rightRows.add(SettingRow("Credits & Open Source", "Baggio94 · Brandon Kowalski · Markus · Libretro · RA", "VIEW", ConsoleTheme.accent) {

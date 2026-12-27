@@ -411,6 +411,60 @@
     .step h3 { margin: 0 0 6px; font-size: 15.5px; }
     .step p { margin: 0; font-size: 14px; color: var(--ink-sec); }
 
+    /* Issue form */
+    .issue-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .issue-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-sec);
+      margin-bottom: 6px;
+    }
+    .field input,
+    .field textarea {
+      width: 100%;
+      background: var(--surface-elev);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+    .field input:focus,
+    .field textarea:focus { border-color: var(--accent); }
+    .field textarea { min-height: 112px; resize: vertical; }
+    .issue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .issue-actions button {
+      border: 0;
+      cursor: pointer;
+    }
+    @media (max-width: 700px) {
+      .issue-grid { grid-template-columns: 1fr; }
+    }
+
     /* Footer */
     footer {
       margin-top: 48px;
@@ -469,8 +523,9 @@
         <a class="hide-sm" href="#performance">Benchmarks</a>
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#install">Install</a>
+        <a class="hide-sm" href="#issues">Report Issue</a>
         <a class="hide-sm" href="https://github.com/waddey/ko">GitHub</a>
-        <a class="nav-dl" id="nav-download" href="https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk">
+        <a class="nav-dl" id="nav-download" href="https://github.com/waddey/ko/releases/download/v1.1.3/ko-1.1.3-arm64.apk">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Download APK
         </a>
@@ -480,16 +535,16 @@
 
   <main id="top" class="wrap">
     <div class="hero">
-      <div class="pill-tag" id="version-badge">Latest Stable · v1.1.2 · Android 12+ ARM64</div>
+      <div class="pill-tag" id="version-badge">Latest Stable · v1.1.3 · Android 12+ ARM64</div>
       <h1>Lightweight console UI for <span>Android handhelds</span></h1>
       <p>
         Written in pure Kotlin for fast startup, low RAM use, and zero idle battery drain.
         Includes built-in libretro cores for 15 classic platforms, retail box covers, and full controller navigation.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" id="hero-download" href="https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk">
+        <a class="btn btn-primary" id="hero-download" href="https://github.com/waddey/ko/releases/download/v1.1.3/ko-1.1.3-arm64.apk">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          <span id="hero-download-label">Download APK (v1.1.2)</span>
+          <span id="hero-download-label">Download APK (v1.1.3)</span>
         </a>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases">All Releases</a>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko">Source on GitHub</a>
@@ -672,6 +727,38 @@
         </div>
       </div>
     </section>
+    <section id="issues">
+      <h2 class="sec-title">Report a bug or request a feature</h2>
+      <p class="sec-sub">Pre-fills a GitHub issue on waddey/ko so you can review and post it in one click.</p>
+      <form class="issue-card" id="issue-form">
+        <div class="tabs" role="tablist" aria-label="Issue type" style="justify-content:flex-start;margin-bottom:16px;">
+          <button class="tab active" type="button" data-kind="bug">Bug Report</button>
+          <button class="tab" type="button" data-kind="enhancement">Feature Request</button>
+        </div>
+        <div class="field">
+          <label for="issue-title">Title</label>
+          <input id="issue-title" type="text" maxlength="120" placeholder="Short summary of the bug or idea" required />
+        </div>
+        <div class="issue-grid">
+          <div class="field">
+            <label for="issue-device">Device &amp; Android version (optional)</label>
+            <input id="issue-device" type="text" maxlength="120" placeholder="e.g. Ayaneo Pocket Air Mini, Android 14" />
+          </div>
+          <div class="field">
+            <label for="issue-version">ko. version</label>
+            <input id="issue-version" type="text" maxlength="40" value="v1.1.3" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="issue-details">Details / Steps to reproduce</label>
+          <textarea id="issue-details" placeholder="Describe what happened, steps to reproduce, or how the feature should work. Please do not include ROMs, BIOS files, or passwords."></textarea>
+        </div>
+        <div class="issue-actions">
+          <button class="btn btn-primary" type="submit">Submit on GitHub</button>
+          <a class="btn btn-secondary" href="https://github.com/waddey/ko/issues">Browse Open Issues</a>
+        </div>
+      </form>
+    </section>
   </main>
 
   <footer>
@@ -685,7 +772,8 @@
       </div>
       Built by <strong>waddey</strong> · Licensed under GPL-3.0-or-later ·
       <a href="https://github.com/waddey/ko">Source</a> ·
-      <a href="https://github.com/waddey/ko/releases">Releases</a><br/>
+      <a href="https://github.com/waddey/ko/releases">Releases</a> ·
+      <a href="https://github.com/waddey/ko/issues">Issues</a><br/>
       Credits to <a href="https://github.com/Baggio94/slot-for-android">Baggio94</a>,
       <a href="https://github.com/BrandonKowalski/slot">Brandon Kowalski</a>,
       <a href="https://github.com/MarkusMaribu">MarkusMaribu</a>,
@@ -765,8 +853,49 @@
         document.getElementById('hero-download').href = apk.browser_download_url;
         document.getElementById('hero-download-label').textContent = `Download APK (${rel.tag_name})`;
         document.getElementById('version-badge').textContent = `Latest Stable · ${rel.tag_name} · Android 12+ ARM64`;
+        const verInput = document.getElementById('issue-version');
+        if (verInput) verInput.value = rel.tag_name;
       })
       .catch(() => {});
+
+    let issueKind = 'bug';
+    const issueTabs = document.querySelectorAll('#issues .tab');
+    issueTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        issueTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        issueKind = tab.dataset.kind || 'bug';
+      });
+    });
+    const issueForm = document.getElementById('issue-form');
+    if (issueForm) {
+      issueForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('issue-title').value.trim();
+        const device = document.getElementById('issue-device').value.trim();
+        const ver = document.getElementById('issue-version').value.trim() || 'v1.1.3';
+        const details = document.getElementById('issue-details').value.trim();
+        const heading = issueKind === 'bug' ? '### What happened?' : '### What would you like ko. to do?';
+        const body = [
+          heading,
+          '',
+          details || (issueKind === 'bug' ? '_Describe the issue and steps to reproduce._' : '_Describe the feature and why it would help._'),
+          '',
+          '### Environment',
+          `- ko. version: ${ver}`,
+          `- Device / Android: ${device || 'Not specified'}`,
+          '',
+          'Please do not include ROMs, BIOS files, passwords, or personal data.',
+        ].join('\n');
+        const params = new URLSearchParams({
+          labels: issueKind,
+          title,
+          body,
+        });
+        const url = `https://github.com/waddey/ko/issues/new?${params.toString()}`;
+        window.open(url, '_blank', 'noopener');
+      });
+    }
   </script>
 </body>
 </html>

@@ -1,7 +1,11 @@
 package com.ef50.ko
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.opengl.GLSurfaceView
 import android.view.Gravity
 import android.view.KeyEvent
@@ -207,6 +211,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onSleepTimerChanged = { rescheduleSleepTimer() },
         activeSleepLabel = { currentSleepRemainingLabel() },
         onShowHardwareReport = { showHardwareReportDialog() },
+        onReportIssue = { showReportIssueDialog() },
     )
     consoleShell = shell
     AutoCartLabelDiagnostics.onProgress = { snap ->
@@ -570,6 +575,69 @@ internal fun MainActivity.showHardwareReportDialog() {
         val report = HardwareCapabilities.detect(this)
         val dialog = SlotModalDialog(this, "HARDWARE REPORT", report.formatFullReport())
         dialog.addButton("Close") { dialog.dismiss() }
+        dialog.show()
+    }
+}
+
+internal fun MainActivity.showReportIssueDialog() {
+    runCatching {
+        var kind = IssueReportHelper.IssueKind.BUG
+        val hw = HardwareCapabilities.detect(this)
+        val (ramMb, tier) = ConsoleStore.ramSummary()
+        val diag = IssueReportHelper.Diagnostics(
+            appVersion = BuildConfig.VERSION_NAME,
+            androidVersion = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            deviceModel = listOf(Build.MANUFACTURER, Build.MODEL).filter { !it.isNullOrBlank() }.joinToString(" "),
+            socName = hw.spec.socName,
+            gpuSummary = listOf(hw.spec.gpuVendor, hw.spec.gpuRenderer).filter { it.isNotBlank() }.joinToString(" "),
+            glesLabel = hw.glesLabel,
+            ramTier = "${ConsoleStore.tierLabel(tier)} ($ramMb MiB)",
+            themeName = ConsoleStore.themeMode(this).label,
+            coverStyle = ConsoleStore.coverArtStyle(this).label,
+            controllerProfile = ConsoleStore.effectiveProfile(this).label,
+        )
+        fun copyReport(title: String, details: String, note: String) {
+            val body = IssueReportHelper.formatBody(kind, details, diag)
+            val clipText = buildString {
+                if (title.isNotBlank()) appendLine("Title: $title")
+                appendLine("Label: ${kind.githubLabel}")
+                appendLine("URL: ${IssueReportHelper.ISSUES_NEW_URL}")
+                appendLine()
+                append(body)
+            }
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("ko. issue report", clipText))
+            SlotToast.makeText(this, note, Toast.LENGTH_LONG).show()
+        }
+
+        val dialog = SlotModalDialog(
+            this,
+            "SUBMIT GITHUB ISSUE",
+            "Pre-fills a GitHub issue on waddey/ko with non-personal device diagnostics.",
+        )
+        dialog.addChoice("TYPE", listOf("Bug Report", "Feature Request"), 0) { idx ->
+            kind = if (idx == 0) IssueReportHelper.IssueKind.BUG else IssueReportHelper.IssueKind.FEATURE
+        }
+        val titleInput = dialog.addInput("TITLE", "Short summary (optional)")
+        val detailsInput = dialog.addInput("DETAILS", "What happened or what should be added")
+        dialog.addButton("Open on GitHub") {
+            val title = titleInput.text?.toString().orEmpty().trim()
+            val details = detailsInput.text?.toString().orEmpty().trim()
+            val url = IssueReportHelper.buildIssueUrl(kind, title, details, diag)
+            val opened = runCatching {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }.isSuccess
+            if (!opened) {
+                copyReport(title, details, "No browser found. Report & link copied to clipboard.")
+            }
+            dialog.dismiss()
+        }
+        dialog.addButton("Copy Report & Link") {
+            val title = titleInput.text?.toString().orEmpty().trim()
+            val details = detailsInput.text?.toString().orEmpty().trim()
+            copyReport(title, details, "Issue report copied to clipboard.")
+        }
+        dialog.addButton("Cancel") { dialog.dismiss() }
         dialog.show()
     }
 }
