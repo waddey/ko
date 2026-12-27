@@ -1,0 +1,21 @@
+ko. is a lightweight, pure-Kotlin console frontend for Android handhelds, built for low RAM use, low CPU overhead, and zero idle battery drain.
+
+While you browse your library, search, or change settings, OpenGL ES stays completely off (0 KB GLES, 0 FPS idle). The native graphics pipeline wakes only when you launch a game and shuts back down on exit. On a 3 GB handheld with ~3,500 games, ko. idles around 123 MB total PSS (22.5 MB native heap).
+
+Key Features:
+* 15 built-in classic platforms via libretro cores: Game Boy, Game Boy Color, Game Boy Advance, NES, SNES, Mega Drive, Master System, Game Gear, PC Engine, Neo Geo, Neo Geo Pocket, WonderSwan, Atari Lynx, Pokemon mini, and PICO-8.
+* Android Apps tab to launch installed games and apps from one place.
+* Retail Box Covers (via Libretro Thumbnails) and Cartridge Labels mode, with per-platform card height scaling.
+* 5 themes: Dark, AMOLED Black, Light, Retro (warm cream and burgundy), and Playful (indigo, gold, and pink), plus 6 accent colors and 85% to 130% UI scaling.
+* 100% controller navigation with Xbox, Nintendo, and PlayStation glyph profiles, A/B swap, per-console key remapping, and configurable extra/quick keys.
+* Recents and All Games tab toggles, Remove from Recents option, custom collections, playtime tracking, and R2 quick letter jump.
+* Search in both games and Settings (L2/SELECT) across all 7 Settings categories.
+* Kid-Safe Mode (hold START for 1.5 s to open Settings) and 15 to 90 minute Sleep Timer.
+* Single-ZIP backup and restore (saves, config, keybinds, hidden platforms, collections, playtime, and settings), duplicate ROM cleaner, and in-app GitHub updates (Stable / Beta) with Obtainium support.
+* In-app GitHub issue submission with optional non-personal device diagnostics.
+
+Disclaimer:
+ko. is strictly an open-source library frontend and emulation host interface. It does not include, bundle, host, or distribute any games, ROMs, BIOS files, or copyrighted firmware. Users must provide their own legally obtained backups or homebrew software.
+
+License & Credits:
+GPL-3.0-or-later by waddey. Built on upstream open-source work by Baggio94 (slot-for-android), Brandon Kowalski (original slot.), MarkusMaribu, Libretro Team, Libretro Thumbnails, RetroAchievements / rcheevos, and Kotlin / AOSP.

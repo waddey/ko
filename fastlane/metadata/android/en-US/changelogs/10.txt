@@ -1,0 +1,5 @@
+- Added Retro (cream & burgundy) and Playful (indigo, gold & pink) themes.
+- Added Recents Tab and All Games Tab toggles in Settings > Platforms.
+- Added Remove from Recents option in the Game Options sheet.
+- Retained settings, custom keybinds, and hidden platforms reliably across updates and ZIP backups.
+- Added Obtainium config and one-tap Add to Obtainium link.
