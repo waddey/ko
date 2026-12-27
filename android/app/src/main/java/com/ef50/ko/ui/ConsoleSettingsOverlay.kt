@@ -4,10 +4,15 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -93,6 +98,13 @@ internal class ConsoleSettingsOverlay(
     private var activeCat = 0
     private var focusInRight = false
     private var selectedRow = 0
+    private var searchVisible = false
+    private var searchQuery = ""
+    private val searchBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_search, 20, ConsoleTheme.inkSecondary)
+    private val searchBar = LinearLayout(context)
+    private val searchBarIcon = ConsoleTheme.iconView(context, R.drawable.ic_ui_search, 16, ConsoleTheme.accent)
+    private val searchInput = EditText(context)
+    private val searchCloseBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_close, 16, ConsoleTheme.inkSecondary)
     private val catViews = ArrayList<LinearLayout>()
     private val rowViews = ArrayList<LinearLayout>()
     private val rightRows = ArrayList<SettingRow>()
@@ -134,6 +146,7 @@ internal class ConsoleSettingsOverlay(
     }
 
     override fun onDetachedFromWindow() {
+        hideKeyboard()
         closeSpaceCapture()
         closeChoicePicker(animate = false)
         noteClearRun?.let { removeCallbacks(it) }
@@ -146,14 +159,14 @@ internal class ConsoleSettingsOverlay(
         updateCode = code
         updateAvailable = available
         if (code != com.ef50.ko.SlotUpdater.DOWNLOADING) updateProgress = -1
-        if (Cat.entries[activeCat] == Cat.SYSTEM) {
+        if (searchQuery.isNotEmpty() || Cat.entries[activeCat] == Cat.SYSTEM) {
             rebuildRight()
         }
     }
 
     fun setUpdateProgress(percent: Int) {
         updateProgress = percent
-        if (Cat.entries[activeCat] != Cat.SYSTEM) return
+        if (searchQuery.isNotEmpty() || Cat.entries[activeCat] != Cat.SYSTEM) return
         if (updateCode != com.ef50.ko.SlotUpdater.DOWNLOADING) return
         val sub = updateSubView
         val valView = updateValView
@@ -179,7 +192,7 @@ internal class ConsoleSettingsOverlay(
 
     fun setArtworkStatus(text: String) {
         artworkStatus = text
-        if (Cat.entries[activeCat] != Cat.LIBRARY) return
+        if (searchQuery.isNotEmpty() || Cat.entries[activeCat] != Cat.LIBRARY) return
         val sub = artworkSubView ?: return
         val valView = artworkValView ?: return
         if (text.isEmpty()) {
@@ -220,7 +233,76 @@ internal class ConsoleSettingsOverlay(
         header.addView(statusNote.apply {
             styleLabel(11f, ConsoleTheme.success)
         })
-        outer.addView(header, LinearLayout.LayoutParams(-1, dp(context, 34)))
+        searchBtn.apply {
+            setPadding(dp(context, 8), dp(context, 8), dp(context, 8), dp(context, 8))
+            setOnClickListener { toggleSearch() }
+        }
+        header.addView(searchBtn, LinearLayout.LayoutParams(dp(context, 36), dp(context, 36)).apply {
+            leftMargin = dp(context, 8)
+        })
+        outer.addView(header, LinearLayout.LayoutParams(-1, dp(context, 36)))
+
+        // Collapsible Settings Search bar
+        searchBar.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 10f, ConsoleTheme.borderStrong, 1f)
+            setPadding(dp(context, 12), dp(context, 4), dp(context, 8), dp(context, 4))
+            addView(searchBarIcon, LinearLayout.LayoutParams(dp(context, 16), dp(context, 16)).apply {
+                rightMargin = dp(context, 8)
+            })
+            searchInput.apply {
+                hint = "Search settings..."
+                isSingleLine = true
+                background = null
+                styleBody(13.5f, ConsoleTheme.ink)
+                setHintTextColor(ConsoleTheme.inkMuted)
+                imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                isFocusable = false
+                isFocusableInTouchMode = false
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                    override fun afterTextChanged(s: Editable?) {
+                        val next = s?.toString()?.trim().orEmpty()
+                        if (next != searchQuery) {
+                            searchQuery = next
+                            if (searchQuery.isNotEmpty()) {
+                                focusInRight = true
+                                selectedRow = 0
+                            }
+                            rebuildRail()
+                            rebuildRight()
+                        }
+                    }
+                })
+                setOnEditorActionListener { _, actionId, event ->
+                    val isSearchOrDone = actionId == EditorInfo.IME_ACTION_SEARCH ||
+                        actionId == EditorInfo.IME_ACTION_DONE ||
+                        (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+                    if (isSearchOrDone) {
+                        hideKeyboard()
+                        focusInRight = true
+                        selectedRow = selectedRow.coerceIn(0, (rightRows.size - 1).coerceAtLeast(0))
+                        rebuildRail()
+                        updateRightFocus()
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+            addView(searchInput, LinearLayout.LayoutParams(0, -1, 1f))
+            searchCloseBtn.apply {
+                setPadding(dp(context, 6), dp(context, 6), dp(context, 6), dp(context, 6))
+                setOnClickListener { toggleSearch(false) }
+            }
+            addView(searchCloseBtn, LinearLayout.LayoutParams(dp(context, 28), dp(context, 28)))
+        }
+        outer.addView(searchBar, LinearLayout.LayoutParams(-1, dp(context, 42)).apply {
+            topMargin = dp(context, 8)
+        })
 
         // 2-pane body
         val body = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -241,6 +323,7 @@ internal class ConsoleSettingsOverlay(
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
                 setOnClickListener {
+                    if (searchVisible) toggleSearch(false)
                     val changed = activeCat != idx
                     activeCat = idx
                     selectedRow = 0
@@ -300,12 +383,94 @@ internal class ConsoleSettingsOverlay(
         headerIcon.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.accent)
         headerTitle.setTextColor(ConsoleTheme.ink)
         statusNote.setTextColor(ConsoleTheme.success)
+        searchBtn.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+        searchBar.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 10f, ConsoleTheme.borderStrong, 1f)
+        searchBarIcon.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.accent)
+        searchCloseBtn.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+        searchInput.setTextColor(ConsoleTheme.ink)
+        searchInput.setHintTextColor(ConsoleTheme.inkMuted)
         railScroll.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 12f, ConsoleTheme.border, 1f)
         rightPane.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 12f, ConsoleTheme.border, 1f)
         rightHeading.setTextColor(ConsoleTheme.ink)
         rebuildRail()
         rebuildRight()
         rebuildFooter()
+    }
+
+    fun isSearchFocused(): Boolean = searchVisible && searchInput.hasFocus()
+
+    fun dismissKeyboard() = hideKeyboard()
+
+    fun toggleSearch(force: Boolean? = null) {
+        val next = force ?: !searchVisible
+        if (next == searchVisible) {
+            if (next) {
+                searchInput.isFocusable = true
+                searchInput.isFocusableInTouchMode = true
+                searchInput.requestFocus()
+                searchInput.post {
+                    if (searchVisible && searchInput.hasFocus()) {
+                        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+                            ?.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT)
+                    }
+                }
+            }
+            return
+        }
+        searchVisible = next
+        if (next) {
+            searchBar.visibility = View.VISIBLE
+            ConsoleAnim.animateView(
+                view = searchBar,
+                durationMs = 140L,
+                fromAlpha = 0f,
+                toAlpha = 1f,
+                fromTy = -dp(context, 8).toFloat(),
+                toTy = 0f,
+            )
+            searchInput.isFocusable = true
+            searchInput.isFocusableInTouchMode = true
+            searchInput.requestFocus()
+            searchInput.post {
+                if (searchVisible && searchInput.hasFocus()) {
+                    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+                        ?.showSoftInput(searchInput, InputMethodManager.SHOW_IMPLICIT)
+                }
+            }
+        } else {
+            hideKeyboard()
+            val hadQuery = searchQuery.isNotEmpty() || searchInput.text?.isNotEmpty() == true
+            searchQuery = ""
+            if (searchInput.text?.isNotEmpty() == true) {
+                searchInput.setText("")
+            }
+            ConsoleAnim.animateView(
+                view = searchBar,
+                durationMs = 110L,
+                toAlpha = 0f,
+                toTy = -dp(context, 6).toFloat(),
+            ) {
+                if (!searchVisible) {
+                    searchBar.visibility = View.GONE
+                    searchBar.alpha = 1f
+                    searchBar.translationY = 0f
+                }
+            }
+            if (hadQuery) {
+                selectedRow = 0
+                rebuildRail()
+                rebuildRight()
+            }
+        }
+    }
+
+    private fun hideKeyboard() {
+        searchInput.clearFocus()
+        searchInput.isFocusable = false
+        searchInput.isFocusableInTouchMode = false
+        (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(searchInput.windowToken ?: windowToken, 0)
+        requestFocus()
     }
 
     private fun rebuildFooter() {
@@ -326,6 +491,7 @@ internal class ConsoleSettingsOverlay(
         }
         hint(ButtonRole.CONFIRM, "Select / Toggle")
         hint(ButtonRole.DPAD, "Switch Pane")
+        hint(ButtonRole.L2, "Search")
         hint(ButtonRole.BACK, "Close")
     }
 
@@ -356,8 +522,116 @@ internal class ConsoleSettingsOverlay(
         artworkSubView = null
         artworkValView = null
         val cat = Cat.entries[activeCat]
-        rightHeading.text = cat.label
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            rightHeading.text = cat.label
+            rightRows.addAll(rowsForCategory(cat))
+        } else {
+            val ql = q.lowercase(Locale.ROOT)
+            for (c in Cat.entries) {
+                for (row in rowsForCategory(c)) {
+                    if (row.title.lowercase(Locale.ROOT).contains(ql) ||
+                        row.subtitle.lowercase(Locale.ROOT).contains(ql) ||
+                        row.value.lowercase(Locale.ROOT).contains(ql) ||
+                        c.label.lowercase(Locale.ROOT).contains(ql)
+                    ) {
+                        val sub = if (row.subtitle.isNotEmpty()) "${c.label} · ${row.subtitle}" else c.label
+                        rightRows.add(row.copy(subtitle = sub))
+                    }
+                }
+            }
+            rightHeading.text = "Search · ${rightRows.size} match${if (rightRows.size == 1) "" else "es"}"
+            if (rightRows.isEmpty()) {
+                rightRows.add(
+                    SettingRow(
+                        title = "No matching settings",
+                        subtitle = "Try another keyword (e.g. cover, theme, key, sleep, update)",
+                        value = "",
+                        valueColor = ConsoleTheme.inkMuted,
+                        interactive = false,
+                    )
+                )
+            }
+        }
 
+        rightRows.forEachIndexed { idx, row ->
+            val v = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
+                if (row.interactive) {
+                    setOnClickListener {
+                        focusInRight = true
+                        selectedRow = idx
+                        rebuildRail()
+                        updateRightFocus()
+                        row.action()
+                    }
+                }
+            }
+            val textCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            textCol.addView(TextView(context).apply {
+                text = row.title
+                styleBody(13.5f, if (row.interactive) ConsoleTheme.ink else ConsoleTheme.inkSecondary, bold = true)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            })
+            if (row.subtitle.isNotEmpty()) {
+                val subTv = TextView(context).apply {
+                    text = row.subtitle
+                    styleLabel(11f, ConsoleTheme.inkMuted)
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                    setPadding(0, dp(context, 2), 0, 0)
+                }
+                textCol.addView(subTv)
+                if (q.isEmpty() && cat == Cat.SYSTEM && idx == 0) updateSubView = subTv
+                if (q.isEmpty() && cat == Cat.LIBRARY && idx == 3) artworkSubView = subTv
+            }
+            if (q.isEmpty() && cat == Cat.SYSTEM && idx == 0 && updateCode == com.ef50.ko.SlotUpdater.DOWNLOADING) {
+                val track = FrameLayout(context).apply {
+                    background = ConsoleTheme.flatBox(context, ConsoleTheme.borderStrong, 2f)
+                }
+                val fill = View(context).apply {
+                    background = ConsoleTheme.flatBox(context, ConsoleTheme.accent, 2f)
+                }
+                track.addView(fill, FrameLayout.LayoutParams(dp(context, 4), -1))
+                textCol.addView(track, LinearLayout.LayoutParams(-1, dp(context, 4)).apply {
+                    topMargin = dp(context, 6)
+                })
+                updateProgressTrack = track
+                updateProgressFill = fill
+                track.post {
+                    val w = track.width
+                    if (w > 0) {
+                        val frac = if (updateProgress in 0..100) updateProgress / 100f else 0.35f
+                        val targetW = (w * frac).toInt().coerceIn(dp(context, 4), w)
+                        fill.layoutParams = (fill.layoutParams as FrameLayout.LayoutParams).apply { width = targetW }
+                        fill.requestLayout()
+                    }
+                }
+            }
+            v.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
+            if (row.value.isNotEmpty()) {
+                val valTv = TextView(context).apply {
+                    text = row.value
+                    styleLabel(11.5f, row.valueColor, tabular = true)
+                    setPadding(dp(context, 12), 0, 0, 0)
+                }
+                v.addView(valTv)
+                if (q.isEmpty() && cat == Cat.SYSTEM && idx == 0) updateValView = valTv
+                if (q.isEmpty() && cat == Cat.LIBRARY && idx == 3) artworkValView = valTv
+            }
+            rowViews.add(v)
+            rightBox.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 4) })
+        }
+
+        selectedRow = selectedRow.coerceIn(0, (rightRows.size - 1).coerceAtLeast(0))
+        updateRightFocus()
+    }
+
+    private fun rowsForCategory(cat: Cat): List<SettingRow> {
+        val rightRows = ArrayList<SettingRow>()
         when (cat) {
             Cat.LIBRARY -> {
                 val sortOrder = ConsoleStore.sortOrder(context)
@@ -1120,81 +1394,7 @@ internal class ConsoleSettingsOverlay(
                 })
             }
         }
-
-        rightRows.forEachIndexed { idx, row ->
-            val v = LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
-                if (row.interactive) {
-                    setOnClickListener {
-                        focusInRight = true
-                        selectedRow = idx
-                        rebuildRail()
-                        updateRightFocus()
-                        row.action()
-                    }
-                }
-            }
-            val textCol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            textCol.addView(TextView(context).apply {
-                text = row.title
-                styleBody(13.5f, if (row.interactive) ConsoleTheme.ink else ConsoleTheme.inkSecondary, bold = true)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
-            })
-            if (row.subtitle.isNotEmpty()) {
-                val subTv = TextView(context).apply {
-                    text = row.subtitle
-                    styleLabel(11f, ConsoleTheme.inkMuted)
-                    maxLines = 2
-                    ellipsize = TextUtils.TruncateAt.END
-                    setPadding(0, dp(context, 2), 0, 0)
-                }
-                textCol.addView(subTv)
-                if (cat == Cat.SYSTEM && idx == 0) updateSubView = subTv
-                if (cat == Cat.LIBRARY && idx == 3) artworkSubView = subTv
-            }
-            if (cat == Cat.SYSTEM && idx == 0 && updateCode == com.ef50.ko.SlotUpdater.DOWNLOADING) {
-                val track = FrameLayout(context).apply {
-                    background = ConsoleTheme.flatBox(context, ConsoleTheme.borderStrong, 2f)
-                }
-                val fill = View(context).apply {
-                    background = ConsoleTheme.flatBox(context, ConsoleTheme.accent, 2f)
-                }
-                track.addView(fill, FrameLayout.LayoutParams(dp(context, 4), -1))
-                textCol.addView(track, LinearLayout.LayoutParams(-1, dp(context, 4)).apply {
-                    topMargin = dp(context, 6)
-                })
-                updateProgressTrack = track
-                updateProgressFill = fill
-                track.post {
-                    val w = track.width
-                    if (w > 0) {
-                        val frac = if (updateProgress in 0..100) updateProgress / 100f else 0.35f
-                        val targetW = (w * frac).toInt().coerceIn(dp(context, 4), w)
-                        fill.layoutParams = (fill.layoutParams as FrameLayout.LayoutParams).apply { width = targetW }
-                        fill.requestLayout()
-                    }
-                }
-            }
-            v.addView(textCol, LinearLayout.LayoutParams(0, -2, 1f))
-            if (row.value.isNotEmpty()) {
-                val valTv = TextView(context).apply {
-                    text = row.value
-                    styleLabel(11.5f, row.valueColor, tabular = true)
-                    setPadding(dp(context, 12), 0, 0, 0)
-                }
-                v.addView(valTv)
-                if (cat == Cat.SYSTEM && idx == 0) updateValView = valTv
-                if (cat == Cat.LIBRARY && idx == 3) artworkValView = valTv
-            }
-            rowViews.add(v)
-            rightBox.addView(v, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 4) })
-        }
-
-        selectedRow = selectedRow.coerceIn(0, (rightRows.size - 1).coerceAtLeast(0))
-        updateRightFocus()
+        return rightRows
     }
 
     private fun updateRightFocus() {
@@ -1525,7 +1725,45 @@ internal class ConsoleSettingsOverlay(
             }
             return true
         }
+        if (isSearchFocused()) {
+            when (effective) {
+                KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B,
+                KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_SELECT -> {
+                    toggleSearch(false)
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_START -> {
+                    hideKeyboard()
+                    onClose()
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
+                    hideKeyboard()
+                    focusInRight = true
+                    selectedRow = selectedRow.coerceIn(0, (rightRows.size - 1).coerceAtLeast(0))
+                    rebuildRail()
+                    updateRightFocus()
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1 -> {
+                    toggleSearch(false)
+                    val delta = if (effective == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1
+                    activeCat = (activeCat + delta + Cat.entries.size) % Cat.entries.size
+                    selectedRow = 0
+                    rebuildRail()
+                    rebuildRight()
+                    animatePaneTransition()
+                    return true
+                }
+                else -> return false
+            }
+        }
         when (effective) {
+            KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_SELECT -> {
+                toggleSearch()
+                return true
+            }
             KeyEvent.KEYCODE_DPAD_UP -> {
                 if (!focusInRight) {
                     if (activeCat > 0) {
@@ -1570,6 +1808,7 @@ internal class ConsoleSettingsOverlay(
                 return true
             }
             KeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (searchVisible && searchQuery.isNotEmpty()) return true
                 if (focusInRight) {
                     focusInRight = false
                     rebuildRail()
@@ -1588,11 +1827,22 @@ internal class ConsoleSettingsOverlay(
                 }
                 return true
             }
-            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_START -> {
+            KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> {
+                if (searchVisible) {
+                    toggleSearch(false)
+                } else {
+                    hideKeyboard()
+                    onClose()
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_BUTTON_START -> {
+                hideKeyboard()
                 onClose()
                 return true
             }
             KeyEvent.KEYCODE_BUTTON_L1 -> {
+                if (searchVisible) toggleSearch(false)
                 activeCat = (activeCat - 1 + Cat.entries.size) % Cat.entries.size
                 selectedRow = 0
                 rebuildRail()
@@ -1601,6 +1851,7 @@ internal class ConsoleSettingsOverlay(
                 return true
             }
             KeyEvent.KEYCODE_BUTTON_R1 -> {
+                if (searchVisible) toggleSearch(false)
                 activeCat = (activeCat + 1) % Cat.entries.size
                 selectedRow = 0
                 rebuildRail()

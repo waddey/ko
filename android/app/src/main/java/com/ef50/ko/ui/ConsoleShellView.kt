@@ -571,7 +571,13 @@ internal class ConsoleShellView(
         adapter.notifyDataSetChanged()
     }
 
-    fun openSearchFromExternal() = toggleSearch()
+    fun openSearchFromExternal() {
+        settingsOverlay?.let {
+            it.toggleSearch()
+            return
+        }
+        toggleSearch()
+    }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -593,9 +599,12 @@ internal class ConsoleShellView(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val nextCols = computeCols()
-        if (nextCols != cols) {
+        val colsChanged = nextCols != cols
+        if (colsChanged) {
             cols = nextCols
             grid.numColumns = cols
+        }
+        if (colsChanged || w != oldw) {
             adapter.notifyDataSetChanged()
         }
     }
@@ -649,7 +658,8 @@ internal class ConsoleShellView(
         artCache.trimToMemory(clearAll)
     }
 
-    fun isSearchFocused(): Boolean = searchVisible && searchInput.hasFocus()
+    fun isSearchFocused(): Boolean =
+        (searchVisible && searchInput.hasFocus()) || (settingsOverlay?.isSearchFocused() == true)
     fun hasModalOpen(): Boolean = actionSheet != null || settingsOverlay != null || keyMapperOverlay != null
 
     fun setHiddenSystems(keys: Set<String>) {
@@ -1221,7 +1231,10 @@ internal class ConsoleShellView(
         }
     }
 
-    fun dismissKeyboard() = hideKeyboard()
+    fun dismissKeyboard() {
+        settingsOverlay?.dismissKeyboard()
+        hideKeyboard()
+    }
 
     private fun hideKeyboard() {
         searchInput.clearFocus()
@@ -1486,7 +1499,9 @@ internal class ConsoleShellView(
         actionSheet?.let { return it.handleKey(keyCode) }
 
         if (isSearchFocused()) {
-            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B ||
+                keyCode == KeyEvent.KEYCODE_BUTTON_L2 || keyCode == KeyEvent.KEYCODE_BUTTON_SELECT
+            ) {
                 toggleSearch(false)
                 return true
             }
@@ -1535,6 +1550,7 @@ internal class ConsoleShellView(
                 ConsoleAction.BACK -> KeyEvent.KEYCODE_BUTTON_B
                 ConsoleAction.PREV_PLATFORM -> KeyEvent.KEYCODE_BUTTON_L1
                 ConsoleAction.NEXT_PLATFORM -> KeyEvent.KEYCODE_BUTTON_R1
+                ConsoleAction.SEARCH -> KeyEvent.KEYCODE_BUTTON_L2
                 ConsoleAction.MENU -> KeyEvent.KEYCODE_BUTTON_START
                 else -> return false
             }
@@ -1622,6 +1638,49 @@ internal class ConsoleShellView(
         }
     }
 
+    private fun platformStageHeightPx(sectionKey: String): Int {
+        val portraitH = sdp(context, 126)
+        if (searchQuery.isNotEmpty() ||
+            sectionKey == ConsoleTheme.SECTION_ALL ||
+            sectionKey == ConsoleTheme.SECTION_RECENTS ||
+            sectionKey == ConsoleTheme.SECTION_FAVORITES ||
+            sectionKey.startsWith(ConsoleTheme.SECTION_COLLECTION_PREFIX)
+        ) {
+            return portraitH
+        }
+        val style = ConsoleStore.coverArtStyle(context)
+        val ratio: Float = if (sectionKey == ConsoleTheme.SECTION_APPS) {
+            0.85f
+        } else if (style == CoverArtStyle.CARTRIDGE_LABELS) {
+            when (sectionKey.lowercase(Locale.ROOT)) {
+                "gba", "snes", "ws" -> 0.56f
+                "gb", "gbc", "md", "gg", "ngp", "lynx", "pokemini" -> 0.95f
+                else -> 1.38f // nes, sms, pce, neogeo, pico8
+            }
+        } else {
+            // BOX_COVERS: anchored so NES, GG, MD stay pixel-identical to portraitH (sdp(126))
+            when (sectionKey.lowercase(Locale.ROOT)) {
+                "snes" -> 0.72f
+                "gb", "gbc", "gba", "pce", "ngp", "pokemini" -> 1.00f
+                "pico8" -> 1.28f
+                else -> 1.38f // nes, gg, md, sms, lynx, ws, neogeo
+            }
+        }
+        val gridW = when {
+            grid.width > 0 -> grid.width
+            width > 0 -> (width - dp(context, 36)).coerceAtLeast(dp(context, 320))
+            else -> (resources.displayMetrics.widthPixels - dp(context, 36)).coerceAtLeast(dp(context, 320))
+        }
+        val colCount = cols.coerceAtLeast(1)
+        val hSpacing = dp(context, 12) * (colCount - 1)
+        val gridPad = dp(context, 4)
+        val cardW = ((gridW - gridPad - hSpacing) / colCount).coerceAtLeast(dp(context, 80))
+        val stagePad = dp(context, 14) // CoverStageView 7dp inner padding × 2
+        val availW = (cardW - dp(context, 16) - stagePad).coerceAtLeast(dp(context, 48))
+        val minH = sdp(context, 64)
+        return (availW * ratio + stagePad).toInt().coerceIn(minH, portraitH)
+    }
+
     private inner class GridAdapter : BaseAdapter() {
         override fun getCount(): Int = shownItems.size
         override fun getItem(position: Int): DisplayItem = shownItems[position]
@@ -1683,19 +1742,28 @@ internal class ConsoleShellView(
             }
 
             val item = shownItems.getOrNull(position) ?: return card
+            val currentSection = sections.getOrNull(activeSection) ?: ConsoleTheme.SECTION_ALL
+            val stageH = platformStageHeightPx(currentSection)
             val focused = position == selectedPos && !hasModalOpen()
             val curTheme = ConsoleTheme.currentTheme
             val curAccent = ConsoleTheme.currentAccentPreset
             val curScale = ConsoleTheme.uiScale
             if (holder.lastTheme != curTheme || holder.lastAccent != curAccent || holder.lastScale != curScale) {
                 holder.art.refreshTheme()
-                (holder.thumbFrame.layoutParams as? LinearLayout.LayoutParams)?.height = sdp(context, 126)
                 holder.title.styleBody(12.5f, ConsoleTheme.ink, bold = true)
                 holder.tag.styleLabel(10f, ConsoleTheme.inkMuted)
                 holder.lastTheme = curTheme
                 holder.lastAccent = curAccent
                 holder.lastScale = curScale
+                holder.lastStageHeightPx = -1
                 holder.lastFocused = null
+            }
+            if (holder.lastStageHeightPx != stageH) {
+                (holder.thumbFrame.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                    lp.height = stageH
+                    holder.thumbFrame.layoutParams = lp
+                }
+                holder.lastStageHeightPx = stageH
             }
             val focusChanged = holder.lastFocused != focused
             val initialBind = holder.lastFocused == null
@@ -1719,8 +1787,15 @@ internal class ConsoleShellView(
                 )
             }
             val showTitles = ConsoleStore.showCardTitles(context)
+            val showPlatformTag = showTitles && (
+                searchQuery.isNotEmpty() ||
+                    currentSection == ConsoleTheme.SECTION_ALL ||
+                    currentSection == ConsoleTheme.SECTION_RECENTS ||
+                    currentSection == ConsoleTheme.SECTION_FAVORITES ||
+                    currentSection.startsWith(ConsoleTheme.SECTION_COLLECTION_PREFIX)
+                )
             holder.title.visibility = if (showTitles) View.VISIBLE else View.GONE
-            holder.tag.visibility = if (showTitles) View.VISIBLE else View.GONE
+            holder.tag.visibility = if (showPlatformTag) View.VISIBLE else View.GONE
             holder.title.text = item.title
             holder.title.setTextColor(if (focused) ConsoleTheme.ink else ConsoleTheme.cardTitleUnfocused)
             val accent = ConsoleTheme.platformAccent(item.platform)
@@ -1751,5 +1826,6 @@ internal class ConsoleShellView(
         var lastTheme: ThemeMode? = null,
         var lastAccent: AccentPreset? = null,
         var lastScale: Float = -1f,
+        var lastStageHeightPx: Int = -1,
     )
 }

@@ -2,6 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.1.1 — 27 December 2026
+- Added **Search in Settings** (`L2`, `SELECT`, or header search button) to search across all 7 Settings categories with live category prefixes and full controller/touch navigation.
+- Added **per-platform cover art card height scaling** so each platform's grid cards match its cover aspect ratio (preserving NES, Game Gear, and Mega Drive's tall-box scale, square framing for GB/GBC/GBA/PCE/NGP/Pokémon mini, landscape framing for SNES, plus Cartridge Labels proportions).
+- Hid redundant platform labels below card titles inside dedicated platform tabs and Apps, while keeping platform labels visible in **All Games**, **Recents**, **Favorites**, custom **Collections**, and **Search** results.
+
 ## v1.1.0 — 27 December 2026
 - Added retail **Box Covers** support (`BoxCoverFetcher` / `BoxCoverMatcher` powered by **Libretro Thumbnails** `Named_Boxarts`) across all 14 non-PICO-8 classic platforms with cached per-repo indexes, smart title/region matching, 480 px downscaling, and live progress reporting.
 - Added **Cover Art Style** picker (**Box Covers** default / **Cartridge Labels**) in **Settings → Display & UI**, keeping `BoxCovers/` and `Labels/` stored separately so switching is instant with graceful fallback.

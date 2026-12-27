@@ -1068,6 +1068,8 @@ internal fun MainActivity.handleModernKey(keyCode: Int, event: KeyEvent, pressed
                     KeyEvent.KEYCODE_ENTER,
                     KeyEvent.KEYCODE_BUTTON_L1,
                     KeyEvent.KEYCODE_BUTTON_R1,
+                    KeyEvent.KEYCODE_BUTTON_L2,
+                    KeyEvent.KEYCODE_BUTTON_SELECT,
                     KeyEvent.KEYCODE_BUTTON_START,
                     KeyEvent.KEYCODE_BUTTON_A,
                 )
