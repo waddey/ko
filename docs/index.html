@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ko. — Ultra-Lightweight Console Frontend for Android Handhelds</title>
+  <meta name="description" content="A fast, pure-Kotlin console frontend for Android handhelds with ultra-low RAM, 0 FPS idle, 15 built-in classic platforms, and full retail box covers." />
+  <meta name="theme-color" content="#0e1014" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e1014'/%3E%3Crect x='14' y='16' width='36' height='32' rx='8' fill='%2338bdf8'/%3E%3Crect x='22' y='24' width='20' height='6' rx='3' fill='%230e1014'/%3E%3Crect x='22' y='34' width='12' height='6' rx='3' fill='%230e1014'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --surface: #141820;
+      --surface-elev: #1b202b;
+      --border: #252c3b;
+      --ink: #f3f5f8;
+      --ink-sec: #9aa6ba;
+      --ink-muted: #68758b;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.14);
+      --green: #22c55e;
+      --green-hover: #16a34a;
+      --shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -8%, rgba(56, 189, 248, 0.14), transparent 65%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 13, 17, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(37, 44, 59, 0.7);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+      color: var(--ink-sec);
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-dl {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--green);
+      color: #04150a !important;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.28);
+      transition: transform 0.16s ease, background 0.16s ease;
+    }
+    .nav-dl:hover { background: var(--green-hover); color: #fff !important; transform: translateY(-1px); }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 64px 0 38px;
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 650;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      margin: 0 auto 14px;
+      max-width: 780px;
+      font-size: clamp(34px, 5.4vw, 56px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p {
+      margin: 0 auto 30px;
+      max-width: 640px;
+      color: var(--ink-sec);
+      font-size: clamp(16px, 2vw, 18px);
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 15.5px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: var(--green);
+      color: #052010;
+      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.32);
+    }
+    .btn-primary:hover { background: var(--green-hover); color: #ffffff; box-shadow: 0 14px 34px rgba(34, 197, 94, 0.42); }
+    .btn-secondary {
+      background: var(--surface-elev);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: #232a38; }
+    .cta-meta {
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    /* Gallery */
+    .gallery { margin: 28px auto 52px; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .tab {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--surface-elev);
+      color: var(--ink-sec);
+      font-size: 13.5px;
+      font-weight: 650;
+      transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+    }
+    .tab:hover { color: var(--ink); transform: translateY(-1px); }
+    .tab.active {
+      background: var(--ink);
+      color: var(--bg);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .shot-frame {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+    .shot-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12px;
+      transition: opacity 0.2s ease;
+    }
+    .shot-caption {
+      text-align: center;
+      color: var(--ink-sec);
+      font-size: 13.5px;
+      margin-top: 12px;
+    }
+
+    /* Metrics */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 44px 0;
+    }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+    }
+    .metric .val {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+    }
+    .metric .lbl {
+      font-size: 13px;
+      color: var(--ink-sec);
+      margin-top: 4px;
+    }
+    .metric .sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    section { padding: 34px 0; }
+    .sec-title {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin: 0 0 8px;
+      text-align: center;
+    }
+    .sec-sub {
+      text-align: center;
+      color: var(--ink-sec);
+      margin: 0 auto 28px;
+      max-width: 600px;
+      font-size: 15px;
+    }
+
+    /* Features */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .feat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .feat:hover { transform: translateY(-2px); border-color: #364156; }
+    .feat h3 { margin: 0 0 8px; font-size: 16.5px; }
+    .feat p { margin: 0; font-size: 14px; color: var(--ink-sec); }
+
+    /* Platforms */
+    .platforms {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .plat {
+      background: var(--surface-elev);
+      border: 1px solid transparent;
+      color: var(--ink);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .step h3 { margin: 0 0 6px; font-size: 15.5px; }
+    .step p { margin: 0; font-size: 14px; color: var(--ink-sec); }
+
+    /* Footer */
+    footer {
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      color: var(--ink-muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    footer a { color: var(--ink-sec); text-decoration: underline; text-underline-offset: 3px; }
+    footer a:hover { color: var(--ink); }
+
+    @media (max-width: 860px) {
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .features, .steps { grid-template-columns: 1fr; }
+      .nav-links .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#18202c" stroke="#2c3749" stroke-width="2"/>
+          <rect x="14" y="16" width="36" height="32" rx="8" fill="#38bdf8"/>
+          <rect x="22" y="24" width="20" height="6" rx="3" fill="#0b0d11"/>
+          <rect x="22" y="34" width="12" height="6" rx="3" fill="#0b0d11"/>
+        </svg>
+        <span>ko.</span>
+      </a>
+      <nav class="nav-links">
+        <a class="hide-sm" href="#screenshots">Screenshots</a>
+        <a class="hide-sm" href="#features">Features</a>
+        <a class="hide-sm" href="#install">Install</a>
+        <a class="hide-sm" href="https://github.com/waddey/ko">GitHub</a>
+        <a class="nav-dl" id="nav-download" href="https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Download APK
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <div class="hero">
+      <div class="pill-tag" id="version-badge">Latest Stable · v1.1.2 · Android 12+ ARM64</div>
+      <h1>Ultra-lightweight console UI for <span>Android handhelds</span></h1>
+      <p>
+        Built in pure Kotlin for instant boot, tiny RAM use, and zero idle battery drain —
+        with built-in libretro cores for 15 classic platforms, retail box covers, and full controller navigation.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" id="hero-download" href="https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span id="hero-download-label">Download APK (v1.1.2)</span>
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases">All Releases</a>
+        <a class="btn btn-secondary" href="https://github.com/waddey/ko">Source on GitHub</a>
+      </div>
+      <div class="cta-meta">Free &amp; open source (GPL-3.0) · ~89 MB ARM64 APK · Built-in OTA updater</div>
+    </div>
+
+    <section id="screenshots" class="gallery">
+      <div class="tabs" role="tablist" aria-label="App screenshots">
+        <button class="tab active" type="button" data-src="assets/ko-dark.png" data-cap="Dark Mode — crisp card shadows, distinct borderless platform pills, and full retail box covers.">Dark Mode</button>
+        <button class="tab" type="button" data-src="assets/ko-snes.png" data-cap="Per-Platform Scaling — SNES landscape covers fit cleanly with redundant platform subtitles hidden.">SNES Scaling</button>
+        <button class="tab" type="button" data-src="assets/ko-light.png" data-cap="Light Mode — clean daylight palette with soft drop shadows and clear shelf separation.">Light Mode</button>
+        <button class="tab" type="button" data-src="assets/ko-amoled.png" data-cap="AMOLED Black — true-black OLED canvas with subtle focus glow and crisp depth.">AMOLED Black</button>
+        <button class="tab" type="button" data-src="assets/ko-settings.png" data-cap="2-Pane Settings &amp; Search — press L2 or SELECT to search all 7 Settings tabs instantly.">Settings &amp; Search</button>
+      </div>
+      <div class="shot-frame">
+        <img id="shot-img" src="assets/ko-dark.png" alt="ko. Android handheld console frontend screenshot" width="1280" height="960" />
+      </div>
+      <div class="shot-caption" id="shot-cap">Dark Mode — crisp card shadows, distinct borderless platform pills, and full retail box covers.</div>
+    </section>
+
+    <div class="metrics" aria-label="Performance benchmarks">
+      <div class="metric">
+        <div class="val">−96%</div>
+        <div class="lbl">Native Heap (Idle)</div>
+        <div class="sub">22.5 MB vs 550.8 MB</div>
+      </div>
+      <div class="metric">
+        <div class="val">−79%</div>
+        <div class="lbl">Total PSS (Idle)</div>
+        <div class="sub">123.4 MB vs 578.6 MB</div>
+      </div>
+      <div class="metric">
+        <div class="val">0 KB</div>
+        <div class="lbl">GLES on Home</div>
+        <div class="sub">Wakes only when playing</div>
+      </div>
+      <div class="metric">
+        <div class="val">0 FPS</div>
+        <div class="lbl">Idle Rendering</div>
+        <div class="sub">100% event-driven UI</div>
+      </div>
+    </div>
+
+    <section id="features">
+      <h2 class="sec-title">Designed for real handheld play</h2>
+      <p class="sec-sub">Fast enough for 2–3 GB devices, polished enough for daily play by kids and adults alike.</p>
+      <div class="features">
+        <div class="feat">
+          <h3>Box Covers &amp; Smart Scaling</h3>
+          <p>Downloads full retail box art from Libretro Thumbnails with instant switching to cartridge labels — and scales every platform card to match its natural cover ratio.</p>
+        </div>
+        <div class="feat">
+          <h3>Depth Shadows &amp; Smooth Motion</h3>
+          <p>Hardware-composited elevation shadows, soft shelf edge depth, spring-gliding platform pills, and OS-independent wall-clock animations that work even at animation scale 0.</p>
+        </div>
+        <div class="feat">
+          <h3>100% Controller-Only UX</h3>
+          <p>Browse every shelf, search Settings across all 7 tabs with L2/SELECT, remap per-console keys, and switch profiles (Xbox, Nintendo, PlayStation) without touching the screen.</p>
+        </div>
+        <div class="feat">
+          <h3>Dark, AMOLED &amp; Light</h3>
+          <p>Three crisp themes, 6 accent colors, adjustable display &amp; icon scale (85%–130%), custom grid columns (2–6), and clean card labels hidden inside single-platform tabs.</p>
+        </div>
+        <div class="feat">
+          <h3>Kid-Safe Mode &amp; Sleep Timer</h3>
+          <p>Guard Settings behind a 1.5 s START hold, hide destructive actions, and set a 15–90 minute bedtime timer that cleanly saves and exits gameplay.</p>
+        </div>
+        <div class="feat">
+          <h3>Backups, Duplicates &amp; OTA</h3>
+          <p>One-press ZIP backup &amp; restore, smart region-aware duplicate scanner (protecting saves &amp; favorites), and built-in Stable / Beta GitHub update channels.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="sec-title">15 built-in classic platforms</h2>
+      <p class="sec-sub">Zero separate core downloads needed for classic 2D &amp; handheld systems.</p>
+      <div class="platforms">
+        <span class="plat">Game Boy Advance</span>
+        <span class="plat">Game Boy</span>
+        <span class="plat">Game Boy Color</span>
+        <span class="plat">NES</span>
+        <span class="plat">SNES</span>
+        <span class="plat">Mega Drive</span>
+        <span class="plat">Master System</span>
+        <span class="plat">Game Gear</span>
+        <span class="plat">PC Engine</span>
+        <span class="plat">Neo Geo</span>
+        <span class="plat">Neo Geo Pocket</span>
+        <span class="plat">WonderSwan</span>
+        <span class="plat">Atari Lynx</span>
+        <span class="plat">Pokémon mini</span>
+        <span class="plat">PICO-8</span>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="sec-title">Quick install</h2>
+      <p class="sec-sub">Up and running in under a minute on any Android 12+ ARM64 handheld.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h3>Download the APK</h3>
+          <p>Tap <strong>Download APK</strong> above to grab the latest signed ARM64 build directly from GitHub Releases.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h3>Install on your handheld</h3>
+          <p>Open the APK (allow installing from your browser/files app once) and launch <strong>ko.</strong></p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h3>Pick your ROM folder</h3>
+          <p>Point <strong>ko.</strong> at your games folder. Covers download automatically and future updates arrive in Settings → System.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Built by <strong>waddey</strong> · Licensed under GPL-3.0-or-later ·
+      <a href="https://github.com/waddey/ko">Source</a> ·
+      <a href="https://github.com/waddey/ko/releases">Releases</a><br/>
+      Credits to <a href="https://github.com/Baggio94/slot-for-android">Baggio94</a>,
+      <a href="https://github.com/BrandonKowalski/slot">Brandon Kowalski</a>,
+      <a href="https://github.com/MarkusMaribu">MarkusMaribu</a>,
+      <a href="https://www.libretro.com/">Libretro</a>,
+      <a href="https://github.com/libretro-thumbnails">Libretro Thumbnails</a>,
+      and <a href="https://retroachievements.org/">RetroAchievements</a>.
+    </div>
+  </footer>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab');
+    const img = document.getElementById('shot-img');
+    const cap = document.getElementById('shot-cap');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        img.style.opacity = '0.35';
+        const nextSrc = tab.dataset.src;
+        const pre = new Image();
+        pre.onload = () => {
+          img.src = nextSrc;
+          cap.textContent = tab.dataset.cap;
+          img.style.opacity = '1';
+        };
+        pre.src = nextSrc;
+      });
+    });
+
+    // Keep download buttons synced to the newest stable GitHub release automatically.
+    fetch('https://api.github.com/repos/waddey/ko/releases/latest')
+      .then(r => r.ok ? r.json() : null)
+      .then(rel => {
+        if (!rel || !Array.isArray(rel.assets)) return;
+        const apk = rel.assets.find(a => a.name && a.name.endsWith('.apk'));
+        if (!apk || !apk.browser_download_url) return;
+        document.getElementById('nav-download').href = apk.browser_download_url;
+        document.getElementById('hero-download').href = apk.browser_download_url;
+        document.getElementById('hero-download-label').textContent = `Download APK (${rel.tag_name})`;
+        document.getElementById('version-badge').textContent = `Latest Stable · ${rel.tag_name} · Android 12+ ARM64`;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

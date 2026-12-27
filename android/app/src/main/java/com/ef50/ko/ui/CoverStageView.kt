@@ -45,18 +45,47 @@ internal class CoverStageView(context: Context) : View(context) {
     private var lastW: Int = 0
     private var lastH: Int = 0
     private var lastTheme: ThemeMode? = null
+    private var artAlpha: Int = 255
+    private var alphaAnim: ConsoleAnim.Handle? = null
 
-    fun setArtwork(bitmap: Bitmap, primary: Int, secondary: Int, isAppIcon: Boolean) {
+    fun setArtwork(
+        bitmap: Bitmap,
+        primary: Int,
+        secondary: Int,
+        isAppIcon: Boolean,
+        animate: Boolean = false,
+    ) {
         artwork = bitmap
         isApp = isAppIcon
         primaryColor = primary
         secondaryColor = secondary
         fallbackDrawable = null
         gradientDirty = true
+        alphaAnim?.cancel()
+        alphaAnim = null
+        if (animate) {
+            artAlpha = 0
+            alphaAnim = ConsoleAnim.run(
+                durationMs = 140L,
+                onUpdate = { f ->
+                    artAlpha = (f * 255f).toInt().coerceIn(0, 255)
+                    invalidate()
+                },
+                onEnd = {
+                    artAlpha = 255
+                    alphaAnim = null
+                },
+            )
+        } else {
+            artAlpha = 255
+        }
         invalidate()
     }
 
     fun setFallback(iconRes: Int, accentColor: Int) {
+        alphaAnim?.cancel()
+        alphaAnim = null
+        artAlpha = 255
         artwork = null
         isApp = false
         fallbackAccent = accentColor
@@ -67,6 +96,12 @@ internal class CoverStageView(context: Context) : View(context) {
         fallbackDrawable?.setTint(accentColor)
         gradientDirty = true
         invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        alphaAnim?.cancel()
+        alphaAnim = null
+        super.onDetachedFromWindow()
     }
 
     fun refreshTheme() {
@@ -138,10 +173,12 @@ internal class CoverStageView(context: Context) : View(context) {
             val top = (h - drawH) * 0.5f
             dstRect.set(left, top, left + drawW, top + drawH)
 
+            artPaint.alpha = artAlpha
             if (!isApp) {
                 val artRadius = dpF(context, 6f)
                 val shadowOffsetY = dpF(context, 2f)
                 shadowRect.set(left, top + shadowOffsetY, left + drawW, top + drawH + shadowOffsetY)
+                shadowPaint.alpha = ((if (ConsoleTheme.currentTheme == ThemeMode.LIGHT) 0x24 else 0x55) * (artAlpha / 255f)).toInt()
                 canvas.drawRoundRect(shadowRect, artRadius, artRadius, shadowPaint)
 
                 artPath.reset()

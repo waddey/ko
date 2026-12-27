@@ -51,6 +51,8 @@ internal class GameActionSheet(
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 16f, ConsoleTheme.borderStrong, 1f)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            elevation = ConsoleTheme.dpF(context, 14f)
             setPadding(dp(context, 22), dp(context, 18), dp(context, 22), dp(context, 18))
             isClickable = true
         }
@@ -110,10 +112,11 @@ internal class GameActionSheet(
         ConsoleAnim.animateView(this, 140L, fromAlpha = 0f, toAlpha = 1f)
         ConsoleAnim.animateView(
             view = card,
-            durationMs = 170L,
-            fromScale = 0.94f,
+            durationMs = 185L,
+            interpolator = ConsoleTheme.easeOutBack,
+            fromScale = 0.93f,
             toScale = 1f,
-            fromTy = dp(context, 14).toFloat(),
+            fromTy = dp(context, 16).toFloat(),
             toTy = 0f,
         )
     }

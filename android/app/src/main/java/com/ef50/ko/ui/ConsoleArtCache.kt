@@ -103,7 +103,7 @@ internal class ConsoleArtCache(context: Context) {
                         for (ref in waiters) {
                             val target = ref.get()
                             if (target != null && target.tag == uri && !entry.bitmap.isRecycled) {
-                                target.setArtwork(entry.bitmap, entry.primaryColor, entry.secondaryColor, isApp)
+                                target.setArtwork(entry.bitmap, entry.primaryColor, entry.secondaryColor, isApp, animate = true)
                             }
                         }
                     }

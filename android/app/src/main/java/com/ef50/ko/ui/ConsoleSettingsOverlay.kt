@@ -324,13 +324,14 @@ internal class ConsoleSettingsOverlay(
                 setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
                 setOnClickListener {
                     if (searchVisible) toggleSearch(false)
-                    val changed = activeCat != idx
+                    val prev = activeCat
+                    val changed = prev != idx
                     activeCat = idx
                     selectedRow = 0
                     focusInRight = true
                     rebuildRail()
                     rebuildRight()
-                    if (changed) animatePaneTransition()
+                    if (changed) animatePaneTransition(if (idx > prev) 1 else -1)
                 }
             }
             v.addView(ConsoleTheme.iconView(context, cat.icon, 18, ConsoleTheme.inkSecondary))
@@ -1420,6 +1421,14 @@ internal class ConsoleSettingsOverlay(
     private fun note(msg: String) {
         noteClearRun?.let { removeCallbacks(it) }
         statusNote.text = msg
+        ConsoleAnim.animateView(
+            view = statusNote,
+            durationMs = 150L,
+            fromAlpha = 0f,
+            toAlpha = 1f,
+            fromTx = dp(context, 8).toFloat(),
+            toTx = 0f,
+        )
         val clear = Runnable {
             noteClearRun = null
             if (statusNote.text == msg) statusNote.text = ""
@@ -1438,6 +1447,8 @@ internal class ConsoleSettingsOverlay(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 16f, ConsoleTheme.accent, 1.5f)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            elevation = ConsoleTheme.dpF(context, 14f)
             setPadding(dp(context, 28), dp(context, 22), dp(context, 28), dp(context, 20))
         }
         box.addView(TextView(context).apply {
@@ -1479,6 +1490,16 @@ internal class ConsoleSettingsOverlay(
         veil.addView(box, LayoutParams(dp(context, 400), -2, Gravity.CENTER))
         spaceCaptureModal = veil
         addView(veil, LayoutParams(-1, -1))
+        ConsoleAnim.animateView(veil, 140L, fromAlpha = 0f, toAlpha = 1f)
+        ConsoleAnim.animateView(
+            view = box,
+            durationMs = 180L,
+            interpolator = ConsoleTheme.easeOutBack,
+            fromScale = 0.92f,
+            toScale = 1f,
+            fromTy = dp(context, 14).toFloat(),
+            toTy = 0f,
+        )
 
         val armedAt = SystemClock.uptimeMillis() + 250L
         keyEngine.captureListener = { cap ->
@@ -1496,13 +1517,13 @@ internal class ConsoleSettingsOverlay(
         main.postDelayed(timeout, 5000L)
     }
 
-    private fun animatePaneTransition() {
+    private fun animatePaneTransition(dir: Int = 1) {
         ConsoleAnim.animateView(
             view = rightScroll,
-            durationMs = 150L,
-            fromAlpha = 0.55f,
+            durationMs = 180L,
+            fromAlpha = 0.35f,
             toAlpha = 1f,
-            fromTy = dp(context, 10).toFloat(),
+            fromTy = (dir * dp(context, 16)).toFloat(),
             toTy = 0f,
         )
     }
@@ -1530,6 +1551,8 @@ internal class ConsoleSettingsOverlay(
             orientation = LinearLayout.VERTICAL
             isClickable = true
             background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 16f, ConsoleTheme.borderStrong, 1f)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            elevation = ConsoleTheme.dpF(context, 14f)
             setPadding(dp(context, 22), dp(context, 18), dp(context, 22), dp(context, 16))
         }
         card.addView(TextView(context).apply {
@@ -1635,10 +1658,11 @@ internal class ConsoleSettingsOverlay(
         ConsoleAnim.animateView(veil, 130L, fromAlpha = 0f, toAlpha = 1f)
         ConsoleAnim.animateView(
             view = card,
-            durationMs = 160L,
-            fromScale = 0.94f,
+            durationMs = 185L,
+            interpolator = ConsoleTheme.easeOutBack,
+            fromScale = 0.93f,
             toScale = 1f,
-            fromTy = dp(context, 12).toFloat(),
+            fromTy = dp(context, 14).toFloat(),
             toTy = 0f,
         )
     }
@@ -1753,7 +1777,7 @@ internal class ConsoleSettingsOverlay(
                     selectedRow = 0
                     rebuildRail()
                     rebuildRight()
-                    animatePaneTransition()
+                    animatePaneTransition(delta)
                     return true
                 }
                 else -> return false
@@ -1772,7 +1796,7 @@ internal class ConsoleSettingsOverlay(
                         ConsoleTheme.hapticTick(this)
                         rebuildRail()
                         rebuildRight()
-                        animatePaneTransition()
+                        animatePaneTransition(-1)
                     }
                 } else if (selectedRow > 0) {
                     selectedRow--
@@ -1789,7 +1813,7 @@ internal class ConsoleSettingsOverlay(
                         ConsoleTheme.hapticTick(this)
                         rebuildRail()
                         rebuildRight()
-                        animatePaneTransition()
+                        animatePaneTransition(1)
                     }
                 } else if (selectedRow < rightRows.size - 1) {
                     selectedRow++
@@ -1847,7 +1871,7 @@ internal class ConsoleSettingsOverlay(
                 selectedRow = 0
                 rebuildRail()
                 rebuildRight()
-                animatePaneTransition()
+                animatePaneTransition(-1)
                 return true
             }
             KeyEvent.KEYCODE_BUTTON_R1 -> {
@@ -1856,7 +1880,7 @@ internal class ConsoleSettingsOverlay(
                 selectedRow = 0
                 rebuildRail()
                 rebuildRight()
-                animatePaneTransition()
+                animatePaneTransition(1)
                 return true
             }
         }

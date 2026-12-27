@@ -151,6 +151,35 @@ internal object ConsoleTheme {
     val easeOut: android.view.animation.Interpolator =
         android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f)
 
+    val easeOutBack: android.view.animation.Interpolator =
+        android.view.animation.PathInterpolator(0.20f, 1.14f, 0.32f, 1f)
+
+    fun cardShadowColor(focused: Boolean): Int = when (currentTheme) {
+        ThemeMode.LIGHT -> if (focused) 0x660F172A else 0x360F172A
+        ThemeMode.AMOLED -> if (focused) (accent and 0x00FFFFFF) or 0xAA000000.toInt() else 0x00000000
+        ThemeMode.DARK -> if (focused) 0xFF000000.toInt() else 0xCC000000.toInt()
+    }
+
+    fun pillInactiveBg(context: Context): GradientDrawable = when (currentTheme) {
+        ThemeMode.AMOLED -> pillBg(context, 0xFF141822.toInt(), Color.TRANSPARENT, 0f)
+        ThemeMode.LIGHT -> pillBg(context, surfaceElevated, Color.TRANSPARENT, 0f)
+        ThemeMode.DARK -> pillBg(context, surfaceElevated, Color.TRANSPARENT, 0f)
+    }
+
+    fun shelfShadowDrawable(topToBottom: Boolean): GradientDrawable {
+        val startColor = when (currentTheme) {
+            ThemeMode.LIGHT -> 0x240F172A
+            ThemeMode.AMOLED -> 0xB8000000.toInt()
+            ThemeMode.DARK -> 0x6E000000
+        }
+        val orientation = if (topToBottom) {
+            GradientDrawable.Orientation.TOP_BOTTOM
+        } else {
+            GradientDrawable.Orientation.BOTTOM_TOP
+        }
+        return GradientDrawable(orientation, intArrayOf(startColor, 0x00000000))
+    }
+
     fun accentSwatchColor(
         preset: AccentPreset,
         light: Boolean = currentTheme == ThemeMode.LIGHT,

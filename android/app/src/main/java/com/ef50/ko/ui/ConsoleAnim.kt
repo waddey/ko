@@ -84,6 +84,8 @@ internal object ConsoleAnim {
         toTy: Float? = null,
         fromScale: Float? = null,
         toScale: Float? = null,
+        fromElevation: Float? = null,
+        toElevation: Float? = null,
         onEnd: (() -> Unit)? = null,
     ): Handle {
         cancel(view)
@@ -91,6 +93,7 @@ internal object ConsoleAnim {
         val tx0 = fromTx ?: view.translationX
         val ty0 = fromTy ?: view.translationY
         val s0 = fromScale ?: view.scaleX
+        val e0 = fromElevation ?: view.elevation
         if (fromAlpha != null) view.alpha = fromAlpha
         if (fromTx != null) view.translationX = fromTx
         if (fromTy != null) view.translationY = fromTy
@@ -98,6 +101,7 @@ internal object ConsoleAnim {
             view.scaleX = fromScale
             view.scaleY = fromScale
         }
+        if (fromElevation != null) view.elevation = fromElevation
         lateinit var handle: Handle
         handle = run(
             durationMs = durationMs,
@@ -111,6 +115,7 @@ internal object ConsoleAnim {
                     view.scaleX = s
                     view.scaleY = s
                 }
+                if (toElevation != null) view.elevation = e0 + (toElevation - e0) * f
             },
             onEnd = {
                 if (activeViews[view] === handle) activeViews.remove(view)

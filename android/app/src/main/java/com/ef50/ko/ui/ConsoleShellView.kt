@@ -154,6 +154,9 @@ internal class ConsoleShellView(
     private var lastStripTheme: ThemeMode? = null
     private var lastStripAccent: AccentPreset? = null
     private var lastStripScale: Float = -1f
+    private val stripDivider = View(context)
+    private val gridTopShadow = View(context)
+    private val gridBottomShadow = View(context)
     private val searchBar = LinearLayout(context)
     private val searchInput = EditText(context)
     private val legend = LinearLayout(context)
@@ -309,17 +312,40 @@ internal class ConsoleShellView(
         // --- Platform Filter Strip ---
         stripScroll.apply {
             isHorizontalScrollBarEnabled = false
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, dp(context, 2), 0, dp(context, 2))
+            stripContainer.clipChildren = false
+            stripContainer.clipToPadding = false
             stripIndicator.apply {
                 visibility = View.INVISIBLE
                 background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing, ConsoleTheme.focusRing, 1f)
+                outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                elevation = ConsoleTheme.dpF(context, 4f)
+                val sh = ConsoleTheme.cardShadowColor(focused = true)
+                outlineSpotShadowColor = sh
+                outlineAmbientShadowColor = sh
             }
             stripRow.orientation = LinearLayout.HORIZONTAL
             stripRow.gravity = Gravity.CENTER_VERTICAL
+            stripRow.clipChildren = false
+            stripRow.clipToPadding = false
+            stripRow.elevation = ConsoleTheme.dpF(context, 5f)
+            stripRow.outlineProvider = null
             stripContainer.addView(stripIndicator, LayoutParams(0, 0))
             stripContainer.addView(stripRow, LayoutParams(-2, -1))
             addView(stripContainer, LayoutParams(-2, -1))
         }
-        root.addView(stripScroll, LinearLayout.LayoutParams(-1, dp(context, 40)).apply { topMargin = dp(context, 6) })
+        root.addView(stripScroll, LinearLayout.LayoutParams(-1, dp(context, 44)).apply { topMargin = dp(context, 6) })
+
+        // Subtle separator line cleanly dividing platform strip from game cards
+        stripDivider.apply {
+            setBackgroundColor(ConsoleTheme.border)
+            alpha = 0.7f
+        }
+        root.addView(stripDivider, LinearLayout.LayoutParams(-1, dp(context, 1).coerceAtLeast(1)).apply {
+            topMargin = dp(context, 4)
+        })
 
         // --- Collapsible Search Bar ---
         searchBar.apply {
@@ -371,7 +397,10 @@ internal class ConsoleShellView(
         root.addView(searchBar, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 6) })
 
         // --- Content Area (Grid + Empty State) ---
-        val contentFrame = FrameLayout(context)
+        val contentFrame = FrameLayout(context).apply {
+            clipChildren = true
+            clipToPadding = true
+        }
         grid = GridView(context).apply {
             numColumns = cols
             horizontalSpacing = dp(context, 12)
@@ -381,8 +410,9 @@ internal class ConsoleShellView(
             isFocusable = false
             isFocusableInTouchMode = false
             isVerticalScrollBarEnabled = false
+            clipChildren = true
             clipToPadding = false
-            setPadding(dp(context, 2), dp(context, 8), dp(context, 2), dp(context, 14))
+            setPadding(dp(context, 8), dp(context, 14), dp(context, 8), dp(context, 16))
             adapter = this@ConsoleShellView.adapter
             setOnItemClickListener { _, _, position, _ ->
                 selectedPos = position
@@ -397,6 +427,21 @@ internal class ConsoleShellView(
             }
         }
         contentFrame.addView(grid, LayoutParams(-1, -1))
+
+        // Top & bottom shelf edge shadows so cards glide cleanly beneath the platform bar & above the legend
+        gridTopShadow.apply {
+            background = ConsoleTheme.shelfShadowDrawable(topToBottom = true)
+            isClickable = false
+            isFocusable = false
+        }
+        contentFrame.addView(gridTopShadow, LayoutParams(-1, dp(context, 14), Gravity.TOP))
+
+        gridBottomShadow.apply {
+            background = ConsoleTheme.shelfShadowDrawable(topToBottom = false)
+            isClickable = false
+            isFocusable = false
+        }
+        contentFrame.addView(gridBottomShadow, LayoutParams(-1, dp(context, 10), Gravity.BOTTOM))
 
         emptyBox.apply {
             orientation = LinearLayout.VERTICAL
@@ -538,6 +583,12 @@ internal class ConsoleShellView(
         artBadge.setTextColor(ConsoleTheme.accent)
         artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
         stripIndicator.background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing, ConsoleTheme.focusRing, 1f)
+        val indShadow = ConsoleTheme.cardShadowColor(focused = true)
+        stripIndicator.outlineSpotShadowColor = indShadow
+        stripIndicator.outlineAmbientShadowColor = indShadow
+        stripDivider.setBackgroundColor(ConsoleTheme.border)
+        gridTopShadow.background = ConsoleTheme.shelfShadowDrawable(topToBottom = true)
+        gridBottomShadow.background = ConsoleTheme.shelfShadowDrawable(topToBottom = false)
         searchBtn.imageTintList = secTint
         settingsBtn.imageTintList = secTint
         searchBar.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 10f, ConsoleTheme.borderStrong, 1f)
@@ -858,7 +909,13 @@ internal class ConsoleShellView(
     }
 
     private fun dismissOverlaySmooth(view: View) {
-        ConsoleAnim.animateView(view, 110L, toAlpha = 0f) {
+        ConsoleAnim.animateView(
+            view = view,
+            durationMs = 140L,
+            toAlpha = 0f,
+            toTy = dp(context, 14).toFloat(),
+            toScale = 0.975f,
+        ) {
             removeView(view)
         }
     }
@@ -921,12 +978,7 @@ internal class ConsoleShellView(
             val pill = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = if (selected) null else ConsoleTheme.pillBg(
-                    context,
-                    ConsoleTheme.surface,
-                    ConsoleTheme.border,
-                    1f,
-                )
+                background = if (selected) null else ConsoleTheme.pillInactiveBg(context)
                 setPadding(dp(context, 12), dp(context, 6), dp(context, 13), dp(context, 6))
                 setOnClickListener {
                     switchSection(idx)
@@ -949,12 +1001,7 @@ internal class ConsoleShellView(
     private fun updateStripSelection(animate: Boolean) {
         stripPills.forEachIndexed { idx, pill ->
             val selected = idx == activeSection
-            pill.background = if (selected) null else ConsoleTheme.pillBg(
-                context,
-                ConsoleTheme.surface,
-                ConsoleTheme.border,
-                1f,
-            )
+            pill.background = if (selected) null else ConsoleTheme.pillInactiveBg(context)
             val contentColor = if (selected) ConsoleTheme.bg else ConsoleTheme.inkSecondary
             (pill.getChildAt(0) as? ImageView)?.imageTintList =
                 android.content.res.ColorStateList.valueOf(contentColor)
@@ -1020,10 +1067,12 @@ internal class ConsoleShellView(
         stripIndicator.layoutParams = lp
         stripIndicator.visibility = View.VISIBLE
         stripIndicatorAnim = ConsoleAnim.run(
-            durationMs = 220L,
+            durationMs = 240L,
+            interpolator = ConsoleTheme.easeOutBack,
             onUpdate = { f ->
                 stripIndicator.translationX = startX + (targetX - startX) * f
-                val w = (startW + (targetW - startW) * f).toInt().coerceAtLeast(1)
+                val wRatio = ConsoleTheme.easeOut.getInterpolation(f.coerceIn(0f, 1f))
+                val w = (startW + (targetW - startW) * wRatio).toInt().coerceAtLeast(1)
                 val curLp = stripIndicator.layoutParams as? FrameLayout.LayoutParams
                 if (curLp != null && curLp.width != w) {
                     curLp.width = w
@@ -1037,8 +1086,16 @@ internal class ConsoleShellView(
     private fun animateSectionTransition(dir: Int) {
         ConsoleAnim.animateView(
             view = sectionTitle,
-            durationMs = 160L,
-            fromAlpha = 0.45f,
+            durationMs = 180L,
+            fromAlpha = 0.35f,
+            toAlpha = 1f,
+            fromTx = (dir * dp(context, 16)).toFloat(),
+            toTx = 0f,
+        )
+        ConsoleAnim.animateView(
+            view = countPill,
+            durationMs = 180L,
+            fromAlpha = 0.35f,
             toAlpha = 1f,
             fromTx = (dir * dp(context, 12)).toFloat(),
             toTx = 0f,
@@ -1046,11 +1103,13 @@ internal class ConsoleShellView(
         val content = if (grid.visibility == View.VISIBLE) grid else emptyBox
         ConsoleAnim.animateView(
             view = content,
-            durationMs = 180L,
-            fromAlpha = 0.45f,
+            durationMs = 220L,
+            fromAlpha = 0.25f,
             toAlpha = 1f,
-            fromTx = (dir * dp(context, 28)).toFloat(),
+            fromTx = (dir * dp(context, 40)).toFloat(),
             toTx = 0f,
+            fromScale = 0.985f,
+            toScale = 1f,
         )
     }
 
@@ -1300,6 +1359,11 @@ internal class ConsoleShellView(
             return
         }
         haptic()
+        val childIdx = selectedPos - grid.firstVisiblePosition
+        val cardView = if (childIdx in 0 until grid.childCount) grid.getChildAt(childIdx) else null
+        if (cardView != null) {
+            ConsoleAnim.animateView(cardView, 75L, toScale = 0.96f)
+        }
         if (item.isApp) {
             item.packageName?.let { onLaunchApp(it) }
         } else {
@@ -1318,6 +1382,25 @@ internal class ConsoleShellView(
         // Keep selection stable if not on Favorites tab
         if (added && sections.getOrNull(activeSection) == ConsoleTheme.SECTION_FAVORITES) {
             adapter.notifyDataSetChanged()
+        }
+        if (added) {
+            grid.post {
+                val childIdx = selectedPos - grid.firstVisiblePosition
+                if (childIdx in 0 until grid.childCount) {
+                    val holder = grid.getChildAt(childIdx)?.tag as? CardHolder
+                    holder?.favStar?.let { star ->
+                        if (star.visibility == View.VISIBLE) {
+                            ConsoleAnim.animateView(
+                                view = star,
+                                durationMs = 180L,
+                                interpolator = ConsoleTheme.easeOutBack,
+                                fromScale = 0.55f,
+                                toScale = 1f,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1471,7 +1554,16 @@ internal class ConsoleShellView(
         }
         settingsOverlay = overlay
         addView(overlay, LayoutParams(-1, -1))
-        ConsoleAnim.animateView(overlay, 150L, fromAlpha = 0f, toAlpha = 1f)
+        ConsoleAnim.animateView(
+            view = overlay,
+            durationMs = 200L,
+            fromAlpha = 0f,
+            toAlpha = 1f,
+            fromTy = dp(context, 18).toFloat(),
+            toTy = 0f,
+            fromScale = 0.975f,
+            toScale = 1f,
+        )
     }
 
     fun openKeyMapper(initialScope: String = ConsoleKeyEngine.GLOBAL_SCOPE) {
@@ -1489,7 +1581,16 @@ internal class ConsoleShellView(
         )
         keyMapperOverlay = overlay
         addView(overlay, LayoutParams(-1, -1))
-        ConsoleAnim.animateView(overlay, 150L, fromAlpha = 0f, toAlpha = 1f)
+        ConsoleAnim.animateView(
+            view = overlay,
+            durationMs = 200L,
+            fromAlpha = 0f,
+            toAlpha = 1f,
+            fromTy = dp(context, 18).toFloat(),
+            toTy = 0f,
+            fromScale = 0.975f,
+            toScale = 1f,
+        )
     }
 
     /** Handle hardware/remapped directional and action inputs while browsing. */
@@ -1673,7 +1774,7 @@ internal class ConsoleShellView(
         }
         val colCount = cols.coerceAtLeast(1)
         val hSpacing = dp(context, 12) * (colCount - 1)
-        val gridPad = dp(context, 4)
+        val gridPad = dp(context, 16)
         val cardW = ((gridW - gridPad - hSpacing) / colCount).coerceAtLeast(dp(context, 80))
         val stagePad = dp(context, 14) // CoverStageView 7dp inner padding × 2
         val availW = (cardW - dp(context, 16) - stagePad).coerceAtLeast(dp(context, 48))
@@ -1693,6 +1794,8 @@ internal class ConsoleShellView(
                 card = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(context, 8), dp(context, 8), dp(context, 8), dp(context, 9))
+                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                    clipToOutline = false
                 }
                 val thumbFrame = FrameLayout(context)
                 val art = CoverStageView(context)
@@ -1748,7 +1851,8 @@ internal class ConsoleShellView(
             val curTheme = ConsoleTheme.currentTheme
             val curAccent = ConsoleTheme.currentAccentPreset
             val curScale = ConsoleTheme.uiScale
-            if (holder.lastTheme != curTheme || holder.lastAccent != curAccent || holder.lastScale != curScale) {
+            val themeChanged = holder.lastTheme != curTheme || holder.lastAccent != curAccent || holder.lastScale != curScale
+            if (themeChanged) {
                 holder.art.refreshTheme()
                 holder.title.styleBody(12.5f, ConsoleTheme.ink, bold = true)
                 holder.tag.styleLabel(10f, ConsoleTheme.inkMuted)
@@ -1767,23 +1871,30 @@ internal class ConsoleShellView(
             }
             val focusChanged = holder.lastFocused != focused
             val initialBind = holder.lastFocused == null
-            if (focusChanged) {
+            if (focusChanged || themeChanged) {
                 card.background = ConsoleTheme.cardBg(context, focused, 12f)
+                val sh = ConsoleTheme.cardShadowColor(focused)
+                card.outlineSpotShadowColor = sh
+                card.outlineAmbientShadowColor = sh
                 holder.lastFocused = focused
             }
-            val targetScale = if (focused) 1.035f else 1f
-            val targetLift = if (focused) -dp(context, 3).toFloat() else 0f
+            val targetScale = if (focused) 1.038f else 1f
+            val targetLift = if (focused) -dp(context, 4).toFloat() else 0f
+            val targetElev = ConsoleTheme.dpF(context, if (focused) 10f else 2.5f)
             if (initialBind) {
                 ConsoleAnim.cancel(card)
                 card.scaleX = targetScale
                 card.scaleY = targetScale
                 card.translationY = targetLift
+                card.elevation = targetElev
             } else if (focusChanged) {
                 ConsoleAnim.animateView(
                     view = card,
-                    durationMs = 130L,
+                    durationMs = 155L,
+                    interpolator = if (focused) ConsoleTheme.easeOutBack else ConsoleTheme.easeOut,
                     toScale = targetScale,
                     toTy = targetLift,
+                    toElevation = targetElev,
                 )
             }
             val showTitles = ConsoleStore.showCardTitles(context)

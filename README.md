@@ -4,8 +4,9 @@
 
 **A fast, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered from the ground up for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain — with built-in libretro cores for 15 classic platforms.**
 
-[![Download ko. v1.1.1](https://img.shields.io/badge/Stable-ko.%20v1.1.1%20(com.ef50.ko)-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.1/ko-1.1.1-arm64.apk)
-[![Releases](https://img.shields.io/badge/Releases-GitHub-161920?style=for-the-badge&logo=github&logoColor=white)](https://github.com/waddey/ko/releases)
+[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.1.2-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk)
+[![Project Page](https://img.shields.io/badge/Website-waddey.github.io%2Fko-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://waddey.github.io/ko/)
+[![All Releases](https://img.shields.io/badge/All_Releases-GitHub-161920?style=for-the-badge&logo=github&logoColor=white)](https://github.com/waddey/ko/releases)
 
 ---
 
@@ -30,18 +31,18 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 
 ## Screenshots
 
-| Light Mode | AMOLED Black | 2-Pane Settings |
-| :---: | :---: | :---: |
-| <img src=".github/resources/ko-light.png" alt="ko. Light Mode" width="100%"> | <img src=".github/resources/ko-amoled.png" alt="ko. AMOLED Black" width="100%"> | <img src=".github/resources/ko-settings.png" alt="ko. 2-Pane Settings" width="100%"> |
+| SNES Per-Platform Scaling | Light Mode | AMOLED Black | 2-Pane Settings & Search |
+| :---: | :---: | :---: | :---: |
+| <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> | <img src=".github/resources/ko-light.png" alt="ko. Light Mode" width="100%"> | <img src=".github/resources/ko-amoled.png" alt="ko. AMOLED Black" width="100%"> | <img src=".github/resources/ko-settings.png" alt="ko. Settings Search" width="100%"> |
 
 ---
 
-## What's New in `ko. v1.1.1`
+## What's New in `ko. v1.1.2`
 
-- **Search in Settings:** Press **`L2`**, **`SELECT`**, or tap the search icon in Settings to filter across all 7 categories (`Library`, `Platforms`, `Emulation`, `Controls & Keys`, `Display & UI`, `Advanced`, `System`) with instant category tags and full D-pad/controller navigation.
-- **Per-Platform Cover Art Card Scaling:** Game card artwork stages now scale dynamically to each platform's natural cover aspect ratio — keeping **NES, Game Gear, and Mega Drive** at their crisp tall-box scale, tightening **GB / GBC / GBA / PCE / NGP / Pokémon mini** to balanced squares, fitting **SNES** to wide landscape boxes, and adapting cleanly to **Cartridge Labels** mode too.
-- **Cleaner Platform Shelves:** Hides redundant platform labels beneath game titles while browsing a single platform tab, while keeping platform tags visible in **All Games**, **Recents**, **Favorites**, custom **Collections**, and **Search**.
-- **Includes All `v1.1.0` & `v1.0.x` Highlights:** Retail **Box Covers** (default) with instant switch to **Cartridge Labels**, OS-independent `Choreographer` animations, sliding platform pill glide, Display & UI option pickers, Stable/Beta update channel, and live cover art progress.
+- **Depth Shadows & Clearer Platform Separation:** Platform filter pills now use crisp borderless fills separated from the game grid by a hairline divider and soft top/bottom shelf edge shadows. Game cards feature real elevation drop shadows (plus a subtle accent glow halo when focused on AMOLED) so active cards lift cleanly off the grid.
+- **Smoother, Richer Transitions:** Added spring (`easeOutBack`) glide for the active platform pill, directional title/count/grid slides with subtle scale, card elevation + scale focus animations, async cover cross-fades, press-to-play card dip, favorite star pop, directional Settings pane slides, status toast slide-in, and smooth scale/fade open & close transitions for all overlays.
+- **Refreshed Screenshots & Project Page:** New `1280×960` handheld screenshots and a live project page at **[waddey.github.io/ko](https://waddey.github.io/ko/)** with an unmistakable **Download APK** button.
+- **Includes All `v1.1.1` & `v1.1.0` Features:** **Search in Settings** (`L2`/`SELECT`), per-platform cover card height scaling (keeping NES, GG, and MD at their crisp tall-box scale), clean single-platform cards, and retail **Box Covers** with instant switch to **Cartridge Labels**.
 
 ---
 
@@ -96,7 +97,7 @@ Most Android console frontends keep an OpenGL scene running continuously in the 
 
 | Release | Package | SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **[`v1.1.1`](https://github.com/waddey/ko/releases/tag/v1.1.1)** *(Stable · Latest)* | [`ko-1.1.1-arm64.apk`](https://github.com/waddey/ko/releases/download/v1.1.1/ko-1.1.1-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.1/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **Settings Search** (`L2`/`SELECT`), **per-platform cover card height scaling**, and cleaner platform-tab cards. |
+| **[`v1.1.2`](https://github.com/waddey/ko/releases/tag/v1.1.2)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.1.2/ko-1.1.2-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.1.2/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **Elevation shadows**, distinct platform strip separation, richer UI transitions, fresh screenshots & GitHub Page. |
 
 > **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Updates install seamlessly via **Settings → System → Check for Updates**.
 

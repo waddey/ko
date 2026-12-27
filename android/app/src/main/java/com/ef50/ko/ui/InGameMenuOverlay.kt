@@ -50,6 +50,8 @@ internal class InGameMenuOverlay(
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 16f, ConsoleTheme.borderStrong, 1f)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            elevation = ConsoleTheme.dpF(context, 14f)
             setPadding(dp(context, 24), dp(context, 20), dp(context, 24), dp(context, 18))
         }
         addView(card, LayoutParams(dp(context, 440), -2, Gravity.CENTER))
@@ -137,10 +139,11 @@ internal class InGameMenuOverlay(
         ConsoleAnim.animateView(this, 140L, fromAlpha = 0f, toAlpha = 1f)
         ConsoleAnim.animateView(
             view = card,
-            durationMs = 170L,
-            fromScale = 0.94f,
+            durationMs = 185L,
+            interpolator = ConsoleTheme.easeOutBack,
+            fromScale = 0.93f,
             toScale = 1f,
-            fromTy = dp(context, 14).toFloat(),
+            fromTy = dp(context, 16).toFloat(),
             toTy = 0f,
         )
     }

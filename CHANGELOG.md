@@ -2,6 +2,12 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.1.2 — 27 December 2026
+- Separated platform filter pills from the game card grid with borderless pill fills, a subtle hairline divider, and soft top/bottom shelf edge shadows.
+- Added real hardware elevation shadows to game cards (including a subtle accent focus halo on AMOLED) and modal overlays (`GameActionSheet`, `InGameMenuOverlay`, choice picker, and key capture modal).
+- Upgraded UI transitions across the app: spring (`easeOutBack`) active pill glide, directional header/count/grid slides with subtle scale, card elevation + scale focus animation, async cover cross-fade, press-to-play card dip, favorite star pop, directional Settings pane slides, status toast slide-in, and smooth overlay open/close animations (still 0 FPS idle and immune to `animator_duration_scale = 0`).
+- Added a static GitHub Page (`docs/index.html` → `https://waddey.github.io/ko/`), simplified the README download button (clear **Download APK**, no package name), and refreshed all `1280×960` screenshots from hardware.
+
 ## v1.1.1 — 27 December 2026
 - Added **Search in Settings** (`L2`, `SELECT`, or header search button) to search across all 7 Settings categories with live category prefixes and full controller/touch navigation.
 - Added **per-platform cover art card height scaling** so each platform's grid cards match its cover aspect ratio (preserving NES, Game Gear, and Mega Drive's tall-box scale, square framing for GB/GBC/GBA/PCE/NGP/Pokémon mini, landscape framing for SNES, plus Cartridge Labels proportions).
