@@ -4,420 +4,766 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ko. | Lightweight Console Frontend for Android Handhelds</title>
-  <meta name="description" content="A fast, pure-Kotlin console frontend for Android handhelds with ultra-low RAM, 0 FPS idle, 15 built-in classic platforms, and full retail box covers." />
-  <meta name="theme-color" content="#0e1014" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e1014'/%3E%3Crect x='14' y='16' width='36' height='32' rx='8' fill='%2338bdf8'/%3E%3Crect x='22' y='24' width='20' height='6' rx='3' fill='%230e1014'/%3E%3Crect x='22' y='34' width='12' height='6' rx='3' fill='%230e1014'/%3E%3C/svg%3E" />
+  <meta name="description" content="ko. is a lightweight, pure-Kotlin console frontend for Android handhelds with 0 FPS idle rendering, 15 built-in classic libretro cores, retail box covers, and full controller navigation." />
+  <meta property="og:title" content="ko. | Lightweight Console Frontend for Android Handhelds" />
+  <meta property="og:description" content="Pure Kotlin, ultra-low RAM, 0 KB GLES on home screen, and 15 built-in classic cores for Android 12+ ARM64 handhelds." />
+  <meta property="og:image" content="https://waddey.github.io/ko/assets/ko-dark.png" />
+  <meta name="theme-color" content="#04070d" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2304070d'/%3E%3Crect x='14' y='16' width='36' height='32' rx='9' fill='%23a6daff'/%3E%3Crect x='22' y='24' width='20' height='6' rx='3' fill='%2304070d'/%3E%3Crect x='22' y='34' width='12' height='6' rx='3' fill='%2304070d'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0b0d11;
-      --surface: #141820;
-      --surface-elev: #1b202b;
-      --border: #252c3b;
-      --ink: #f3f5f8;
-      --ink-sec: #9aa6ba;
-      --ink-muted: #68758b;
-      --accent: #38bdf8;
-      --accent-dim: rgba(56, 189, 248, 0.14);
+      --bg: #04070d;
+      --surface: #10131c;
+      --surface-soft: rgba(16, 19, 28, 0.72);
+      --glass: rgba(8, 9, 10, 0.75);
+      --border: rgba(216, 231, 242, 0.085);
+      --border-strong: rgba(216, 231, 242, 0.16);
+      --border-glow: rgba(166, 218, 255, 0.28);
+      --ink: #ffffff;
+      --body: #d5dbe6;
+      --ink-sec: rgba(213, 219, 230, 0.70);
+      --ink-muted: rgba(184, 199, 217, 0.50);
+      --accent: #a6daff;
+      --accent-bright: #cce9ff;
+      --accent-dim: rgba(166, 218, 255, 0.10);
+      --sheen: rgba(216, 231, 242, 0.075);
       --green: #22c55e;
-      --green-hover: #16a34a;
-      --shadow: 0 18px 44px rgba(0, 0, 0, 0.52);
-      --radius: 16px;
+      --radius: 20px;
+      --radius-lg: 24px;
+      --shadow-card: 0 18px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(216, 231, 242, 0.09);
+      --shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(216, 231, 242, 0.07);
     }
+
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background:
-        radial-gradient(900px 420px at 50% -8%, rgba(56, 189, 248, 0.14), transparent 65%),
-        var(--bg);
-      color: var(--ink);
-      line-height: 1.55;
+      background: var(--bg);
+      color: var(--body);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
-    a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
 
-    /* Nav */
-    header {
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+    button { font-family: inherit; }
+
+    /* Atmospheric Landio backdrop */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .ambient::before {
+      content: "";
+      position: absolute;
+      top: -240px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(1240px, 140vw);
+      height: 680px;
+      background: radial-gradient(50% 50% at 50% 50%, rgba(166, 218, 255, 0.14) 0%, rgba(56, 189, 248, 0.05) 42%, rgba(4, 7, 13, 0) 76%);
+      filter: blur(20px);
+    }
+    .ambient::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(216, 231, 242, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(ellipse 68% 48% at 50% 0%, #000 0%, rgba(0,0,0,0.28) 55%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 68% 48% at 50% 0%, #000 0%, rgba(0,0,0,0.28) 55%, transparent 100%);
+    }
+
+    .wrap {
+      width: min(1100px, calc(100% - 36px));
+      margin: 0 auto;
+    }
+
+    /* Editorial serif italic highlight */
+    .serif {
+      font-family: 'Instrument Serif', Georgia, Cambria, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+
+    /* Floating glass pill navbar */
+    .nav-shell {
       position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(11, 13, 17, 0.82);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-bottom: 1px solid rgba(37, 44, 59, 0.7);
+      top: 14px;
+      z-index: 40;
+      padding: 0 18px;
+      margin-top: 14px;
     }
     .nav {
+      width: min(980px, 100%);
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 64px;
-      gap: 16px;
+      gap: 14px;
+      padding: 8px 10px 8px 16px;
+      border-radius: 999px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
     .brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      font-weight: 800;
-      font-size: 20px;
+      font-weight: 700;
+      font-size: 18px;
       letter-spacing: -0.03em;
+      color: var(--ink);
     }
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
-      font-size: 14px;
+      gap: 4px;
+      font-size: 13.5px;
       color: var(--ink-sec);
     }
-    .nav-links a:hover { color: var(--ink); }
+    .nav-links a.link {
+      padding: 7px 12px;
+      border-radius: 999px;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+    .nav-links a.link:hover {
+      color: var(--ink);
+      background: rgba(216, 231, 242, 0.06);
+    }
     .nav-dl {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      background: var(--green);
-      color: #04150a !important;
-      font-weight: 700;
-      padding: 8px 14px;
-      border-radius: 999px;
+      background: var(--ink);
+      color: var(--bg);
+      font-weight: 600;
       font-size: 13px;
-      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.28);
-      transition: transform 0.16s ease, background 0.16s ease;
+      padding: 8px 16px;
+      border-radius: 999px;
+      box-shadow: 0 4px 18px rgba(166, 218, 255, 0.22);
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    .nav-dl:hover { background: var(--green-hover); color: #fff !important; transform: translateY(-1px); }
+    .nav-dl:hover {
+      transform: translateY(-1px);
+      background: var(--accent-bright);
+    }
 
-    /* Hero */
-    .hero {
-      text-align: center;
-      padding: 64px 0 38px;
+    /* Reveal animation */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .pill-tag {
+    [data-reveal].in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-reveal] { opacity: 1; transform: none; transition: none; }
+    }
+
+    /* Eyebrow chip */
+    .eyebrow {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 14px;
+      padding: 5px 13px;
       border-radius: 999px;
-      background: var(--accent-dim);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--accent);
+      background: rgba(16, 19, 28, 0.85);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 rgba(216, 231, 242, 0.09);
+      color: var(--ink-sec);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .eyebrow .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 38px;
+      text-align: center;
+      position: relative;
+    }
+    .version-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(16, 19, 28, 0.85);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      color: var(--body);
       font-size: 12.5px;
-      font-weight: 650;
-      margin-bottom: 20px;
+      font-weight: 500;
+      padding: 6px 15px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+    .version-pill .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.85);
     }
     .hero h1 {
-      margin: 0 auto 14px;
-      max-width: 780px;
-      font-size: clamp(34px, 5.4vw, 56px);
-      line-height: 1.08;
-      letter-spacing: -0.035em;
+      margin: 0 auto 18px;
+      max-width: 820px;
+      font-size: clamp(40px, 6.2vw, 72px);
+      line-height: 1.03;
+      letter-spacing: -0.04em;
+      font-weight: 600;
+      color: var(--ink);
     }
-    .hero h1 span { color: var(--accent); }
+    .hero h1 .serif {
+      font-size: 1.12em;
+      font-weight: 400;
+    }
     .hero p {
       margin: 0 auto 30px;
-      max-width: 640px;
+      max-width: 610px;
+      font-size: clamp(16px, 2vw, 18.5px);
       color: var(--ink-sec);
-      font-size: clamp(16px, 2vw, 18px);
+      font-weight: 400;
+      line-height: 1.6;
     }
     .cta-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 10px;
+      margin-bottom: 16px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      padding: 14px 26px;
+      gap: 8px;
       border-radius: 999px;
-      font-weight: 700;
-      font-size: 15.5px;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      padding: 12px 22px;
+      font-size: 14.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
-    .btn:hover { transform: translateY(-2px); }
     .btn-primary {
-      background: var(--green);
-      color: #052010;
-      box-shadow: 0 10px 28px rgba(34, 197, 94, 0.32);
+      background: linear-gradient(180deg, #ffffff 0%, #dceeff 100%);
+      color: #04070d;
+      box-shadow: 0 10px 30px rgba(166, 218, 255, 0.24), inset 0 1px 0 #ffffff;
     }
-    .btn-primary:hover { background: var(--green-hover); color: #ffffff; box-shadow: 0 14px 34px rgba(34, 197, 94, 0.42); }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 36px rgba(166, 218, 255, 0.34), inset 0 1px 0 #ffffff;
+    }
     .btn-secondary {
-      background: var(--surface-elev);
-      color: var(--ink);
-      border: 1px solid var(--border);
+      background: rgba(16, 19, 28, 0.85);
+      color: var(--body);
+      border-color: var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(216, 231, 242, 0.08);
     }
-    .btn-secondary:hover { background: #232a38; }
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+      color: var(--ink);
+      background: rgba(24, 30, 44, 0.92);
+    }
     .cta-meta {
-      color: var(--ink-muted);
       font-size: 13px;
+      color: var(--ink-muted);
     }
 
-    /* Gallery */
-    .gallery { margin: 28px auto 52px; }
+    /* Glass cards base */
+    .glass-card {
+      position: relative;
+      background:
+        radial-gradient(60% 45% at 50% 0%, var(--sheen) 0%, rgba(16, 19, 28, 0) 100%),
+        var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-soft);
+      overflow: hidden;
+    }
+
+    /* Gallery stage */
+    .gallery {
+      margin: 26px auto 44px;
+    }
     .tabs {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 18px;
     }
     .tab {
-      appearance: none;
-      border: 0;
-      cursor: pointer;
-      padding: 9px 16px;
-      border-radius: 999px;
-      background: var(--surface-elev);
+      border: 1px solid transparent;
+      background: rgba(16, 19, 28, 0.65);
       color: var(--ink-sec);
-      font-size: 13.5px;
-      font-weight: 650;
-      transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .tab:hover { color: var(--ink); transform: translateY(-1px); }
+    .tab:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
     .tab.active {
       background: var(--ink);
       color: var(--bg);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(166, 218, 255, 0.22);
+    }
+    .shot-stage {
+      padding: 14px;
+      border-radius: 28px;
+      background:
+        radial-gradient(50% 40% at 50% 0%, rgba(166, 218, 255, 0.12) 0%, rgba(16, 19, 28, 0) 100%),
+        rgba(16, 19, 28, 0.85);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72), 0 0 80px rgba(166, 218, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
     .shot-frame {
-      position: relative;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 12px;
-      box-shadow: var(--shadow);
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: #04070d;
+      aspect-ratio: 4 / 3;
+      max-height: 600px;
+      margin: 0 auto;
     }
     .shot-frame img {
-      display: block;
       width: 100%;
-      height: auto;
-      border-radius: 12px;
+      height: 100%;
+      object-fit: cover;
       transition: opacity 0.2s ease;
     }
     .shot-caption {
       text-align: center;
       color: var(--ink-sec);
       font-size: 13.5px;
-      margin-top: 12px;
+      margin-top: 14px;
     }
 
-    /* Metrics */
+    /* Section spacing & titles */
+    section.block { padding: 56px 0 8px; }
+    .sec-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 30px;
+    }
+    .sec-title {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .sec-title .serif { font-size: 1.12em; }
+    .sec-sub {
+      margin: 0 auto;
+      color: var(--ink-sec);
+      font-size: 15.5px;
+      max-width: 580px;
+    }
+
+    /* Metrics row */
     .metrics {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 14px;
-      margin: 44px 0;
+      margin: 24px 0 12px;
     }
     .metric {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px 18px;
       text-align: center;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .metric:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
     }
     .metric .val {
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      color: var(--accent);
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
     }
+    .metric .val.hl { color: var(--accent); }
     .metric .lbl {
-      font-size: 13px;
-      color: var(--ink-sec);
-      margin-top: 4px;
+      font-size: 12px;
+      color: var(--body);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-top: 8px;
     }
     .metric .sub {
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--ink-muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
-    /* Perf chart */
+    /* Performance comparison chart */
     .perf-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px 26px 20px;
-      box-shadow: var(--shadow);
+      padding: 26px 28px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
     }
-    .chart-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      margin-top: 6px;
-    }
+    .chart-rows { display: grid; gap: 18px; }
+    .chart-row { display: grid; gap: 8px; }
     .chart-row-head {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 7px;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .chart-name-wrap {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       font-size: 14px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--ink);
     }
     .badge-kind {
-      display: inline-block;
-      padding: 2px 9px;
-      border-radius: 999px;
       font-size: 10.5px;
-      font-weight: 700;
-      background: var(--surface-elev);
-      color: var(--ink-sec);
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
       border: 1px solid var(--border);
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
     }
     .badge-kind.measured {
-      background: rgba(34, 197, 94, 0.14);
-      color: #22c55e;
-      border-color: rgba(34, 197, 94, 0.4);
+      color: var(--accent);
+      border-color: rgba(166, 218, 255, 0.30);
+      background: var(--accent-dim);
     }
     .chart-meta {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--ink-muted);
     }
     .chart-bar-line {
       display: grid;
       grid-template-columns: 1fr 82px;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .chart-track {
-      height: 22px;
+      height: 12px;
       border-radius: 999px;
-      background: var(--surface-elev);
+      background: rgba(216, 231, 242, 0.06);
+      border: 1px solid var(--border);
       overflow: hidden;
     }
     .chart-fill {
       height: 100%;
-      width: 0;
       border-radius: 999px;
-      transition: width 0.35s ease;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .chart-val {
-      font-size: 14px;
-      font-weight: 800;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
       text-align: right;
       font-variant-numeric: tabular-nums;
-      color: var(--ink);
     }
     .chart-axis {
       display: grid;
       grid-template-columns: 1fr 82px;
-      gap: 14px;
-      margin-top: 8px;
+      gap: 12px;
+      margin-top: 12px;
     }
     .chart-ticks {
       display: flex;
       justify-content: space-between;
       font-size: 11px;
       color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
     }
     .chart-note {
-      margin: 16px 0 0;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
+      margin: 18px 0 0;
+      font-size: 12.5px;
       color: var(--ink-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
     }
 
-    /* Sections */
-    section { padding: 34px 0; }
-    .sec-title {
-      font-size: 26px;
-      font-weight: 800;
-      letter-spacing: -0.025em;
-      margin: 0 0 8px;
-      text-align: center;
-    }
-    .sec-sub {
-      text-align: center;
-      color: var(--ink-sec);
-      margin: 0 auto 28px;
-      max-width: 600px;
-      font-size: 15px;
-    }
-
-    /* Features */
-    .features {
+    /* 12-column Bento Feature Grid */
+    .bento {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(12, 1fr);
       gap: 14px;
     }
-    .feat {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
-      transition: transform 0.16s ease, border-color 0.16s ease;
+    .bento-card {
+      padding: 26px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    .feat:hover { transform: translateY(-2px); border-color: #364156; }
-    .feat h3 { margin: 0 0 8px; font-size: 16.5px; }
-    .feat p { margin: 0; font-size: 14px; color: var(--ink-sec); }
+    .bento-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+    }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .bento-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(166, 218, 255, 0.08);
+      border: 1px solid rgba(166, 218, 255, 0.20);
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+    .bento-card h3 {
+      margin: 0;
+      font-size: 17.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .bento-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-sec);
+      line-height: 1.58;
+    }
+    .bento-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .bento-tag {
+      font-size: 11.5px;
+      color: var(--body);
+      background: rgba(216, 231, 242, 0.05);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
 
-    /* Platforms */
+    /* Platform pill strip */
     .platforms {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      max-width: 820px;
+      max-width: 860px;
       margin: 0 auto;
     }
     .plat {
-      background: var(--surface-elev);
-      border: 1px solid transparent;
-      color: var(--ink);
-      padding: 7px 14px;
+      background: rgba(16, 19, 28, 0.85);
+      border: 1px solid var(--border);
+      color: var(--body);
+      padding: 8px 15px;
       border-radius: 999px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
+      transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+    .plat:hover {
+      border-color: var(--border-glow);
+      color: var(--ink);
+      transform: translateY(-1px);
     }
 
-    /* Steps */
+    /* Install steps */
     .steps {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 14px;
     }
-    .step {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-    }
+    .step { padding: 24px; border-radius: var(--radius-lg); }
     .step-num {
       display: inline-flex;
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
       align-items: center;
       justify-content: center;
       border-radius: 999px;
       background: var(--accent-dim);
+      border: 1px solid rgba(166, 218, 255, 0.28);
       color: var(--accent);
-      font-weight: 800;
+      font-weight: 700;
       font-size: 13px;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
-    .step h3 { margin: 0 0 6px; font-size: 15.5px; }
+    .step h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); font-weight: 600; }
     .step p { margin: 0; font-size: 14px; color: var(--ink-sec); }
 
-    /* Issue form */
-    .issue-card {
+    /* F-Droid repo card */
+    .fdroid-card {
+      padding: 28px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      max-width: 840px;
+      margin: 20px auto 0;
+    }
+    .fdroid-card h3 {
+      margin: 0 0 6px;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .fdroid-card > p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: var(--ink-sec);
+    }
+    .fdroid-layout {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 24px;
+      align-items: center;
+    }
+    .copy-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .copy-box {
+      background: rgba(4, 7, 13, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: var(--body);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .copy-btn {
+      border: 1px solid var(--border-strong);
+      background: rgba(216, 231, 242, 0.06);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 74px;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .fdroid-qr {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .fdroid-qr svg { display: block; width: 136px; height: 136px; }
+    .fdroid-qr-label {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #04070d;
+      letter-spacing: 0.01em;
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      max-width: 800px;
+      margin: 0 auto;
+      display: grid;
+      gap: 10px;
+    }
+    details.faq-item {
+      border-radius: 16px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px 26px;
-      box-shadow: var(--shadow);
+      box-shadow: inset 0 1px 0 rgba(216, 231, 242, 0.06);
+      transition: border-color 0.16s ease;
+    }
+    details.faq-item[open] {
+      border-color: var(--border-glow);
+    }
+    details.faq-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 18px 20px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary::after {
+      content: "+";
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--accent);
+      line-height: 1;
+      transition: transform 0.18s ease;
+    }
+    details.faq-item[open] summary::after {
+      transform: rotate(45deg);
+    }
+    details.faq-item p {
+      margin: 0;
+      padding: 0 20px 18px;
+      font-size: 14px;
+      color: var(--ink-sec);
+    }
+
+    /* Issue form (collapsed behind toggle button) */
+    .issue-toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0 16px;
+    }
+    .issue-form-wrap[hidden] { display: none; }
+    .issue-card {
+      padding: 26px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
       max-width: 780px;
       margin: 0 auto;
     }
@@ -429,17 +775,17 @@
     .field { margin-bottom: 14px; }
     .field label {
       display: block;
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--ink-sec);
       margin-bottom: 6px;
     }
     .field input,
     .field textarea {
       width: 100%;
-      background: var(--surface-elev);
+      background: rgba(4, 7, 13, 0.72);
       color: var(--ink);
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       border-radius: 12px;
       padding: 11px 14px;
       font: inherit;
@@ -454,125 +800,50 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       margin-top: 4px;
     }
-    .issue-actions button {
-      border: 0;
-      cursor: pointer;
-    }
-    @media (max-width: 700px) {
-      .issue-grid { grid-template-columns: 1fr; }
-    }
 
-    /* F-Droid repo card */
-    .fdroid-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 24px 26px;
-      box-shadow: var(--shadow);
-      max-width: 780px;
-      margin: 22px auto 0;
-    }
-    .fdroid-card h3 {
-      margin: 0 0 6px;
-      font-size: 18px;
-    }
-    .fdroid-card > p {
-      margin: 0 0 16px;
-      font-size: 14px;
-      color: var(--ink-sec);
-    }
-    .copy-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      align-items: center;
-      margin-top: 10px;
-    }
-    .copy-box {
-      background: var(--surface-elev);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12.5px;
-      color: var(--ink);
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-    .copy-btn {
-      border: 1px solid var(--border);
-      background: var(--surface-elev);
-      color: var(--ink);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      min-width: 78px;
-    }
-    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .fdroid-layout {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 20px;
-      align-items: center;
-    }
-    .fdroid-qr {
-      background: #ffffff;
-      padding: 10px;
-      border-radius: 14px;
+    /* Bottom CTA band */
+    .cta-band {
+      margin: 54px auto 0;
+      padding: 46px 28px;
       text-align: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      border-radius: 28px;
+      background:
+        radial-gradient(60% 90% at 50% 0%, rgba(166, 218, 255, 0.16) 0%, rgba(16, 19, 28, 0) 75%),
+        var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-card);
     }
-    .fdroid-qr svg {
-      display: block;
-      width: 132px;
-      height: 132px;
+    .cta-band h2 {
+      margin: 0 0 10px;
+      font-size: clamp(26px, 4vw, 40px);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      font-weight: 600;
     }
-    .fdroid-qr-label {
-      margin-top: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      color: #1e293b;
-      letter-spacing: 0.01em;
-    }
-    .issue-toggle-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .issue-toggle-btn {
-      border: 0;
-      cursor: pointer;
-    }
-    .issue-form-wrap[hidden] { display: none; }
-    @media (max-width: 720px) {
-      .fdroid-layout { grid-template-columns: 1fr; }
-      .fdroid-qr { justify-self: center; }
+    .cta-band p {
+      margin: 0 auto 24px;
+      max-width: 520px;
+      color: var(--ink-sec);
+      font-size: 15px;
     }
 
     /* Footer */
     footer {
-      margin-top: 48px;
+      margin-top: 42px;
       border-top: 1px solid var(--border);
-      padding: 28px 0 42px;
+      padding: 32px 0 48px;
       color: var(--ink-muted);
       font-size: 13px;
       text-align: center;
     }
     .legal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 22px;
-      margin: 0 auto 24px;
-      max-width: 900px;
+      padding: 22px 24px;
+      margin: 0 auto 26px;
+      max-width: 920px;
       text-align: left;
       font-size: 12.5px;
       line-height: 1.65;
@@ -581,71 +852,87 @@
     .legal h3 {
       margin: 0 0 10px;
       font-size: 13.5px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--ink);
-      letter-spacing: 0.01em;
     }
     .legal p { margin: 0 0 8px; }
     .legal p:last-child { margin-bottom: 0; }
     .legal strong { color: var(--ink); }
-    footer a { color: var(--ink-sec); text-decoration: underline; text-underline-offset: 3px; }
+    footer a {
+      color: var(--ink-sec);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
     footer a:hover { color: var(--ink); }
 
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
+      .span-6, .span-4 { grid-column: span 12; }
       .metrics { grid-template-columns: repeat(2, 1fr); }
-      .features, .steps { grid-template-columns: 1fr; }
-      .nav-links .hide-sm { display: none; }
+      .steps { grid-template-columns: 1fr; }
+      .nav-links a.link { display: none; }
+    }
+    @media (max-width: 720px) {
+      .fdroid-layout { grid-template-columns: 1fr; }
+      .fdroid-qr { justify-self: center; }
+      .issue-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 48px; }
+      .perf-card { padding: 20px; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
+  <div class="ambient" aria-hidden="true"></div>
+
+  <div class="nav-shell">
+    <nav class="nav" aria-label="Primary navigation">
       <a class="brand" href="#top">
         <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
-          <rect width="64" height="64" rx="15" fill="#18202c" stroke="#2c3749" stroke-width="2"/>
-          <rect x="14" y="16" width="36" height="32" rx="8" fill="#38bdf8"/>
-          <rect x="22" y="24" width="20" height="6" rx="3" fill="#0b0d11"/>
-          <rect x="22" y="34" width="12" height="6" rx="3" fill="#0b0d11"/>
+          <rect width="64" height="64" rx="16" fill="#10131c" stroke="rgba(216,231,242,0.18)" stroke-width="2"/>
+          <rect x="14" y="16" width="36" height="32" rx="8" fill="#a6daff"/>
+          <rect x="22" y="24" width="20" height="6" rx="3" fill="#04070d"/>
+          <rect x="22" y="34" width="12" height="6" rx="3" fill="#04070d"/>
         </svg>
         <span>ko.</span>
       </a>
-      <nav class="nav-links">
-        <a class="hide-sm" href="#screenshots">Screenshots</a>
-        <a class="hide-sm" href="#performance">Benchmarks</a>
-        <a class="hide-sm" href="#features">Features</a>
-        <a class="hide-sm" href="#install">Install</a>
-        <a class="hide-sm" href="#issues">Report Issue</a>
-        <a class="hide-sm" href="https://github.com/waddey/ko">GitHub</a>
+      <div class="nav-links">
+        <a class="link" href="#screenshots">Showcase</a>
+        <a class="link" href="#performance">Benchmarks</a>
+        <a class="link" href="#features">Features</a>
+        <a class="link" href="#install">Install</a>
+        <a class="link" href="#faq">FAQ</a>
+        <a class="link" href="https://github.com/waddey/ko">GitHub</a>
         <a class="nav-dl" id="nav-download" href="https://github.com/waddey/ko/releases/download/v1.3.0/ko-1.3.0-arm64.apk">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          Download APK
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          Download
         </a>
-      </nav>
-    </div>
-  </header>
+      </div>
+    </nav>
+  </div>
 
   <main id="top" class="wrap">
-    <div class="hero">
-      <div class="pill-tag" id="version-badge">Latest Stable · v1.3.0 · Android 12+ ARM64</div>
-      <h1>Lightweight console UI for <span>Android handhelds</span></h1>
+    <section class="hero" data-reveal>
+      <div class="version-pill" id="version-badge">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>Latest Stable · v1.3.0 · Android 12+ ARM64</span>
+      </div>
+      <h1>Console gaming, built <span class="serif">effortlessly</span> light</h1>
       <p>
-        Written in pure Kotlin for fast startup, low RAM use, and zero idle battery drain.
-        Includes built-in libretro cores for 15 classic platforms, retail box covers, and full controller navigation.
+        A pure-Kotlin frontend for Android handhelds with 0 FPS idle rendering, ultra-low RAM use,
+        retail box covers, and 15 built-in classic libretro cores.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" id="hero-download" href="https://github.com/waddey/ko/releases/download/v1.3.0/ko-1.3.0-arm64.apk">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           <span id="hero-download-label">Download APK (v1.3.0)</span>
         </a>
-        <a class="btn btn-secondary" href="fdroidrepos://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">F-Droid / Droid-ify / Neo</a>
-        <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D">Add to Obtainium</a>
-        <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases">All Releases</a>
+        <a class="btn btn-secondary" href="fdroidrepos://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">F-Droid / Droid-ify</a>
+        <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D">Obtainium</a>
+        <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases">Releases</a>
       </div>
-      <div class="cta-meta">Free &amp; open source (GPL-3.0) · ~89 MB ARM64 APK · Built-in OTA &amp; Obtainium ready · Retains all settings across updates</div>
-    </div>
+      <div class="cta-meta">GPL-3.0 open source · ~89.6 MB ARM64 APK · OTA, F-Droid &amp; Obtainium updates · Settings kept across upgrades</div>
+    </section>
 
-    <section id="screenshots" class="gallery">
+    <section id="screenshots" class="gallery" data-reveal>
       <div class="tabs" role="tablist" aria-label="App screenshots">
         <button class="tab active" type="button" data-src="assets/ko-dark.png" data-cap="Dark Mode: clean game titles, uniform dimmed top bar, quick Continue and Surprise Me buttons, and full retail box covers.">Dark Mode</button>
         <button class="tab" type="button" data-src="assets/ko-quickmenu.png" data-cap="In-Game Quick Menu: manual Save States (Slots 1-4), live Brightness, and instant Game Audio Mute without leaving the game.">Quick Menu</button>
@@ -656,43 +943,48 @@
         <button class="tab" type="button" data-src="assets/ko-playful.png" data-cap="Playful Theme: vibrant indigo with gold focus ring and clean cover cards.">Playful</button>
         <button class="tab" type="button" data-src="assets/ko-settings.png" data-cap="2-Pane Settings &amp; Search: toggle Clean Game Titles, Themes, and UI Animations or press L2/SELECT to search.">Settings</button>
       </div>
-      <div class="shot-frame">
-        <img id="shot-img" src="assets/ko-dark.png" alt="ko. Android handheld console frontend screenshot" width="1280" height="960" />
+      <div class="shot-stage">
+        <div class="shot-frame">
+          <img id="shot-img" src="assets/ko-dark.png" alt="ko. Android handheld console frontend screenshot" width="1280" height="960" />
+        </div>
       </div>
       <div class="shot-caption" id="shot-cap">Dark Mode: clean game titles, uniform dimmed top bar, quick Continue and Surprise Me buttons, and full retail box covers.</div>
     </section>
 
-    <div class="metrics" aria-label="Performance benchmarks">
-      <div class="metric">
-        <div class="val">−96%</div>
-        <div class="lbl">Native Heap (Idle)</div>
-        <div class="sub">22.5 MB vs 550.8 MB</div>
+    <div class="metrics" aria-label="Performance benchmarks" data-reveal>
+      <div class="metric glass-card">
+        <div class="val hl">−96%</div>
+        <div class="lbl">Native Heap</div>
+        <div class="sub">22.5 MB vs 550.8 MB idle</div>
       </div>
-      <div class="metric">
-        <div class="val">−79%</div>
-        <div class="lbl">Total PSS (Idle)</div>
+      <div class="metric glass-card">
+        <div class="val hl">−79%</div>
+        <div class="lbl">Total Idle PSS</div>
         <div class="sub">123.4 MB vs 578.6 MB</div>
       </div>
-      <div class="metric">
+      <div class="metric glass-card">
         <div class="val">0 KB</div>
         <div class="lbl">GLES on Home</div>
-        <div class="sub">Wakes only when playing</div>
+        <div class="sub">Wakes only during gameplay</div>
       </div>
-      <div class="metric">
+      <div class="metric glass-card">
         <div class="val">0 FPS</div>
         <div class="lbl">Idle Rendering</div>
         <div class="sub">100% event-driven UI</div>
       </div>
     </div>
 
-    <section id="performance">
-      <h2 class="sec-title">Frontend performance comparison</h2>
-      <p class="sec-sub">Idle memory on a 3 GB Android handheld with ~3,500 games. Lower is better.</p>
+    <section id="performance" class="block" data-reveal>
+      <div class="sec-head">
+        <div class="eyebrow"><span class="dot"></span>Benchmarks</div>
+        <h2 class="sec-title">Built for <span class="serif">quiet</span> efficiency</h2>
+        <p class="sec-sub">Idle memory footprint measured on a 3 GB Android 14 handheld with ~3,500 games. Lower is better.</p>
+      </div>
       <div class="tabs" role="tablist" aria-label="Benchmark metrics">
         <button class="tab active" type="button" data-chart="pss">Total Idle RAM (PSS)</button>
         <button class="tab" type="button" data-chart="heap">Idle Native Heap &amp; GPU</button>
       </div>
-      <div class="perf-card">
+      <div class="perf-card glass-card">
         <div class="chart-rows" id="chart-rows">
           <div class="chart-row" data-key="ko">
             <div class="chart-row-head">
@@ -700,7 +992,7 @@
               <span class="chart-meta">22.5 MB native heap, 0 KB GLES, 0 FPS idle</span>
             </div>
             <div class="chart-bar-line">
-              <div class="chart-track"><div class="chart-fill" style="width:20.6%;background:#22c55e;"></div></div>
+              <div class="chart-track"><div class="chart-fill" style="width:20.6%;background:linear-gradient(90deg,#22c55e,#4ade80);"></div></div>
               <div class="chart-val">123 MB</div>
             </div>
           </div>
@@ -710,7 +1002,7 @@
               <span class="chart-meta">240-320 MB typical, external emulators needed</span>
             </div>
             <div class="chart-bar-line">
-              <div class="chart-track"><div class="chart-fill" style="width:46.7%;background:#38bdf8;opacity:0.88;"></div></div>
+              <div class="chart-track"><div class="chart-fill" style="width:46.7%;background:linear-gradient(90deg,#38bdf8,#a6daff);opacity:0.88;"></div></div>
               <div class="chart-val">~280 MB</div>
             </div>
           </div>
@@ -720,7 +1012,7 @@
               <span class="chart-meta">360-460 MB typical, active GLES surface</span>
             </div>
             <div class="chart-bar-line">
-              <div class="chart-track"><div class="chart-fill" style="width:68.3%;background:#f59e0b;opacity:0.88;"></div></div>
+              <div class="chart-track"><div class="chart-fill" style="width:68.3%;background:linear-gradient(90deg,#f59e0b,#fbbf24);opacity:0.88;"></div></div>
               <div class="chart-val">~410 MB</div>
             </div>
           </div>
@@ -730,7 +1022,7 @@
               <span class="chart-meta">550.8 MB native heap, continuous GLES scene</span>
             </div>
             <div class="chart-bar-line">
-              <div class="chart-track"><div class="chart-fill" style="width:96.4%;background:#f87171;opacity:0.9;"></div></div>
+              <div class="chart-track"><div class="chart-fill" style="width:96.4%;background:linear-gradient(90deg,#ef4444,#f87171);opacity:0.9;"></div></div>
               <div class="chart-val">579 MB</div>
             </div>
           </div>
@@ -742,59 +1034,102 @@
           <div></div>
         </div>
         <p class="chart-note">
-          <strong>Measured</strong> figures come from <code>dumpsys meminfo</code> on a 2.82 GiB RAM Android 14 handheld with 3,537 games.
-          <strong>Typical</strong> entries are approximate ranges and vary with theme, artwork cache size, and library count.
-          External launchers also require separate emulator apps, while <strong>ko.</strong> bundles 15 classic cores.
+          <strong>Measured</strong> values come from <code>dumpsys meminfo</code> on a 2.82 GiB RAM Android 14 handheld with 3,537 games.
+          <strong>Typical</strong> entries are approximate ranges that vary by theme, artwork cache size, and library count.
+          External launchers require separate emulator apps, while <strong>ko.</strong> bundles 15 classic cores.
         </p>
       </div>
     </section>
 
-    <section id="features">
-      <h2 class="sec-title">What it includes</h2>
-      <p class="sec-sub">Light enough for 2-3 GB handhelds, simple enough for kids and adults to use every day.</p>
-      <div class="features">
-        <div class="feat">
-          <h3>Box Covers &amp; Custom Art</h3>
-          <p>Fetches retail box art from Libretro Thumbnails with per-platform card height scaling. Switch to cartridge labels or pick your own local PNG/JPG cover per game.</p>
+    <section id="features" class="block" data-reveal>
+      <div class="sec-head">
+        <div class="eyebrow"><span class="dot"></span>Capabilities</div>
+        <h2 class="sec-title">Everything you need, <span class="serif">nothing</span> you don't</h2>
+        <p class="sec-sub">Designed to feel instant on 2 to 3 GB handhelds and straightforward for both kids and adults.</p>
+      </div>
+      <div class="bento">
+        <div class="bento-card glass-card span-6">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+          </div>
+          <h3>Box Covers, Per-Platform Scaling &amp; Custom Art</h3>
+          <p>Downloads retail box covers from Libretro Thumbnails and adapts card height to match each console's true ratio. Switch to cartridge labels anytime or pick your own local PNG or JPG cover per game.</p>
+          <div class="bento-tags">
+            <span class="bento-tag">Libretro Thumbnails</span>
+            <span class="bento-tag">Cartridge Labels</span>
+            <span class="bento-tag">Local Cover Picker</span>
+          </div>
         </div>
-        <div class="feat">
+
+        <div class="bento-card glass-card span-6">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+          </div>
+          <h3>In-Game Quick Menu &amp; Multi-Slot Save States</h3>
+          <p>Save up to 4 manual snapshots per game with live thumbnail previews alongside auto-resume. Adjust screen brightness and mute or unmute game audio directly from the pause menu without leaving your run.</p>
+          <div class="bento-tags">
+            <span class="bento-tag">Slots 1-4</span>
+            <span class="bento-tag">Brightness Control</span>
+            <span class="bento-tag">Audio Mute</span>
+          </div>
+        </div>
+
+        <div class="bento-card glass-card span-4">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </div>
           <h3>Clean Titles &amp; Fast Search</h3>
-          <p>Hide noisy tags like (USA), (Rev 1), and [!] automatically. Search keeps recent history chips and lets you scope to This Shelf, All Games, or Favorites.</p>
+          <p>Automatically hides tags like (USA), (Rev 1), and [!]. Search keeps recent query chips and scopes to This Shelf, All Games, or Favorites.</p>
         </div>
-        <div class="feat">
-          <h3>Save States &amp; Quick Resume</h3>
-          <p>Save up to 4 manual state slots per game with thumbnail previews alongside auto-resume. Jump right back in with the Continue Last Game button or startup auto-launch.</p>
-        </div>
-        <div class="feat">
-          <h3>Pause Menu Controls</h3>
-          <p>Adjust screen brightness and mute or unmute game audio directly from the in-game pause menu, without losing your spot or diving into Android settings.</p>
-        </div>
-        <div class="feat">
+
+        <div class="bento-card glass-card span-4">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4"/><path d="m18.4 5.6-2.8 2.8"/><path d="M21 12h-4"/><path d="M3 12h4"/><path d="m5.6 5.6 2.8 2.8"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
           <h3>Per-Platform Shaders &amp; Bezels</h3>
-          <p>Configure CRT/LCD shaders, classic bezels, and frame blending separately for each of the 15 consoles right inside Settings, with no core downloads required.</p>
+          <p>Set CRT or LCD shaders, classic console bezels, and frame blending separately for all 15 built-in systems inside Settings.</p>
         </div>
-        <div class="feat">
+
+        <div class="bento-card glass-card span-4">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="m4 4 5 5"/></svg>
+          </div>
+          <h3>Surprise Me &amp; Continue</h3>
+          <p>Launch a random game with one tap, or jump right back into your last game via the quick Continue button or startup auto-launch.</p>
+        </div>
+
+        <div class="bento-card glass-card span-4">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          </div>
           <h3>Collections &amp; Reordering</h3>
-          <p>Create, rename, and delete custom collections, reorder platform tabs on the home strip, or roll the Surprise Me random picker when you cannot decide what to play.</p>
+          <p>Create, rename, and delete custom playlists, reorder platform tabs on the home strip, and toggle Recents or All Games tabs.</p>
         </div>
-        <div class="feat">
-          <h3>5 Themes &amp; Quiet Status Bar</h3>
-          <p>Dark, AMOLED Black, Light, Retro, and Playful themes with 6 accents, 85% to 130% scaling, uniformly dimmed top-bar clock and icons, and optional subtle UI sounds.</p>
+
+        <div class="bento-card glass-card span-4">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/></svg>
+          </div>
+          <h3>5 Themes &amp; Quiet Bar</h3>
+          <p>Dark, AMOLED Black, Light, Retro, and Playful themes with 6 accents, 85% to 130% scaling, muted top-bar status icons, and optional UI sounds.</p>
         </div>
-        <div class="feat">
-          <h3>Controller-First Navigation</h3>
-          <p>Browse shelves, search Settings with L2/SELECT, remap keys per console, see RetroAchievements progress on game sheets, and switch Xbox, Nintendo, or PlayStation glyphs.</p>
-        </div>
-        <div class="feat">
-          <h3>Safe Updates &amp; Kid-Safe Mode</h3>
-          <p>Lock Settings behind a 1.5 s START hold, set a 15 to 90 minute sleep timer, and keep settings, keybinds, and platform order safe across OTA, F-Droid, and Obtainium updates.</p>
+
+        <div class="bento-card glass-card span-4">
+          <div class="bento-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15" cy="13" r="1"/><circle cx="18" cy="11" r="1"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+          </div>
+          <h3>Controller-First &amp; Safe</h3>
+          <p>Remap keys per console, view RetroAchievements progress on game sheets, lock Settings in Kid-Safe Mode, and retain everything across updates.</p>
         </div>
       </div>
     </section>
 
-    <section>
-      <h2 class="sec-title">15 built-in classic platforms</h2>
-      <p class="sec-sub">Zero separate core downloads needed for classic 2D &amp; handheld systems.</p>
+    <section class="block" data-reveal>
+      <div class="sec-head">
+        <div class="eyebrow"><span class="dot"></span>Built-in Cores</div>
+        <h2 class="sec-title">15 classic systems, <span class="serif">ready</span> offline</h2>
+        <p class="sec-sub">No extra core downloads required for classic 2D and handheld platforms.</p>
+      </div>
       <div class="platforms">
         <span class="plat">Game Boy Advance</span>
         <span class="plat">Game Boy</span>
@@ -814,65 +1149,94 @@
       </div>
     </section>
 
-    <section id="install">
-      <h2 class="sec-title">Quick install</h2>
-      <p class="sec-sub">Up and running in under a minute on any Android 12+ ARM64 handheld.</p>
+    <section id="install" class="block" data-reveal>
+      <div class="sec-head">
+        <div class="eyebrow"><span class="dot"></span>Setup</div>
+        <h2 class="sec-title">Up and running in <span class="serif">under</span> a minute</h2>
+        <p class="sec-sub">Works on any Android 12+ ARM64 handheld with OpenGL ES 2.0 or newer.</p>
+      </div>
       <div class="steps">
-        <div class="step">
+        <div class="step glass-card">
           <div class="step-num">1</div>
           <h3>Download the APK</h3>
-          <p>Tap <strong>Download APK</strong> above to grab the latest signed ARM64 build directly from GitHub Releases.</p>
+          <p>Grab the latest signed ARM64 build straight from GitHub Releases using the button at the top of this page.</p>
         </div>
-        <div class="step">
+        <div class="step glass-card">
           <div class="step-num">2</div>
           <h3>Install on your handheld</h3>
-          <p>Open the APK (allow installing from your browser/files app once) and launch <strong>ko.</strong></p>
+          <p>Open the APK, allow installing from your browser or files app once, and launch <strong>ko.</strong></p>
         </div>
-        <div class="step">
+        <div class="step glass-card">
           <div class="step-num">3</div>
-          <h3>Keep it updated</h3>
-          <p>Point <strong>ko.</strong> at your games folder. Update in Settings → System, via F-Droid / Droid-ify / Neo Store below, or import <a href="obtainium-ko.json" style="text-decoration:underline;text-underline-offset:3px;">obtainium-ko.json</a> into Obtainium.</p>
+          <h3>Stay up to date</h3>
+          <p>Update in Settings → System, via F-Droid / Droid-ify / Neo Store below, or import <a href="obtainium-ko.json" style="text-decoration:underline;text-underline-offset:3px;color:var(--accent);">obtainium-ko.json</a> into Obtainium.</p>
         </div>
       </div>
 
-      <div class="fdroid-card" id="fdroid">
+      <div class="fdroid-card glass-card" id="fdroid">
         <h3>One-tap F-Droid, Droid-ify &amp; Neo Store Repository</h3>
-        <p>Add the signed <strong>ko.</strong> repository to receive automatic updates (plus 1 rollback version) inside F-Droid, Droid-ify, or Neo Store with full icons, descriptions, and screenshots.</p>
+        <p>Subscribe to the signed <strong>ko.</strong> repository for automatic updates (with 1 rollback version kept), icons, descriptions, and screenshots.</p>
         <div class="fdroid-layout">
           <div>
-            <div class="issue-actions" style="margin-bottom:14px;">
-              <a class="btn btn-primary" href="fdroidrepos://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">Add to F-Droid / Droid-ify / Neo Store</a>
+            <div class="issue-actions" style="margin-bottom:16px;">
+              <a class="btn btn-primary" href="fdroidrepos://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">Add to F-Droid / Droid-ify</a>
               <a class="btn btn-secondary" href="https://fdroid.link/#https://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">Open via fdroid.link</a>
             </div>
-            <div style="font-size:12px;color:var(--ink-sec);font-weight:700;">Repository URL</div>
+            <div style="font-size:11.5px;color:var(--ink-sec);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Repository URL</div>
             <div class="copy-row">
               <div class="copy-box" id="fdroid-url">https://waddey.github.io/ko/fdroid/repo</div>
               <button class="copy-btn" type="button" data-copy="fdroid-url">Copy</button>
             </div>
-            <div style="font-size:12px;color:var(--ink-sec);font-weight:700;margin-top:12px;">SHA-256 Fingerprint</div>
+            <div style="font-size:11.5px;color:var(--ink-sec);font-weight:600;text-transform:uppercase;letter-spacing:0.05em;margin-top:12px;">SHA-256 Fingerprint</div>
             <div class="copy-row">
               <div class="copy-box" id="fdroid-fp">FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1</div>
               <button class="copy-btn" type="button" data-copy="fdroid-fp">Copy</button>
             </div>
           </div>
           <div class="fdroid-qr" aria-label="QR code to add ko. F-Droid repository">
-            <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="F-Droid repo QR code"><path d="M0.8,0.8H1.2V1.2H0.8zM1.2,0.8H1.6V1.2H1.2zM1.6,0.8H2V1.2H1.6zM2,0.8H2.4V1.2H2zM2.4,0.8H2.8V1.2H2.4zM2.8,0.8H3.2V1.2H2.8zM3.2,0.8H3.6V1.2H3.2zM5.2,0.8H5.6V1.2H5.2zM5.6,0.8H6V1.2H5.6zM6.4,0.8H6.8V1.2H6.4zM8,0.8H8.4V1.2H8zM8.4,0.8H8.8V1.2H8.4zM8.8,0.8H9.2V1.2H8.8zM10,0.8H10.4V1.2H10zM10.4,0.8H10.8V1.2H10.4zM12.8,0.8H13.2V1.2H12.8zM13.2,0.8H13.6V1.2H13.2zM13.6,0.8H14V1.2H13.6zM14.4,0.8H14.8V1.2H14.4zM14.8,0.8H15.2V1.2H14.8zM15.2,0.8H15.6V1.2H15.2zM15.6,0.8H16V1.2H15.6zM16,0.8H16.4V1.2H16zM16.4,0.8H16.8V1.2H16.4zM16.8,0.8H17.2V1.2H16.8zM0.8,1.2H1.2V1.6H0.8zM3.2,1.2H3.6V1.6H3.2zM5.6,1.2H6V1.6H5.6zM6,1.2H6.4V1.6H6zM6.4,1.2H6.8V1.6H6.4zM8,1.2H8.4V1.6H8zM8.4,1.2H8.8V1.6H8.4zM9.6,1.2H10V1.6H9.6zM10.4,1.2H10.8V1.6H10.4zM11.6,1.2H12V1.6H11.6zM13.2,1.2H13.6V1.6H13.2zM14.4,1.2H14.8V1.6H14.4zM16.8,1.2H17.2V1.6H16.8zM0.8,1.6H1.2V2H0.8zM1.6,1.6H2V2H1.6zM2,1.6H2.4V2H2zM2.4,1.6H2.8V2H2.4zM3.2,1.6H3.6V2H3.2zM4,1.6H4.4V2H4zM5.6,1.6H6V2H5.6zM6,1.6H6.4V2H6zM6.4,1.6H6.8V2H6.4zM6.8,1.6H7.2V2H6.8zM8,1.6H8.4V2H8zM8.8,1.6H9.2V2H8.8zM9.2,1.6H9.6V2H9.2zM9.6,1.6H10V2H9.6zM10,1.6H10.4V2H10zM10.4,1.6H10.8V2H10.4zM11.2,1.6H11.6V2H11.2zM13.2,1.6H13.6V2H13.2zM13.6,1.6H14V2H13.6zM14.4,1.6H14.8V2H14.4zM15.2,1.6H15.6V2H15.2zM15.6,1.6H16V2H15.6zM16,1.6H16.4V2H16zM16.8,1.6H17.2V2H16.8zM0.8,2H1.2V2.4H0.8zM1.6,2H2V2.4H1.6zM2,2H2.4V2.4H2zM2.4,2H2.8V2.4H2.4zM3.2,2H3.6V2.4H3.2zM4,2H4.4V2.4H4zM4.4,2H4.8V2.4H4.4zM4.8,2H5.2V2.4H4.8zM5.6,2H6V2.4H5.6zM6.4,2H6.8V2.4H6.4zM6.8,2H7.2V2.4H6.8zM8,2H8.4V2.4H8zM8.4,2H8.8V2.4H8.4zM11.6,2H12V2.4H11.6zM14.4,2H14.8V2.4H14.4zM15.2,2H15.6V2.4H15.2zM15.6,2H16V2.4H15.6zM16,2H16.4V2.4H16zM16.8,2H17.2V2.4H16.8zM0.8,2.4H1.2V2.8H0.8zM1.6,2.4H2V2.8H1.6zM2,2.4H2.4V2.8H2zM2.4,2.4H2.8V2.8H2.4zM3.2,2.4H3.6V2.8H3.2zM4,2.4H4.4V2.8H4zM4.4,2.4H4.8V2.8H4.4zM4.8,2.4H5.2V2.8H4.8zM6,2.4H6.4V2.8H6zM6.4,2.4H6.8V2.8H6.4zM6.8,2.4H7.2V2.8H6.8zM8,2.4H8.4V2.8H8zM8.4,2.4H8.8V2.8H8.4zM8.8,2.4H9.2V2.8H8.8zM9.2,2.4H9.6V2.8H9.2zM10,2.4H10.4V2.8H10zM10.4,2.4H10.8V2.8H10.4zM10.8,2.4H11.2V2.8H10.8zM13.2,2.4H13.6V2.8H13.2zM13.6,2.4H14V2.8H13.6zM14.4,2.4H14.8V2.8H14.4zM15.2,2.4H15.6V2.8H15.2zM15.6,2.4H16V2.8H15.6zM16,2.4H16.4V2.8H16zM16.8,2.4H17.2V2.8H16.8zM0.8,2.8H1.2V3.2H0.8zM3.2,2.8H3.6V3.2H3.2zM4,2.8H4.4V3.2H4zM4.8,2.8H5.2V3.2H4.8zM5.2,2.8H5.6V3.2H5.2zM5.6,2.8H6V3.2H5.6zM6.4,2.8H6.8V3.2H6.4zM7.2,2.8H7.6V3.2H7.2zM8.8,2.8H9.2V3.2H8.8zM9.2,2.8H9.6V3.2H9.2zM9.6,2.8H10V3.2H9.6zM10.8,2.8H11.2V3.2H10.8zM11.2,2.8H11.6V3.2H11.2zM11.6,2.8H12V3.2H11.6zM12.8,2.8H13.2V3.2H12.8zM14.4,2.8H14.8V3.2H14.4zM16.8,2.8H17.2V3.2H16.8zM0.8,3.2H1.2V3.6H0.8zM1.2,3.2H1.6V3.6H1.2zM1.6,3.2H2V3.6H1.6zM2,3.2H2.4V3.6H2zM2.4,3.2H2.8V3.6H2.4zM2.8,3.2H3.2V3.6H2.8zM3.2,3.2H3.6V3.6H3.2zM4,3.2H4.4V3.6H4zM4.8,3.2H5.2V3.6H4.8zM5.6,3.2H6V3.6H5.6zM6.4,3.2H6.8V3.6H6.4zM7.2,3.2H7.6V3.6H7.2zM8,3.2H8.4V3.6H8zM8.8,3.2H9.2V3.6H8.8zM9.6,3.2H10V3.6H9.6zM10.4,3.2H10.8V3.6H10.4zM11.2,3.2H11.6V3.6H11.2zM12,3.2H12.4V3.6H12zM12.8,3.2H13.2V3.6H12.8zM13.6,3.2H14V3.6H13.6zM14.4,3.2H14.8V3.6H14.4zM14.8,3.2H15.2V3.6H14.8zM15.2,3.2H15.6V3.6H15.2zM15.6,3.2H16V3.6H15.6zM16,3.2H16.4V3.6H16zM16.4,3.2H16.8V3.6H16.4zM16.8,3.2H17.2V3.6H16.8zM4,3.6H4.4V4H4zM4.8,3.6H5.2V4H4.8zM6,3.6H6.4V4H6zM6.4,3.6H6.8V4H6.4zM6.8,3.6H7.2V4H6.8zM8,3.6H8.4V4H8zM8.4,3.6H8.8V4H8.4zM8.8,3.6H9.2V4H8.8zM9.2,3.6H9.6V4H9.2zM9.6,3.6H10V4H9.6zM10,3.6H10.4V4H10zM11.2,3.6H11.6V4H11.2zM11.6,3.6H12V4H11.6zM12,3.6H12.4V4H12zM12.8,3.6H13.2V4H12.8zM13.2,3.6H13.6V4H13.2zM13.6,3.6H14V4H13.6zM0.8,4H1.2V4.4H0.8zM1.6,4H2V4.4H1.6zM2,4H2.4V4.4H2zM2.4,4H2.8V4.4H2.4zM2.8,4H3.2V4.4H2.8zM3.2,4H3.6V4.4H3.2zM4.4,4H4.8V4.4H4.4zM5.6,4H6V4.4H5.6zM6.4,4H6.8V4.4H6.4zM7.6,4H8V4.4H7.6zM8.8,4H9.2V4.4H8.8zM9.6,4H10V4.4H9.6zM10,4H10.4V4.4H10zM10.4,4H10.8V4.4H10.4zM10.8,4H11.2V4.4H10.8zM11.2,4H11.6V4.4H11.2zM11.6,4H12V4.4H11.6zM12.4,4H12.8V4.4H12.4zM13.6,4H14V4.4H13.6zM14.4,4H14.8V4.4H14.4zM14.8,4H15.2V4.4H14.8zM15.2,4H15.6V4.4H15.2zM15.6,4H16V4.4H15.6zM16,4H16.4V4.4H16zM4.4,4.4H4.8V4.8H4.4zM4.8,4.4H5.2V4.8H4.8zM5.2,4.4H5.6V4.8H5.2zM6.8,4.4H7.2V4.8H6.8zM8,4.4H8.4V4.8H8zM8.4,4.4H8.8V4.8H8.4zM8.8,4.4H9.2V4.8H8.8zM9.6,4.4H10V4.8H9.6zM10,4.4H10.4V4.8H10zM10.8,4.4H11.2V4.8H10.8zM11.2,4.4H11.6V4.8H11.2zM12.8,4.4H13.2V4.8H12.8zM13.2,4.4H13.6V4.8H13.2zM13.6,4.4H14V4.8H13.6zM14,4.4H14.4V4.8H14zM14.4,4.4H14.8V4.8H14.4zM15.2,4.4H15.6V4.8H15.2zM15.6,4.4H16V4.8H15.6zM0.8,4.8H1.2V5.2H0.8zM1.2,4.8H1.6V5.2H1.2zM2,4.8H2.4V5.2H2zM2.4,4.8H2.8V5.2H2.4zM3.2,4.8H3.6V5.2H3.2zM4,4.8H4.4V5.2H4zM6.4,4.8H6.8V5.2H6.4zM8.8,4.8H9.2V5.2H8.8zM9.6,4.8H10V5.2H9.6zM10.4,4.8H10.8V5.2H10.4zM10.8,4.8H11.2V5.2H10.8zM11.2,4.8H11.6V5.2H11.2zM11.6,4.8H12V5.2H11.6zM12,4.8H12.4V5.2H12zM13.6,4.8H14V5.2H13.6zM14.8,4.8H15.2V5.2H14.8zM15.2,4.8H15.6V5.2H15.2zM16,4.8H16.4V5.2H16zM16.4,4.8H16.8V5.2H16.4zM16.8,4.8H17.2V5.2H16.8zM2.4,5.2H2.8V5.6H2.4zM2.8,5.2H3.2V5.6H2.8zM5.6,5.2H6V5.6H5.6zM6,5.2H6.4V5.6H6zM6.4,5.2H6.8V5.6H6.4zM6.8,5.2H7.2V5.6H6.8zM7.2,5.2H7.6V5.6H7.2zM9.2,5.2H9.6V5.6H9.2zM9.6,5.2H10V5.6H9.6zM11.2,5.2H11.6V5.6H11.2zM12,5.2H12.4V5.6H12zM12.8,5.2H13.2V5.6H12.8zM13.6,5.2H14V5.6H13.6zM14.8,5.2H15.2V5.6H14.8zM15.6,5.2H16V5.6H15.6zM16.4,5.2H16.8V5.6H16.4zM2.8,5.6H3.2V6H2.8zM3.2,5.6H3.6V6H3.2zM4.4,5.6H4.8V6H4.4zM5.2,5.6H5.6V6H5.2zM6,5.6H6.4V6H6zM7.2,5.6H7.6V6H7.2zM7.6,5.6H8V6H7.6zM8.4,5.6H8.8V6H8.4zM8.8,5.6H9.2V6H8.8zM9.6,5.6H10V6H9.6zM10.8,5.6H11.2V6H10.8zM11.2,5.6H11.6V6H11.2zM12.4,5.6H12.8V6H12.4zM13.6,5.6H14V6H13.6zM14,5.6H14.4V6H14zM14.4,5.6H14.8V6H14.4zM16,5.6H16.4V6H16zM16.4,5.6H16.8V6H16.4zM16.8,5.6H17.2V6H16.8zM2,6H2.4V6.4H2zM2.4,6H2.8V6.4H2.4zM2.8,6H3.2V6.4H2.8zM3.6,6H4V6.4H3.6zM4,6H4.4V6.4H4zM4.4,6H4.8V6.4H4.4zM4.8,6H5.2V6.4H4.8zM5.2,6H5.6V6.4H5.2zM6,6H6.4V6.4H6zM6.8,6H7.2V6.4H6.8zM8.8,6H9.2V6.4H8.8zM10.4,6H10.8V6.4H10.4zM10.8,6H11.2V6.4H10.8zM11.2,6H11.6V6.4H11.2zM11.6,6H12V6.4H11.6zM12,6H12.4V6.4H12zM12.4,6H12.8V6.4H12.4zM13.2,6H13.6V6.4H13.2zM14.4,6H14.8V6.4H14.4zM14.8,6H15.2V6.4H14.8zM15.2,6H15.6V6.4H15.2zM15.6,6H16V6.4H15.6zM16,6H16.4V6.4H16zM16.4,6H16.8V6.4H16.4zM16.8,6H17.2V6.4H16.8zM0.8,6.4H1.2V6.8H0.8zM1.6,6.4H2V6.8H1.6zM2,6.4H2.4V6.8H2zM2.8,6.4H3.2V6.8H2.8zM3.2,6.4H3.6V6.8H3.2zM4.4,6.4H4.8V6.8H4.4zM5.2,6.4H5.6V6.8H5.2zM5.6,6.4H6V6.8H5.6zM6.8,6.4H7.2V6.8H6.8zM7.2,6.4H7.6V6.8H7.2zM9.2,6.4H9.6V6.8H9.2zM10,6.4H10.4V6.8H10zM10.4,6.4H10.8V6.8H10.4zM12.4,6.4H12.8V6.8H12.4zM12.8,6.4H13.2V6.8H12.8zM14,6.4H14.4V6.8H14zM14.4,6.4H14.8V6.8H14.4zM14.8,6.4H15.2V6.8H14.8zM16,6.4H16.4V6.8H16zM0.8,6.8H1.2V7.2H0.8zM1.2,6.8H1.6V7.2H1.2zM1.6,6.8H2V7.2H1.6zM4.8,6.8H5.2V7.2H4.8zM5.6,6.8H6V7.2H5.6zM6.8,6.8H7.2V7.2H6.8zM8,6.8H8.4V7.2H8zM8.4,6.8H8.8V7.2H8.4zM10,6.8H10.4V7.2H10zM10.4,6.8H10.8V7.2H10.4zM11.6,6.8H12V7.2H11.6zM12.8,6.8H13.2V7.2H12.8zM13.2,6.8H13.6V7.2H13.2zM13.6,6.8H14V7.2H13.6zM14.8,6.8H15.2V7.2H14.8zM15.6,6.8H16V7.2H15.6zM16.4,6.8H16.8V7.2H16.4zM16.8,6.8H17.2V7.2H16.8zM2.4,7.2H2.8V7.6H2.4zM3.2,7.2H3.6V7.6H3.2zM4,7.2H4.4V7.6H4zM4.4,7.2H4.8V7.6H4.4zM5.2,7.2H5.6V7.6H5.2zM5.6,7.2H6V7.6H5.6zM6,7.2H6.4V7.6H6zM6.4,7.2H6.8V7.6H6.4zM8.8,7.2H9.2V7.6H8.8zM9.6,7.2H10V7.6H9.6zM10,7.2H10.4V7.6H10zM10.4,7.2H10.8V7.6H10.4zM10.8,7.2H11.2V7.6H10.8zM11.2,7.2H11.6V7.6H11.2zM12.8,7.2H13.2V7.6H12.8zM13.2,7.2H13.6V7.6H13.2zM16,7.2H16.4V7.6H16zM16.4,7.2H16.8V7.6H16.4zM2.8,7.6H3.2V8H2.8zM5.6,7.6H6V8H5.6zM6,7.6H6.4V8H6zM6.8,7.6H7.2V8H6.8zM7.6,7.6H8V8H7.6zM8,7.6H8.4V8H8zM9.2,7.6H9.6V8H9.2zM12,7.6H12.4V8H12zM12.8,7.6H13.2V8H12.8zM14,7.6H14.4V8H14zM14.4,7.6H14.8V8H14.4zM14.8,7.6H15.2V8H14.8zM15.2,7.6H15.6V8H15.2zM16,7.6H16.4V8H16zM16.4,7.6H16.8V8H16.4zM16.8,7.6H17.2V8H16.8zM0.8,8H1.2V8.4H0.8zM1.2,8H1.6V8.4H1.2zM1.6,8H2V8.4H1.6zM2,8H2.4V8.4H2zM3.2,8H3.6V8.4H3.2zM4,8H4.4V8.4H4zM4.8,8H5.2V8.4H4.8zM5.2,8H5.6V8.4H5.2zM6,8H6.4V8.4H6zM6.4,8H6.8V8.4H6.4zM7.6,8H8V8.4H7.6zM8.4,8H8.8V8.4H8.4zM9.2,8H9.6V8.4H9.2zM9.6,8H10V8.4H9.6zM11.6,8H12V8.4H11.6zM12,8H12.4V8.4H12zM12.8,8H13.2V8.4H12.8zM13.6,8H14V8.4H13.6zM14,8H14.4V8.4H14zM14.4,8H14.8V8.4H14.4zM14.8,8H15.2V8.4H14.8zM15.6,8H16V8.4H15.6zM16.4,8H16.8V8.4H16.4zM0.8,8.4H1.2V8.8H0.8zM1.2,8.4H1.6V8.8H1.2zM2,8.4H2.4V8.8H2zM3.6,8.4H4V8.8H3.6zM4,8.4H4.4V8.8H4zM4.4,8.4H4.8V8.8H4.4zM5.6,8.4H6V8.8H5.6zM6,8.4H6.4V8.8H6zM6.8,8.4H7.2V8.8H6.8zM7.2,8.4H7.6V8.8H7.2zM7.6,8.4H8V8.8H7.6zM8,8.4H8.4V8.8H8zM8.8,8.4H9.2V8.8H8.8zM9.2,8.4H9.6V8.8H9.2zM9.6,8.4H10V8.8H9.6zM10.4,8.4H10.8V8.8H10.4zM11.2,8.4H11.6V8.8H11.2zM11.6,8.4H12V8.8H11.6zM12,8.4H12.4V8.8H12zM12.8,8.4H13.2V8.8H12.8zM14.4,8.4H14.8V8.8H14.4zM14.8,8.4H15.2V8.8H14.8zM15.6,8.4H16V8.8H15.6zM16.4,8.4H16.8V8.8H16.4zM16.8,8.4H17.2V8.8H16.8zM0.8,8.8H1.2V9.2H0.8zM2,8.8H2.4V9.2H2zM2.4,8.8H2.8V9.2H2.4zM3.2,8.8H3.6V9.2H3.2zM3.6,8.8H4V9.2H3.6zM4,8.8H4.4V9.2H4zM4.8,8.8H5.2V9.2H4.8zM5.6,8.8H6V9.2H5.6zM6,8.8H6.4V9.2H6zM6.4,8.8H6.8V9.2H6.4zM6.8,8.8H7.2V9.2H6.8zM9.2,8.8H9.6V9.2H9.2zM10,8.8H10.4V9.2H10zM10.4,8.8H10.8V9.2H10.4zM11.2,8.8H11.6V9.2H11.2zM11.6,8.8H12V9.2H11.6zM12.4,8.8H12.8V9.2H12.4zM15.2,8.8H15.6V9.2H15.2zM16,8.8H16.4V9.2H16zM16.4,8.8H16.8V9.2H16.4zM0.8,9.2H1.2V9.6H0.8zM1.2,9.2H1.6V9.6H1.2zM2,9.2H2.4V9.6H2zM3.6,9.2H4V9.6H3.6zM5.2,9.2H5.6V9.6H5.2zM5.6,9.2H6V9.6H5.6zM6,9.2H6.4V9.6H6zM6.4,9.2H6.8V9.6H6.4zM6.8,9.2H7.2V9.6H6.8zM7.2,9.2H7.6V9.6H7.2zM7.6,9.2H8V9.6H7.6zM8,9.2H8.4V9.6H8zM8.4,9.2H8.8V9.6H8.4zM8.8,9.2H9.2V9.6H8.8zM10,9.2H10.4V9.6H10zM12,9.2H12.4V9.6H12zM12.4,9.2H12.8V9.6H12.4zM13.2,9.2H13.6V9.6H13.2zM13.6,9.2H14V9.6H13.6zM14,9.2H14.4V9.6H14zM14.4,9.2H14.8V9.6H14.4zM14.8,9.2H15.2V9.6H14.8zM16.4,9.2H16.8V9.6H16.4zM16.8,9.2H17.2V9.6H16.8zM1.6,9.6H2V10H1.6zM2.4,9.6H2.8V10H2.4zM2.8,9.6H3.2V10H2.8zM3.2,9.6H3.6V10H3.2zM3.6,9.6H4V10H3.6zM4.4,9.6H4.8V10H4.4zM6,9.6H6.4V10H6zM6.4,9.6H6.8V10H6.4zM7.2,9.6H7.6V10H7.2zM8,9.6H8.4V10H8zM9.2,9.6H9.6V10H9.2zM10.4,9.6H10.8V10H10.4zM10.8,9.6H11.2V10H10.8zM11.2,9.6H11.6V10H11.2zM11.6,9.6H12V10H11.6zM12,9.6H12.4V10H12zM12.4,9.6H12.8V10H12.4zM13.6,9.6H14V10H13.6zM14,9.6H14.4V10H14zM15.6,9.6H16V10H15.6zM1.6,10H2V10.4H1.6zM2,10H2.4V10.4H2zM4,10H4.4V10.4H4zM4.4,10H4.8V10.4H4.4zM4.8,10H5.2V10.4H4.8zM5.2,10H5.6V10.4H5.2zM5.6,10H6V10.4H5.6zM8,10H8.4V10.4H8zM8.4,10H8.8V10.4H8.4zM8.8,10H9.2V10.4H8.8zM9.2,10H9.6V10.4H9.2zM9.6,10H10V10.4H9.6zM10.4,10H10.8V10.4H10.4zM11.2,10H11.6V10.4H11.2zM11.6,10H12V10.4H11.6zM13.2,10H13.6V10.4H13.2zM13.6,10H14V10.4H13.6zM14,10H14.4V10.4H14zM14.4,10H14.8V10.4H14.4zM15.2,10H15.6V10.4H15.2zM16.4,10H16.8V10.4H16.4zM16.8,10H17.2V10.4H16.8zM0.8,10.4H1.2V10.8H0.8zM1.2,10.4H1.6V10.8H1.2zM2,10.4H2.4V10.8H2zM3.2,10.4H3.6V10.8H3.2zM3.6,10.4H4V10.8H3.6zM5.2,10.4H5.6V10.8H5.2zM6,10.4H6.4V10.8H6zM7.2,10.4H7.6V10.8H7.2zM7.6,10.4H8V10.8H7.6zM8.4,10.4H8.8V10.8H8.4zM10.4,10.4H10.8V10.8H10.4zM10.8,10.4H11.2V10.8H10.8zM11.2,10.4H11.6V10.8H11.2zM12.4,10.4H12.8V10.8H12.4zM13.2,10.4H13.6V10.8H13.2zM14,10.4H14.4V10.8H14zM14.8,10.4H15.2V10.8H14.8zM15.6,10.4H16V10.8H15.6zM16.4,10.4H16.8V10.8H16.4zM16.8,10.4H17.2V10.8H16.8zM0.8,10.8H1.2V11.2H0.8zM1.2,10.8H1.6V11.2H1.2zM2,10.8H2.4V11.2H2zM2.8,10.8H3.2V11.2H2.8zM4.8,10.8H5.2V11.2H4.8zM8.4,10.8H8.8V11.2H8.4zM8.8,10.8H9.2V11.2H8.8zM9.2,10.8H9.6V11.2H9.2zM10,10.8H10.4V11.2H10zM13.2,10.8H13.6V11.2H13.2zM13.6,10.8H14V11.2H13.6zM14,10.8H14.4V11.2H14zM15.2,10.8H15.6V11.2H15.2zM15.6,10.8H16V11.2H15.6zM16.4,10.8H16.8V11.2H16.4zM0.8,11.2H1.2V11.6H0.8zM1.2,11.2H1.6V11.6H1.2zM2,11.2H2.4V11.6H2zM2.4,11.2H2.8V11.6H2.4zM2.8,11.2H3.2V11.6H2.8zM3.2,11.2H3.6V11.6H3.2zM3.6,11.2H4V11.6H3.6zM4,11.2H4.4V11.6H4zM4.8,11.2H5.2V11.6H4.8zM5.2,11.2H5.6V11.6H5.2zM6,11.2H6.4V11.6H6zM6.4,11.2H6.8V11.6H6.4zM6.8,11.2H7.2V11.6H6.8zM7.6,11.2H8V11.6H7.6zM8,11.2H8.4V11.6H8zM8.8,11.2H9.2V11.6H8.8zM9.6,11.2H10V11.6H9.6zM10.4,11.2H10.8V11.6H10.4zM10.8,11.2H11.2V11.6H10.8zM11.6,11.2H12V11.6H11.6zM12.4,11.2H12.8V11.6H12.4zM12.8,11.2H13.2V11.6H12.8zM15.2,11.2H15.6V11.6H15.2zM16.8,11.2H17.2V11.6H16.8zM0.8,11.6H1.2V12H0.8zM1.2,11.6H1.6V12H1.2zM1.6,11.6H2V12H1.6zM2.4,11.6H2.8V12H2.4zM4,11.6H4.4V12H4zM4.4,11.6H4.8V12H4.4zM4.8,11.6H5.2V12H4.8zM5.2,11.6H5.6V12H5.2zM6,11.6H6.4V12H6zM8,11.6H8.4V12H8zM8.4,11.6H8.8V12H8.4zM8.8,11.6H9.2V12H8.8zM9.2,11.6H9.6V12H9.2zM12.8,11.6H13.2V12H12.8zM13.2,11.6H13.6V12H13.2zM14.8,11.6H15.2V12H14.8zM15.2,11.6H15.6V12H15.2zM15.6,11.6H16V12H15.6zM0.8,12H1.2V12.4H0.8zM1.6,12H2V12.4H1.6zM3.2,12H3.6V12.4H3.2zM3.6,12H4V12.4H3.6zM4,12H4.4V12.4H4zM4.4,12H4.8V12.4H4.4zM4.8,12H5.2V12.4H4.8zM5.6,12H6V12.4H5.6zM6.8,12H7.2V12.4H6.8zM7.2,12H7.6V12.4H7.2zM7.6,12H8V12.4H7.6zM8.8,12H9.2V12.4H8.8zM9.6,12H10V12.4H9.6zM10.4,12H10.8V12.4H10.4zM10.8,12H11.2V12.4H10.8zM11.2,12H11.6V12.4H11.2zM12,12H12.4V12.4H12zM12.4,12H12.8V12.4H12.4zM14,12H14.4V12.4H14zM15.6,12H16V12.4H15.6zM16,12H16.4V12.4H16zM16.4,12H16.8V12.4H16.4zM0.8,12.4H1.2V12.8H0.8zM1.2,12.4H1.6V12.8H1.2zM2,12.4H2.4V12.8H2zM2.8,12.4H3.2V12.8H2.8zM3.6,12.4H4V12.8H3.6zM4,12.4H4.4V12.8H4zM5.2,12.4H5.6V12.8H5.2zM5.6,12.4H6V12.8H5.6zM7.2,12.4H7.6V12.8H7.2zM9.2,12.4H9.6V12.8H9.2zM11.6,12.4H12V12.8H11.6zM12.8,12.4H13.2V12.8H12.8zM14,12.4H14.4V12.8H14zM14.4,12.4H14.8V12.8H14.4zM15.2,12.4H15.6V12.8H15.2zM16,12.4H16.4V12.8H16zM16.8,12.4H17.2V12.8H16.8zM0.8,12.8H1.2V13.2H0.8zM1.6,12.8H2V13.2H1.6zM2,12.8H2.4V13.2H2zM2.4,12.8H2.8V13.2H2.4zM3.2,12.8H3.6V13.2H3.2zM3.6,12.8H4V13.2H3.6zM4,12.8H4.4V13.2H4zM4.4,12.8H4.8V13.2H4.4zM5.2,12.8H5.6V13.2H5.2zM6.8,12.8H7.2V13.2H6.8zM7.2,12.8H7.6V13.2H7.2zM8.4,12.8H8.8V13.2H8.4zM9.2,12.8H9.6V13.2H9.2zM9.6,12.8H10V13.2H9.6zM10,12.8H10.4V13.2H10zM10.4,12.8H10.8V13.2H10.4zM10.8,12.8H11.2V13.2H10.8zM11.2,12.8H11.6V13.2H11.2zM11.6,12.8H12V13.2H11.6zM13.2,12.8H13.6V13.2H13.2zM14.8,12.8H15.2V13.2H14.8zM15.6,12.8H16V13.2H15.6zM0.8,13.2H1.2V13.6H0.8zM1.6,13.2H2V13.6H1.6zM2,13.2H2.4V13.6H2zM2.4,13.2H2.8V13.6H2.4zM3.6,13.2H4V13.6H3.6zM4,13.2H4.4V13.6H4zM4.8,13.2H5.2V13.6H4.8zM5.2,13.2H5.6V13.6H5.2zM6,13.2H6.4V13.6H6zM6.4,13.2H6.8V13.6H6.4zM6.8,13.2H7.2V13.6H6.8zM8,13.2H8.4V13.6H8zM8.4,13.2H8.8V13.6H8.4zM9.2,13.2H9.6V13.6H9.2zM9.6,13.2H10V13.6H9.6zM10.4,13.2H10.8V13.6H10.4zM12,13.2H12.4V13.6H12zM12.4,13.2H12.8V13.6H12.4zM12.8,13.2H13.2V13.6H12.8zM13.2,13.2H13.6V13.6H13.2zM13.6,13.2H14V13.6H13.6zM14,13.2H14.4V13.6H14zM14.8,13.2H15.2V13.6H14.8zM15.6,13.2H16V13.6H15.6zM16.4,13.2H16.8V13.6H16.4zM0.8,13.6H1.2V14H0.8zM2.8,13.6H3.2V14H2.8zM3.2,13.6H3.6V14H3.2zM3.6,13.6H4V14H3.6zM6.8,13.6H7.2V14H6.8zM7.2,13.6H7.6V14H7.2zM7.6,13.6H8V14H7.6zM9.2,13.6H9.6V14H9.2zM13.6,13.6H14V14H13.6zM14,13.6H14.4V14H14zM14.4,13.6H14.8V14H14.4zM14.8,13.6H15.2V14H14.8zM15.2,13.6H15.6V14H15.2zM16,13.6H16.4V14H16zM16.4,13.6H16.8V14H16.4zM4,14H4.4V14.4H4zM4.8,14H5.2V14.4H4.8zM5.2,14H5.6V14.4H5.2zM5.6,14H6V14.4H5.6zM6,14H6.4V14.4H6zM7.2,14H7.6V14.4H7.2zM8.4,14H8.8V14.4H8.4zM8.8,14H9.2V14.4H8.8zM9.6,14H10V14.4H9.6zM10,14H10.4V14.4H10zM10.4,14H10.8V14.4H10.4zM12.4,14H12.8V14.4H12.4zM12.8,14H13.2V14.4H12.8zM13.2,14H13.6V14.4H13.2zM13.6,14H14V14.4H13.6zM15.2,14H15.6V14.4H15.2zM15.6,14H16V14.4H15.6zM16,14H16.4V14.4H16zM16.4,14H16.8V14.4H16.4zM16.8,14H17.2V14.4H16.8zM0.8,14.4H1.2V14.8H0.8zM1.2,14.4H1.6V14.8H1.2zM1.6,14.4H2V14.8H1.6zM2,14.4H2.4V14.8H2zM2.4,14.4H2.8V14.8H2.4zM2.8,14.4H3.2V14.8H2.8zM3.2,14.4H3.6V14.8H3.2zM4.4,14.4H4.8V14.8H4.4zM4.8,14.4H5.2V14.8H4.8zM5.2,14.4H5.6V14.8H5.2zM5.6,14.4H6V14.8H5.6zM6,14.4H6.4V14.8H6zM6.8,14.4H7.2V14.8H6.8zM7.2,14.4H7.6V14.8H7.2zM8,14.4H8.4V14.8H8zM8.4,14.4H8.8V14.8H8.4zM9.2,14.4H9.6V14.8H9.2zM10,14.4H10.4V14.8H10zM10.4,14.4H10.8V14.8H10.4zM11.2,14.4H11.6V14.8H11.2zM12,14.4H12.4V14.8H12zM13.2,14.4H13.6V14.8H13.2zM13.6,14.4H14V14.8H13.6zM14.4,14.4H14.8V14.8H14.4zM15.2,14.4H15.6V14.8H15.2zM16,14.4H16.4V14.8H16zM0.8,14.8H1.2V15.2H0.8zM3.2,14.8H3.6V15.2H3.2zM4,14.8H4.4V15.2H4zM5.6,14.8H6V15.2H5.6zM6,14.8H6.4V15.2H6zM6.8,14.8H7.2V15.2H6.8zM7.2,14.8H7.6V15.2H7.2zM9.2,14.8H9.6V15.2H9.2zM11.6,14.8H12V15.2H11.6zM12,14.8H12.4V15.2H12zM13.6,14.8H14V15.2H13.6zM15.2,14.8H15.6V15.2H15.2zM15.6,14.8H16V15.2H15.6zM0.8,15.2H1.2V15.6H0.8zM1.6,15.2H2V15.6H1.6zM2,15.2H2.4V15.6H2zM2.4,15.2H2.8V15.6H2.4zM3.2,15.2H3.6V15.6H3.2zM4,15.2H4.4V15.6H4zM4.8,15.2H5.2V15.6H4.8zM6,15.2H6.4V15.6H6zM6.4,15.2H6.8V15.6H6.4zM8,15.2H8.4V15.6H8zM8.4,15.2H8.8V15.6H8.4zM9.2,15.2H9.6V15.6H9.2zM10,15.2H10.4V15.6H10zM11.2,15.2H11.6V15.6H11.2zM13.2,15.2H13.6V15.6H13.2zM13.6,15.2H14V15.6H13.6zM14,15.2H14.4V15.6H14zM14.4,15.2H14.8V15.6H14.4zM14.8,15.2H15.2V15.6H14.8zM15.2,15.2H15.6V15.6H15.2zM15.6,15.2H16V15.6H15.6zM16,15.2H16.4V15.6H16zM0.8,15.6H1.2V16H0.8zM1.6,15.6H2V16H1.6zM2,15.6H2.4V16H2zM2.4,15.6H2.8V16H2.4zM3.2,15.6H3.6V16H3.2zM4,15.6H4.4V16H4zM4.4,15.6H4.8V16H4.4zM5.2,15.6H5.6V16H5.2zM6,15.6H6.4V16H6zM6.4,15.6H6.8V16H6.4zM8.4,15.6H8.8V16H8.4zM8.8,15.6H9.2V16H8.8zM10,15.6H10.4V16H10zM11.2,15.6H11.6V16H11.2zM12,15.6H12.4V16H12zM12.8,15.6H13.2V16H12.8zM13.6,15.6H14V16H13.6zM16.8,15.6H17.2V16H16.8zM0.8,16H1.2V16.4H0.8zM1.6,16H2V16.4H1.6zM2,16H2.4V16.4H2zM2.4,16H2.8V16.4H2.4zM3.2,16H3.6V16.4H3.2zM4,16H4.4V16.4H4zM4.4,16H4.8V16.4H4.4zM5.2,16H5.6V16.4H5.2zM5.6,16H6V16.4H5.6zM6.8,16H7.2V16.4H6.8zM7.2,16H7.6V16.4H7.2zM7.6,16H8V16.4H7.6zM8.8,16H9.2V16.4H8.8zM9.6,16H10V16.4H9.6zM11.6,16H12V16.4H11.6zM12,16H12.4V16.4H12zM12.4,16H12.8V16.4H12.4zM12.8,16H13.2V16.4H12.8zM14.4,16H14.8V16.4H14.4zM14.8,16H15.2V16.4H14.8zM15.2,16H15.6V16.4H15.2zM16.4,16H16.8V16.4H16.4zM0.8,16.4H1.2V16.8H0.8zM3.2,16.4H3.6V16.8H3.2zM5.2,16.4H5.6V16.8H5.2zM5.6,16.4H6V16.8H5.6zM7.2,16.4H7.6V16.8H7.2zM7.6,16.4H8V16.8H7.6zM8,16.4H8.4V16.8H8zM9.2,16.4H9.6V16.8H9.2zM11.2,16.4H11.6V16.8H11.2zM12,16.4H12.4V16.8H12zM13.6,16.4H14V16.8H13.6zM14.4,16.4H14.8V16.8H14.4zM16.4,16.4H16.8V16.8H16.4zM0.8,16.8H1.2V17.2H0.8zM1.2,16.8H1.6V17.2H1.2zM1.6,16.8H2V17.2H1.6zM2,16.8H2.4V17.2H2zM2.4,16.8H2.8V17.2H2.4zM2.8,16.8H3.2V17.2H2.8zM3.2,16.8H3.6V17.2H3.2zM4,16.8H4.4V17.2H4zM4.8,16.8H5.2V17.2H4.8zM5.6,16.8H6V17.2H5.6zM6,16.8H6.4V17.2H6zM6.4,16.8H6.8V17.2H6.4zM6.8,16.8H7.2V17.2H6.8zM7.6,16.8H8V17.2H7.6zM8.4,16.8H8.8V17.2H8.4zM9.6,16.8H10V17.2H9.6zM10.4,16.8H10.8V17.2H10.4zM10.8,16.8H11.2V17.2H10.8zM11.2,16.8H11.6V17.2H11.2zM12,16.8H12.4V17.2H12zM12.4,16.8H12.8V17.2H12.4zM12.8,16.8H13.2V17.2H12.8zM14.4,16.8H14.8V17.2H14.4zM15.2,16.8H15.6V17.2H15.2zM15.6,16.8H16V17.2H15.6z" fill="#0f172a"/></svg>
+            <svg viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="F-Droid repo QR code"><path d="M0.8,0.8H1.2V1.2H0.8zM1.2,0.8H1.6V1.2H1.2zM1.6,0.8H2V1.2H1.6zM2,0.8H2.4V1.2H2zM2.4,0.8H2.8V1.2H2.4zM2.8,0.8H3.2V1.2H2.8zM3.2,0.8H3.6V1.2H3.2zM5.2,0.8H5.6V1.2H5.2zM5.6,0.8H6V1.2H5.6zM6.4,0.8H6.8V1.2H6.4zM8,0.8H8.4V1.2H8zM8.4,0.8H8.8V1.2H8.4zM8.8,0.8H9.2V1.2H8.8zM10,0.8H10.4V1.2H10zM10.4,0.8H10.8V1.2H10.4zM12.8,0.8H13.2V1.2H12.8zM13.2,0.8H13.6V1.2H13.2zM13.6,0.8H14V1.2H13.6zM14.4,0.8H14.8V1.2H14.4zM14.8,0.8H15.2V1.2H14.8zM15.2,0.8H15.6V1.2H15.2zM15.6,0.8H16V1.2H15.6zM16,0.8H16.4V1.2H16zM16.4,0.8H16.8V1.2H16.4zM16.8,0.8H17.2V1.2H16.8zM0.8,1.2H1.2V1.6H0.8zM3.2,1.2H3.6V1.6H3.2zM5.6,1.2H6V1.6H5.6zM6,1.2H6.4V1.6H6zM6.4,1.2H6.8V1.6H6.4zM8,1.2H8.4V1.6H8zM8.4,1.2H8.8V1.6H8.4zM9.6,1.2H10V1.6H9.6zM10.4,1.2H10.8V1.6H10.4zM11.6,1.2H12V1.6H11.6zM13.2,1.2H13.6V1.6H13.2zM14.4,1.2H14.8V1.6H14.4zM16.8,1.2H17.2V1.6H16.8zM0.8,1.6H1.2V2H0.8zM1.6,1.6H2V2H1.6zM2,1.6H2.4V2H2zM2.4,1.6H2.8V2H2.4zM3.2,1.6H3.6V2H3.2zM4,1.6H4.4V2H4zM5.6,1.6H6V2H5.6zM6,1.6H6.4V2H6zM6.4,1.6H6.8V2H6.4zM6.8,1.6H7.2V2H6.8zM8,1.6H8.4V2H8zM8.8,1.6H9.2V2H8.8zM9.2,1.6H9.6V2H9.2zM9.6,1.6H10V2H9.6zM10,1.6H10.4V2H10zM10.4,1.6H10.8V2H10.4zM11.2,1.6H11.6V2H11.2zM13.2,1.6H13.6V2H13.2zM13.6,1.6H14V2H13.6zM14.4,1.6H14.8V2H14.4zM15.2,1.6H15.6V2H15.2zM15.6,1.6H16V2H15.6zM16,1.6H16.4V2H16zM16.8,1.6H17.2V2H16.8zM0.8,2H1.2V2.4H0.8zM1.6,2H2V2.4H1.6zM2,2H2.4V2.4H2zM2.4,2H2.8V2.4H2.4zM3.2,2H3.6V2.4H3.2zM4,2H4.4V2.4H4zM4.4,2H4.8V2.4H4.4zM4.8,2H5.2V2.4H4.8zM5.6,2H6V2.4H5.6zM6.4,2H6.8V2.4H6.4zM6.8,2H7.2V2.4H6.8zM8,2H8.4V2.4H8zM8.4,2H8.8V2.4H8.4zM11.6,2H12V2.4H11.6zM14.4,2H14.8V2.4H14.4zM15.2,2H15.6V2.4H15.2zM15.6,2H16V2.4H15.6zM16,2H16.4V2.4H16zM16.8,2H17.2V2.4H16.8zM0.8,2.4H1.2V2.8H0.8zM1.6,2.4H2V2.8H1.6zM2,2.4H2.4V2.8H2zM2.4,2.4H2.8V2.8H2.4zM3.2,2.4H3.6V2.8H3.2zM4,2.4H4.4V2.8H4zM4.4,2.4H4.8V2.8H4.4zM4.8,2.4H5.2V2.8H4.8zM6,2.4H6.4V2.8H6zM6.4,2.4H6.8V2.8H6.4zM6.8,2.4H7.2V2.8H6.8zM8,2.4H8.4V2.8H8zM8.4,2.4H8.8V2.8H8.4zM8.8,2.4H9.2V2.8H8.8zM9.2,2.4H9.6V2.8H9.2zM10,2.4H10.4V2.8H10zM10.4,2.4H10.8V2.8H10.4zM10.8,2.4H11.2V2.8H10.8zM13.2,2.4H13.6V2.8H13.2zM13.6,2.4H14V2.8H13.6zM14.4,2.4H14.8V2.8H14.4zM15.2,2.4H15.6V2.8H15.2zM15.6,2.4H16V2.8H15.6zM16,2.4H16.4V2.8H16zM16.8,2.4H17.2V2.8H16.8zM0.8,2.8H1.2V3.2H0.8zM3.2,2.8H3.6V3.2H3.2zM4,2.8H4.4V3.2H4zM4.8,2.8H5.2V3.2H4.8zM5.2,2.8H5.6V3.2H5.2zM5.6,2.8H6V3.2H5.6zM6.4,2.8H6.8V3.2H6.4zM7.2,2.8H7.6V3.2H7.2zM8.8,2.8H9.2V3.2H8.8zM9.2,2.8H9.6V3.2H9.2zM9.6,2.8H10V3.2H9.6zM10.8,2.8H11.2V3.2H10.8zM11.2,2.8H11.6V3.2H11.2zM11.6,2.8H12V3.2H11.6zM12.8,2.8H13.2V3.2H12.8zM14.4,2.8H14.8V3.2H14.4zM16.8,2.8H17.2V3.2H16.8zM0.8,3.2H1.2V3.6H0.8zM1.2,3.2H1.6V3.6H1.2zM1.6,3.2H2V3.6H1.6zM2,3.2H2.4V3.6H2zM2.4,3.2H2.8V3.6H2.4zM2.8,3.2H3.2V3.6H2.8zM3.2,3.2H3.6V3.6H3.2zM4,3.2H4.4V3.6H4zM4.8,3.2H5.2V3.6H4.8zM5.6,3.2H6V3.6H5.6zM6.4,3.2H6.8V3.6H6.4zM7.2,3.2H7.6V3.6H7.2zM8,3.2H8.4V3.6H8zM8.8,3.2H9.2V3.6H8.8zM9.6,3.2H10V3.6H9.6zM10.4,3.2H10.8V3.6H10.4zM11.2,3.2H11.6V3.6H11.2zM12,3.2H12.4V3.6H12zM12.8,3.2H13.2V3.6H12.8zM13.6,3.2H14V3.6H13.6zM14.4,3.2H14.8V3.6H14.4zM14.8,3.2H15.2V3.6H14.8zM15.2,3.2H15.6V3.6H15.2zM15.6,3.2H16V3.6H15.6zM16,3.2H16.4V3.6H16zM16.4,3.2H16.8V3.6H16.4zM16.8,3.2H17.2V3.6H16.8zM4,3.6H4.4V4H4zM4.8,3.6H5.2V4H4.8zM6,3.6H6.4V4H6zM6.4,3.6H6.8V4H6.4zM6.8,3.6H7.2V4H6.8zM8,3.6H8.4V4H8zM8.4,3.6H8.8V4H8.4zM8.8,3.6H9.2V4H8.8zM9.2,3.6H9.6V4H9.2zM9.6,3.6H10V4H9.6zM10,3.6H10.4V4H10zM11.2,3.6H11.6V4H11.2zM11.6,3.6H12V4H11.6zM12,3.6H12.4V4H12zM12.8,3.6H13.2V4H12.8zM13.2,3.6H13.6V4H13.2zM13.6,3.6H14V4H13.6zM0.8,4H1.2V4.4H0.8zM1.6,4H2V4.4H1.6zM2,4H2.4V4.4H2zM2.4,4H2.8V4.4H2.4zM2.8,4H3.2V4.4H2.8zM3.2,4H3.6V4.4H3.2zM4.4,4H4.8V4.4H4.4zM5.6,4H6V4.4H5.6zM6.4,4H6.8V4.4H6.4zM7.6,4H8V4.4H7.6zM8.8,4H9.2V4.4H8.8zM9.6,4H10V4.4H9.6zM10,4H10.4V4.4H10zM10.4,4H10.8V4.4H10.4zM10.8,4H11.2V4.4H10.8zM11.2,4H11.6V4.4H11.2zM11.6,4H12V4.4H11.6zM12.4,4H12.8V4.4H12.4zM13.6,4H14V4.4H13.6zM14.4,4H14.8V4.4H14.4zM14.8,4H15.2V4.4H14.8zM15.2,4H15.6V4.4H15.2zM15.6,4H16V4.4H15.6zM16,4H16.4V4.4H16zM4.4,4.4H4.8V4.8H4.4zM4.8,4.4H5.2V4.8H4.8zM5.2,4.4H5.6V4.8H5.2zM6.8,4.4H7.2V4.8H6.8zM8,4.4H8.4V4.8H8zM8.4,4.4H8.8V4.8H8.4zM8.8,4.4H9.2V4.8H8.8zM9.6,4.4H10V4.8H9.6zM10,4.4H10.4V4.8H10zM10.8,4.4H11.2V4.8H10.8zM11.2,4.4H11.6V4.8H11.2zM12.8,4.4H13.2V4.8H12.8zM13.2,4.4H13.6V4.8H13.2zM13.6,4.4H14V4.8H13.6zM14,4.4H14.4V4.8H14zM14.4,4.4H14.8V4.8H14.4zM15.2,4.4H15.6V4.8H15.2zM15.6,4.4H16V4.8H15.6zM0.8,4.8H1.2V5.2H0.8zM1.2,4.8H1.6V5.2H1.2zM2,4.8H2.4V5.2H2zM2.4,4.8H2.8V5.2H2.4zM3.2,4.8H3.6V5.2H3.2zM4,4.8H4.4V5.2H4zM6.4,4.8H6.8V5.2H6.4zM8.8,4.8H9.2V5.2H8.8zM9.6,4.8H10V5.2H9.6zM10.4,4.8H10.8V5.2H10.4zM10.8,4.8H11.2V5.2H10.8zM11.2,4.8H11.6V5.2H11.2zM11.6,4.8H12V5.2H11.6zM12,4.8H12.4V5.2H12zM13.6,4.8H14V5.2H13.6zM14.8,4.8H15.2V5.2H14.8zM15.2,4.8H15.6V5.2H15.2zM16,4.8H16.4V5.2H16zM16.4,4.8H16.8V5.2H16.4zM16.8,4.8H17.2V5.2H16.8zM2.4,5.2H2.8V5.6H2.4zM2.8,5.2H3.2V5.6H2.8zM5.6,5.2H6V5.6H5.6zM6,5.2H6.4V5.6H6zM6.4,5.2H6.8V5.6H6.4zM6.8,5.2H7.2V5.6H6.8zM7.2,5.2H7.6V5.6H7.2zM9.2,5.2H9.6V5.6H9.2zM9.6,5.2H10V5.6H9.6zM11.2,5.2H11.6V5.6H11.2zM12,5.2H12.4V5.6H12zM12.8,5.2H13.2V5.6H12.8zM13.6,5.2H14V5.6H13.6zM14.8,5.2H15.2V5.6H14.8zM15.6,5.2H16V5.6H15.6zM16.4,5.2H16.8V5.6H16.4zM2.8,5.6H3.2V6H2.8zM3.2,5.6H3.6V6H3.2zM4.4,5.6H4.8V6H4.4zM5.2,5.6H5.6V6H5.2zM6,5.6H6.4V6H6zM7.2,5.6H7.6V6H7.2zM7.6,5.6H8V6H7.6zM8.4,5.6H8.8V6H8.4zM8.8,5.6H9.2V6H8.8zM9.6,5.6H10V6H9.6zM10.8,5.6H11.2V6H10.8zM11.2,5.6H11.6V6H11.2zM12.4,5.6H12.8V6H12.4zM13.6,5.6H14V6H13.6zM14,5.6H14.4V6H14zM14.4,5.6H14.8V6H14.4zM16,5.6H16.4V6H16zM16.4,5.6H16.8V6H16.4zM16.8,5.6H17.2V6H16.8zM2,6H2.4V6.4H2zM2.4,6H2.8V6.4H2.4zM2.8,6H3.2V6.4H2.8zM3.6,6H4V6.4H3.6zM4,6H4.4V6.4H4zM4.4,6H4.8V6.4H4.4zM4.8,6H5.2V6.4H4.8zM5.2,6H5.6V6.4H5.2zM6,6H6.4V6.4H6zM6.8,6H7.2V6.4H6.8zM8.8,6H9.2V6.4H8.8zM10.4,6H10.8V6.4H10.4zM10.8,6H11.2V6.4H10.8zM11.2,6H11.6V6.4H11.2zM11.6,6H12V6.4H11.6zM12,6H12.4V6.4H12zM12.4,6H12.8V6.4H12.4zM13.2,6H13.6V6.4H13.2zM14.4,6H14.8V6.4H14.4zM14.8,6H15.2V6.4H14.8zM15.2,6H15.6V6.4H15.2zM15.6,6H16V6.4H15.6zM16,6H16.4V6.4H16zM16.4,6H16.8V6.4H16.4zM16.8,6H17.2V6.4H16.8zM0.8,6.4H1.2V6.8H0.8zM1.6,6.4H2V6.8H1.6zM2,6.4H2.4V6.8H2zM2.8,6.4H3.2V6.8H2.8zM3.2,6.4H3.6V6.8H3.2zM4.4,6.4H4.8V6.8H4.4zM5.2,6.4H5.6V6.8H5.2zM5.6,6.4H6V6.8H5.6zM6.8,6.4H7.2V6.8H6.8zM7.2,6.4H7.6V6.8H7.2zM9.2,6.4H9.6V6.8H9.2zM10,6.4H10.4V6.8H10zM10.4,6.4H10.8V6.8H10.4zM12.4,6.4H12.8V6.8H12.4zM12.8,6.4H13.2V6.8H12.8zM14,6.4H14.4V6.8H14zM14.4,6.4H14.8V6.8H14.4zM14.8,6.4H15.2V6.8H14.8zM16,6.4H16.4V6.8H16zM0.8,6.8H1.2V7.2H0.8zM1.2,6.8H1.6V7.2H1.2zM1.6,6.8H2V7.2H1.6zM4.8,6.8H5.2V7.2H4.8zM5.6,6.8H6V7.2H5.6zM6.8,6.8H7.2V7.2H6.8zM8,6.8H8.4V7.2H8zM8.4,6.8H8.8V7.2H8.4zM10,6.8H10.4V7.2H10zM10.4,6.8H10.8V7.2H10.4zM11.6,6.8H12V7.2H11.6zM12.8,6.8H13.2V7.2H12.8zM13.2,6.8H13.6V7.2H13.2zM13.6,6.8H14V7.2H13.6zM14.8,6.8H15.2V7.2H14.8zM15.6,6.8H16V7.2H15.6zM16.4,6.8H16.8V7.2H16.4zM16.8,6.8H17.2V7.2H16.8zM2.4,7.2H2.8V7.6H2.4zM3.2,7.2H3.6V7.6H3.2zM4,7.2H4.4V7.6H4zM4.4,7.2H4.8V7.6H4.4zM5.2,7.2H5.6V7.6H5.2zM5.6,7.2H6V7.6H5.6zM6,7.2H6.4V7.6H6zM6.4,7.2H6.8V7.6H6.4zM8.8,7.2H9.2V7.6H8.8zM9.6,7.2H10V7.6H9.6zM10,7.2H10.4V7.6H10zM10.4,7.2H10.8V7.6H10.4zM10.8,7.2H11.2V7.6H10.8zM11.2,7.2H11.6V7.6H11.2zM12.8,7.2H13.2V7.6H12.8zM13.2,7.2H13.6V7.6H13.2zM16,7.2H16.4V7.6H16zM16.4,7.2H16.8V7.6H16.4zM2.8,7.6H3.2V8H2.8zM5.6,7.6H6V8H5.6zM6,7.6H6.4V8H6zM6.8,7.6H7.2V8H6.8zM7.6,7.6H8V8H7.6zM8,7.6H8.4V8H8zM9.2,7.6H9.6V8H9.2zM12,7.6H12.4V8H12zM12.8,7.6H13.2V8H12.8zM14,7.6H14.4V8H14zM14.4,7.6H14.8V8H14.4zM14.8,7.6H15.2V8H14.8zM15.2,7.6H15.6V8H15.2zM16,7.6H16.4V8H16zM16.4,7.6H16.8V8H16.4zM16.8,7.6H17.2V8H16.8zM0.8,8H1.2V8.4H0.8zM1.2,8H1.6V8.4H1.2zM1.6,8H2V8.4H1.6zM2,8H2.4V8.4H2zM3.2,8H3.6V8.4H3.2zM4,8H4.4V8.4H4zM4.8,8H5.2V8.4H4.8zM5.2,8H5.6V8.4H5.2zM6,8H6.4V8.4H6zM6.4,8H6.8V8.4H6.4zM7.6,8H8V8.4H7.6zM8.4,8H8.8V8.4H8.4zM9.2,8H9.6V8.4H9.2zM9.6,8H10V8.4H9.6zM11.6,8H12V8.4H11.6zM12,8H12.4V8.4H12zM12.8,8H13.2V8.4H12.8zM13.6,8H14V8.4H13.6zM14,8H14.4V8.4H14zM14.4,8H14.8V8.4H14.4zM14.8,8H15.2V8.4H14.8zM15.6,8H16V8.4H15.6zM16.4,8H16.8V8.4H16.4zM0.8,8.4H1.2V8.8H0.8zM1.2,8.4H1.6V8.8H1.2zM2,8.4H2.4V8.8H2zM3.6,8.4H4V8.8H3.6zM4,8.4H4.4V8.8H4zM4.4,8.4H4.8V8.8H4.4zM5.6,8.4H6V8.8H5.6zM6,8.4H6.4V8.8H6zM6.8,8.4H7.2V8.8H6.8zM7.2,8.4H7.6V8.8H7.2zM7.6,8.4H8V8.8H7.6zM8,8.4H8.4V8.8H8zM8.8,8.4H9.2V8.8H8.8zM9.2,8.4H9.6V8.8H9.2zM9.6,8.4H10V8.8H9.6zM10.4,8.4H10.8V8.8H10.4zM11.2,8.4H11.6V8.8H11.2zM11.6,8.4H12V8.8H11.6zM12,8.4H12.4V8.8H12zM12.8,8.4H13.2V8.8H12.8zM14.4,8.4H14.8V8.8H14.4zM14.8,8.4H15.2V8.8H14.8zM15.6,8.4H16V8.8H15.6zM16.4,8.4H16.8V8.8H16.4zM16.8,8.4H17.2V8.8H16.8zM0.8,8.8H1.2V9.2H0.8zM2,8.8H2.4V9.2H2zM2.4,8.8H2.8V9.2H2.4zM3.2,8.8H3.6V9.2H3.2zM3.6,8.8H4V9.2H3.6zM4,8.8H4.4V9.2H4zM4.8,8.8H5.2V9.2H4.8zM5.6,8.8H6V9.2H5.6zM6,8.8H6.4V9.2H6zM6.4,8.8H6.8V9.2H6.4zM6.8,8.8H7.2V9.2H6.8zM9.2,8.8H9.6V9.2H9.2zM10,8.8H10.4V9.2H10zM10.4,8.8H10.8V9.2H10.4zM11.2,8.8H11.6V9.2H11.2zM11.6,8.8H12V9.2H11.6zM12.4,8.8H12.8V9.2H12.4zM15.2,8.8H15.6V9.2H15.2zM16,8.8H16.4V9.2H16zM16.4,8.8H16.8V9.2H16.4zM0.8,9.2H1.2V9.6H0.8zM1.2,9.2H1.6V9.6H1.2zM2,9.2H2.4V9.6H2zM3.6,9.2H4V9.6H3.6zM5.2,9.2H5.6V9.6H5.2zM5.6,9.2H6V9.6H5.6zM6,9.2H6.4V9.6H6zM6.4,9.2H6.8V9.6H6.4zM6.8,9.2H7.2V9.6H6.8zM7.2,9.2H7.6V9.6H7.2zM7.6,9.2H8V9.6H7.6zM8,9.2H8.4V9.6H8zM8.4,9.2H8.8V9.6H8.4zM8.8,9.2H9.2V9.6H8.8zM10,9.2H10.4V9.6H10zM12,9.2H12.4V9.6H12zM12.4,9.2H12.8V9.6H12.4zM13.2,9.2H13.6V9.6H13.2zM13.6,9.2H14V9.6H13.6zM14,9.2H14.4V9.6H14zM14.4,9.2H14.8V9.6H14.4zM14.8,9.2H15.2V9.6H14.8zM16.4,9.2H16.8V9.6H16.4zM16.8,9.2H17.2V9.6H16.8zM1.6,9.6H2V10H1.6zM2.4,9.6H2.8V10H2.4zM2.8,9.6H3.2V10H2.8zM3.2,9.6H3.6V10H3.2zM3.6,9.6H4V10H3.6zM4.4,9.6H4.8V10H4.4zM6,9.6H6.4V10H6zM6.4,9.6H6.8V10H6.4zM7.2,9.6H7.6V10H7.2zM8,9.6H8.4V10H8zM9.2,9.6H9.6V10H9.2zM10.4,9.6H10.8V10H10.4zM10.8,9.6H11.2V10H10.8zM11.2,9.6H11.6V10H11.2zM11.6,9.6H12V10H11.6zM12,9.6H12.4V10H12zM12.4,9.6H12.8V10H12.4zM13.6,9.6H14V10H13.6zM14,9.6H14.4V10H14zM15.6,9.6H16V10H15.6zM1.6,10H2V10.4H1.6zM2,10H2.4V10.4H2zM4,10H4.4V10.4H4zM4.4,10H4.8V10.4H4.4zM4.8,10H5.2V10.4H4.8zM5.2,10H5.6V10.4H5.2zM5.6,10H6V10.4H5.6zM8,10H8.4V10.4H8zM8.4,10H8.8V10.4H8.4zM8.8,10H9.2V10.4H8.8zM9.2,10H9.6V10.4H9.2zM9.6,10H10V10.4H9.6zM10.4,10H10.8V10.4H10.4zM11.2,10H11.6V10.4H11.2zM11.6,10H12V10.4H11.6zM13.2,10H13.6V10.4H13.2zM13.6,10H14V10.4H13.6zM14,10H14.4V10.4H14zM14.4,10H14.8V10.4H14.4zM15.2,10H15.6V10.4H15.2zM16.4,10H16.8V10.4H16.4zM16.8,10H17.2V10.4H16.8zM0.8,10.4H1.2V10.8H0.8zM1.2,10.4H1.6V10.8H1.2zM2,10.4H2.4V10.8H2zM3.2,10.4H3.6V10.8H3.2zM3.6,10.4H4V10.8H3.6zM5.2,10.4H5.6V10.8H5.2zM6,10.4H6.4V10.8H6zM7.2,10.4H7.6V10.8H7.2zM7.6,10.4H8V10.8H7.6zM8.4,10.4H8.8V10.8H8.4zM10.4,10.4H10.8V10.8H10.4zM10.8,10.4H11.2V10.8H10.8zM11.2,10.4H11.6V10.8H11.2zM12.4,10.4H12.8V10.8H12.4zM13.2,10.4H13.6V10.8H13.2zM14,10.4H14.4V10.8H14zM14.8,10.4H15.2V10.8H14.8zM15.6,10.4H16V10.8H15.6zM16.4,10.4H16.8V10.8H16.4zM16.8,10.4H17.2V10.8H16.8zM0.8,10.8H1.2V11.2H0.8zM1.2,10.8H1.6V11.2H1.2zM2,10.8H2.4V11.2H2zM2.8,10.8H3.2V11.2H2.8zM4.8,10.8H5.2V11.2H4.8zM8.4,10.8H8.8V11.2H8.4zM8.8,10.8H9.2V11.2H8.8zM9.2,10.8H9.6V11.2H9.2zM10,10.8H10.4V11.2H10zM13.2,10.8H13.6V11.2H13.2zM13.6,10.8H14V11.2H13.6zM14,10.8H14.4V11.2H14zM15.2,10.8H15.6V11.2H15.2zM15.6,10.8H16V11.2H15.6zM16.4,10.8H16.8V11.2H16.4zM0.8,11.2H1.2V11.6H0.8zM1.2,11.2H1.6V11.6H1.2zM2,11.2H2.4V11.6H2zM2.4,11.2H2.8V11.6H2.4zM2.8,11.2H3.2V11.6H2.8zM3.2,11.2H3.6V11.6H3.2zM3.6,11.2H4V11.6H3.6zM4,11.2H4.4V11.6H4zM4.8,11.2H5.2V11.6H4.8zM5.2,11.2H5.6V11.6H5.2zM6,11.2H6.4V11.6H6zM6.4,11.2H6.8V11.6H6.4zM6.8,11.2H7.2V11.6H6.8zM7.6,11.2H8V11.6H7.6zM8,11.2H8.4V11.6H8zM8.8,11.2H9.2V11.6H8.8zM9.6,11.2H10V11.6H9.6zM10.4,11.2H10.8V11.6H10.4zM10.8,11.2H11.2V11.6H10.8zM11.6,11.2H12V11.6H11.6zM12.4,11.2H12.8V11.6H12.4zM12.8,11.2H13.2V11.6H12.8zM15.2,11.2H15.6V11.6H15.2zM16.8,11.2H17.2V11.6H16.8zM0.8,11.6H1.2V12H0.8zM1.2,11.6H1.6V12H1.2zM1.6,11.6H2V12H1.6zM2.4,11.6H2.8V12H2.4zM4,11.6H4.4V12H4zM4.4,11.6H4.8V12H4.4zM4.8,11.6H5.2V12H4.8zM5.2,11.6H5.6V12H5.2zM6,11.6H6.4V12H6zM8,11.6H8.4V12H8zM8.4,11.6H8.8V12H8.4zM8.8,11.6H9.2V12H8.8zM9.2,11.6H9.6V12H9.2zM12.8,11.6H13.2V12H12.8zM13.2,11.6H13.6V12H13.2zM14.8,11.6H15.2V12H14.8zM15.2,11.6H15.6V12H15.2zM15.6,11.6H16V12H15.6zM0.8,12H1.2V12.4H0.8zM1.6,12H2V12.4H1.6zM3.2,12H3.6V12.4H3.2zM3.6,12H4V12.4H3.6zM4,12H4.4V12.4H4zM4.4,12H4.8V12.4H4.4zM4.8,12H5.2V12.4H4.8zM5.6,12H6V12.4H5.6zM6.8,12H7.2V12.4H6.8zM7.2,12H7.6V12.4H7.2zM7.6,12H8V12.4H7.6zM8.8,12H9.2V12.4H8.8zM9.6,12H10V12.4H9.6zM10.4,12H10.8V12.4H10.4zM10.8,12H11.2V12.4H10.8zM11.2,12H11.6V12.4H11.2zM12,12H12.4V12.4H12zM12.4,12H12.8V12.4H12.4zM14,12H14.4V12.4H14zM15.6,12H16V12.4H15.6zM16,12H16.4V12.4H16zM16.4,12H16.8V12.4H16.4zM0.8,12.4H1.2V12.8H0.8zM1.2,12.4H1.6V12.8H1.2zM2,12.4H2.4V12.8H2zM2.8,12.4H3.2V12.8H2.8zM3.6,12.4H4V12.8H3.6zM4,12.4H4.4V12.8H4zM5.2,12.4H5.6V12.8H5.2zM5.6,12.4H6V12.8H5.6zM7.2,12.4H7.6V12.8H7.2zM9.2,12.4H9.6V12.8H9.2zM11.6,12.4H12V12.8H11.6zM12.8,12.4H13.2V12.8H12.8zM14,12.4H14.4V12.8H14zM14.4,12.4H14.8V12.8H14.4zM15.2,12.4H15.6V12.8H15.2zM16,12.4H16.4V12.8H16zM16.8,12.4H17.2V12.8H16.8zM0.8,12.8H1.2V13.2H0.8zM1.6,12.8H2V13.2H1.6zM2,12.8H2.4V13.2H2zM2.4,12.8H2.8V13.2H2.4zM3.2,12.8H3.6V13.2H3.2zM3.6,12.8H4V13.2H3.6zM4,12.8H4.4V13.2H4zM4.4,12.8H4.8V13.2H4.4zM5.2,12.8H5.6V13.2H5.2zM6.8,12.8H7.2V13.2H6.8zM7.2,12.8H7.6V13.2H7.2zM8.4,12.8H8.8V13.2H8.4zM9.2,12.8H9.6V13.2H9.2zM9.6,12.8H10V13.2H9.6zM10,12.8H10.4V13.2H10zM10.4,12.8H10.8V13.2H10.4zM10.8,12.8H11.2V13.2H10.8zM11.2,12.8H11.6V13.2H11.2zM11.6,12.8H12V13.2H11.6zM13.2,12.8H13.6V13.2H13.2zM14.8,12.8H15.2V13.2H14.8zM15.6,12.8H16V13.2H15.6zM0.8,13.2H1.2V13.6H0.8zM1.6,13.2H2V13.6H1.6zM2,13.2H2.4V13.6H2zM2.4,13.2H2.8V13.6H2.4zM3.6,13.2H4V13.6H3.6zM4,13.2H4.4V13.6H4zM4.8,13.2H5.2V13.6H4.8zM5.2,13.2H5.6V13.6H5.2zM6,13.2H6.4V13.6H6zM6.4,13.2H6.8V13.6H6.4zM6.8,13.2H7.2V13.6H6.8zM8,13.2H8.4V13.6H8zM8.4,13.2H8.8V13.6H8.4zM9.2,13.2H9.6V13.6H9.2zM9.6,13.2H10V13.6H9.6zM10.4,13.2H10.8V13.6H10.4zM12,13.2H12.4V13.6H12zM12.4,13.2H12.8V13.6H12.4zM12.8,13.2H13.2V13.6H12.8zM13.2,13.2H13.6V13.6H13.2zM13.6,13.2H14V13.6H13.6zM14,13.2H14.4V13.6H14zM14.8,13.2H15.2V13.6H14.8zM15.6,13.2H16V13.6H15.6zM16.4,13.2H16.8V13.6H16.4zM0.8,13.6H1.2V14H0.8zM2.8,13.6H3.2V14H2.8zM3.2,13.6H3.6V14H3.2zM3.6,13.6H4V14H3.6zM6.8,13.6H7.2V14H6.8zM7.2,13.6H7.6V14H7.2zM7.6,13.6H8V14H7.6zM9.2,13.6H9.6V14H9.2zM13.6,13.6H14V14H13.6zM14,13.6H14.4V14H14zM14.4,13.6H14.8V14H14.4zM14.8,13.6H15.2V14H14.8zM15.2,13.6H15.6V14H15.2zM16,13.6H16.4V14H16zM16.4,13.6H16.8V14H16.4zM4,14H4.4V14.4H4zM4.8,14H5.2V14.4H4.8zM5.2,14H5.6V14.4H5.2zM5.6,14H6V14.4H5.6zM6,14H6.4V14.4H6zM7.2,14H7.6V14.4H7.2zM8.4,14H8.8V14.4H8.4zM8.8,14H9.2V14.4H8.8zM9.6,14H10V14.4H9.6zM10,14H10.4V14.4H10zM10.4,14H10.8V14.4H10.4zM12.4,14H12.8V14.4H12.4zM12.8,14H13.2V14.4H12.8zM13.2,14H13.6V14.4H13.2zM13.6,14H14V14.4H13.6zM15.2,14H15.6V14.4H15.2zM15.6,14H16V14.4H15.6zM16,14H16.4V14.4H16zM16.4,14H16.8V14.4H16.4zM16.8,14H17.2V14.4H16.8zM0.8,14.4H1.2V14.8H0.8zM1.2,14.4H1.6V14.8H1.2zM1.6,14.4H2V14.8H1.6zM2,14.4H2.4V14.8H2zM2.4,14.4H2.8V14.8H2.4zM2.8,14.4H3.2V14.8H2.8zM3.2,14.4H3.6V14.8H3.2zM4.4,14.4H4.8V14.8H4.4zM4.8,14.4H5.2V14.8H4.8zM5.2,14.4H5.6V14.8H5.2zM5.6,14.4H6V14.8H5.6zM6,14.4H6.4V14.8H6zM6.8,14.4H7.2V14.8H6.8zM7.2,14.4H7.6V14.8H7.2zM8,14.4H8.4V14.8H8zM8.4,14.4H8.8V14.8H8.4zM9.2,14.4H9.6V14.8H9.2zM10,14.4H10.4V14.8H10zM10.4,14.4H10.8V14.8H10.4zM11.2,14.4H11.6V14.8H11.2zM12,14.4H12.4V14.8H12zM13.2,14.4H13.6V14.8H13.2zM13.6,14.4H14V14.8H13.6zM14.4,14.4H14.8V14.8H14.4zM15.2,14.4H15.6V14.8H15.2zM16,14.4H16.4V14.8H16zM0.8,14.8H1.2V15.2H0.8zM3.2,14.8H3.6V15.2H3.2zM4,14.8H4.4V15.2H4zM5.6,14.8H6V15.2H5.6zM6,14.8H6.4V15.2H6zM6.8,14.8H7.2V15.2H6.8zM7.2,14.8H7.6V15.2H7.2zM9.2,14.8H9.6V15.2H9.2zM11.6,14.8H12V15.2H11.6zM12,14.8H12.4V15.2H12zM13.6,14.8H14V15.2H13.6zM15.2,14.8H15.6V15.2H15.2zM15.6,14.8H16V15.2H15.6zM0.8,15.2H1.2V15.6H0.8zM1.6,15.2H2V15.6H1.6zM2,15.2H2.4V15.6H2zM2.4,15.2H2.8V15.6H2.4zM3.2,15.2H3.6V15.6H3.2zM4,15.2H4.4V15.6H4zM4.8,15.2H5.2V15.6H4.8zM6,15.2H6.4V15.6H6zM6.4,15.2H6.8V15.6H6.4zM8,15.2H8.4V15.6H8zM8.4,15.2H8.8V15.6H8.4zM9.2,15.2H9.6V15.6H9.2zM10,15.2H10.4V15.6H10zM11.2,15.2H11.6V15.6H11.2zM13.2,15.2H13.6V15.6H13.2zM13.6,15.2H14V15.6H13.6zM14,15.2H14.4V15.6H14zM14.4,15.2H14.8V15.6H14.4zM14.8,15.2H15.2V15.6H14.8zM15.2,15.2H15.6V15.6H15.2zM15.6,15.2H16V15.6H15.6zM16,15.2H16.4V15.6H16zM0.8,15.6H1.2V16H0.8zM1.6,15.6H2V16H1.6zM2,15.6H2.4V16H2zM2.4,15.6H2.8V16H2.4zM3.2,15.6H3.6V16H3.2zM4,15.6H4.4V16H4zM4.4,15.6H4.8V16H4.4zM5.2,15.6H5.6V16H5.2zM6,15.6H6.4V16H6zM6.4,15.6H6.8V16H6.4zM8.4,15.6H8.8V16H8.4zM8.8,15.6H9.2V16H8.8zM10,15.6H10.4V16H10zM11.2,15.6H11.6V16H11.2zM12,15.6H12.4V16H12zM12.8,15.6H13.2V16H12.8zM13.6,15.6H14V16H13.6zM16.8,15.6H17.2V16H16.8zM0.8,16H1.2V16.4H0.8zM1.6,16H2V16.4H1.6zM2,16H2.4V16.4H2zM2.4,16H2.8V16.4H2.4zM3.2,16H3.6V16.4H3.2zM4,16H4.4V16.4H4zM4.4,16H4.8V16.4H4.4zM5.2,16H5.6V16.4H5.2zM5.6,16H6V16.4H5.6zM6.8,16H7.2V16.4H6.8zM7.2,16H7.6V16.4H7.2zM7.6,16H8V16.4H7.6zM8.8,16H9.2V16.4H8.8zM9.6,16H10V16.4H9.6zM11.6,16H12V16.4H11.6zM12,16H12.4V16.4H12zM12.4,16H12.8V16.4H12.4zM12.8,16H13.2V16.4H12.8zM14.4,16H14.8V16.4H14.4zM14.8,16H15.2V16.4H14.8zM15.2,16H15.6V16.4H15.2zM16.4,16H16.8V16.4H16.4zM0.8,16.4H1.2V16.8H0.8zM3.2,16.4H3.6V16.8H3.2zM5.2,16.4H5.6V16.8H5.2zM5.6,16.4H6V16.8H5.6zM7.2,16.4H7.6V16.8H7.2zM7.6,16.4H8V16.8H7.6zM8,16.4H8.4V16.8H8zM9.2,16.4H9.6V16.8H9.2zM11.2,16.4H11.6V16.8H11.2zM12,16.4H12.4V16.8H12zM13.6,16.4H14V16.8H13.6zM14.4,16.4H14.8V16.8H14.4zM16.4,16.4H16.8V16.8H16.4zM0.8,16.8H1.2V17.2H0.8zM1.2,16.8H1.6V17.2H1.2zM1.6,16.8H2V17.2H1.6zM2,16.8H2.4V17.2H2zM2.4,16.8H2.8V17.2H2.4zM2.8,16.8H3.2V17.2H2.8zM3.2,16.8H3.6V17.2H3.2zM4,16.8H4.4V17.2H4zM4.8,16.8H5.2V17.2H4.8zM5.6,16.8H6V17.2H5.6zM6,16.8H6.4V17.2H6zM6.4,16.8H6.8V17.2H6.4zM6.8,16.8H7.2V17.2H6.8zM7.6,16.8H8V17.2H7.6zM8.4,16.8H8.8V17.2H8.4zM9.6,16.8H10V17.2H9.6zM10.4,16.8H10.8V17.2H10.4zM10.8,16.8H11.2V17.2H10.8zM11.2,16.8H11.6V17.2H11.2zM12,16.8H12.4V17.2H12zM12.4,16.8H12.8V17.2H12.4zM12.8,16.8H13.2V17.2H12.8zM14.4,16.8H14.8V17.2H14.4zM15.2,16.8H15.6V17.2H15.2zM15.6,16.8H16V17.2H15.6z" fill="#04070d"/></svg>
             <div class="fdroid-qr-label">Scan with camera</div>
           </div>
         </div>
       </div>
     </section>
-    <section id="issues">
+
+    <section id="faq" class="block" data-reveal>
+      <div class="sec-head">
+        <div class="eyebrow"><span class="dot"></span>FAQ</div>
+        <h2 class="sec-title">Common <span class="serif">questions</span></h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Does ko. include any games or BIOS files?</summary>
+          <p>No. ko. is strictly an open-source library frontend and libretro host. It does not bundle, host, or link to any games, ROMs, BIOS files, or firmware. Supply your own legally obtained files.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Will updating wipe my settings, keybinds, or hidden platforms?</summary>
+          <p>No. Settings, custom keybinds (<code>console_keymap.json</code>), hidden platforms, and platform order are flushed synchronously and preserved across APK updates, F-Droid updates, and ZIP backups.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How low-RAM friendly is it on 2 GB or 3 GB handhelds?</summary>
+          <p>The home screen uses plain Kotlin Views with 0 KB of active GLES and 0 FPS idle rendering. It also reads total RAM on startup to select the right texture tier automatically and caps thumbnails at 12 MB.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Can I roll back if a new update has an issue on my handheld?</summary>
+          <p>Yes. The signed F-Droid repository retains the latest 2 stable releases side by side so you can roll back easily inside F-Droid, Droid-ify, or Neo Store, or grab older APKs from GitHub Releases.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="issues" class="block" data-reveal>
       <div class="issue-toggle-row">
-        <button class="btn btn-secondary issue-toggle-btn" id="issue-toggle-btn" type="button" aria-expanded="false" aria-controls="issue-form-wrap">
+        <button class="btn btn-secondary" id="issue-toggle-btn" type="button" aria-expanded="false" aria-controls="issue-form-wrap">
           Report a bug or request a feature
         </button>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko/issues">Browse Open Issues</a>
       </div>
       <div class="issue-form-wrap" id="issue-form-wrap" hidden>
-        <form class="issue-card" id="issue-form">
-          <h3 style="margin:0 0 6px;font-size:18px;">Report a bug or request a feature</h3>
-          <p style="margin:0 0 14px;font-size:14px;color:var(--ink-sec);">Pre-fills a GitHub issue on waddey/ko so you can review and post it in one click.</p>
+        <form class="issue-card glass-card" id="issue-form">
+          <h3 style="margin:0 0 6px;font-size:19px;color:var(--ink);font-weight:600;">Report a bug or request a feature</h3>
+          <p style="margin:0 0 16px;font-size:14px;color:var(--ink-sec);">Pre-fills a GitHub issue on waddey/ko so you can review and post it in one click.</p>
           <div class="tabs" role="tablist" aria-label="Issue type" style="justify-content:flex-start;margin-bottom:16px;">
             <button class="tab active" type="button" data-kind="bug">Bug Report</button>
             <button class="tab" type="button" data-kind="enhancement">Feature Request</button>
@@ -902,11 +1266,20 @@
         </form>
       </div>
     </section>
+
+    <section class="cta-band" data-reveal>
+      <h2>Ready for a <span class="serif">faster</span> handheld?</h2>
+      <p>Install ko. in seconds, point it at your games folder, and keep your RAM and battery for the games.</p>
+      <div class="cta-row" style="margin-bottom:0;">
+        <a class="btn btn-primary" id="cta-download" href="https://github.com/waddey/ko/releases/download/v1.3.0/ko-1.3.0-arm64.apk">Download APK (v1.3.0)</a>
+        <a class="btn btn-secondary" href="https://github.com/waddey/ko">View Source on GitHub</a>
+      </div>
+    </section>
   </main>
 
   <footer>
     <div class="wrap">
-      <div class="legal" aria-label="Disclaimer and copyright notice">
+      <div class="legal glass-card" aria-label="Disclaimer and copyright notice">
         <h3>Disclaimer, Trademarks &amp; Copyright Notice</h3>
         <p><strong>No Games or BIOS Included:</strong> <strong>ko.</strong> is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It <strong>does not include, bundle, host, link to, or distribute</strong> any games, ROMs, system BIOS files, or copyrighted firmware. You must supply your own legally obtained backups or homebrew software.</p>
         <p><strong>Showcase Imagery &amp; Cover Art:</strong> All game titles, box art, and cover images visible in the screenshots on this page are used strictly for illustrative, non-commercial purposes to demonstrate the <strong>ko.</strong> user interface, layout, and card scaling. Cover artwork is not bundled inside the APK and is optionally fetched on demand from third-party community catalogs (Libretro Thumbnails).</p>
@@ -916,7 +1289,7 @@
       Built by <strong>waddey</strong> · Licensed under GPL-3.0-or-later ·
       <a href="https://github.com/waddey/ko">Source</a> ·
       <a href="https://github.com/waddey/ko/releases">Releases</a> ·
-      <a href="https://github.com/waddey/ko/issues">Issues</a><br/>
+      <a href="https://github.com/waddey/ko/issues">Issues</a><br />
       Credits to <a href="https://github.com/Baggio94/slot-for-android">Baggio94</a>,
       <a href="https://github.com/BrandonKowalski/slot">Brandon Kowalski</a>,
       <a href="https://github.com/MarkusMaribu">MarkusMaribu</a>,
@@ -927,6 +1300,23 @@
   </footer>
 
   <script>
+    // Scroll reveal animation
+    const reveals = document.querySelectorAll('[data-reveal]');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      reveals.forEach(el => io.observe(el));
+    } else {
+      reveals.forEach(el => el.classList.add('in'));
+    }
+
+    // Screenshot tabs
     const tabs = document.querySelectorAll('#screenshots .tab');
     const img = document.getElementById('shot-img');
     const cap = document.getElementById('shot-cap');
@@ -946,6 +1336,7 @@
       });
     });
 
+    // Performance chart tabs
     const chartData = {
       pss: {
         ticks: ['0 MB', '150 MB', '300 MB', '450 MB', '600 MB'],
@@ -985,7 +1376,7 @@
       });
     });
 
-    // Keep download buttons synced to the newest stable GitHub release automatically.
+    // Keep download buttons synced to the newest stable GitHub release
     fetch('https://api.github.com/repos/waddey/ko/releases/latest')
       .then(r => r.ok ? r.json() : null)
       .then(rel => {
@@ -994,13 +1385,17 @@
         if (!apk || !apk.browser_download_url) return;
         document.getElementById('nav-download').href = apk.browser_download_url;
         document.getElementById('hero-download').href = apk.browser_download_url;
+        document.getElementById('cta-download').href = apk.browser_download_url;
+        document.getElementById('cta-download').textContent = `Download APK (${rel.tag_name})`;
         document.getElementById('hero-download-label').textContent = `Download APK (${rel.tag_name})`;
-        document.getElementById('version-badge').textContent = `Latest Stable · ${rel.tag_name} · Android 12+ ARM64`;
+        const badge = document.querySelector('#version-badge span:last-child');
+        if (badge) badge.textContent = `Latest Stable · ${rel.tag_name} · Android 12+ ARM64`;
         const verInput = document.getElementById('issue-version');
         if (verInput) verInput.value = rel.tag_name;
       })
       .catch(() => {});
 
+    // Collapsible issue reporter
     let issueKind = 'bug';
     const issueToggleBtn = document.getElementById('issue-toggle-btn');
     const issueFormWrap = document.getElementById('issue-form-wrap');
@@ -1015,9 +1410,7 @@
       }
     }
     if (issueToggleBtn) {
-      issueToggleBtn.addEventListener('click', () => {
-        setIssueOpen(issueFormWrap && issueFormWrap.hidden);
-      });
+      issueToggleBtn.addEventListener('click', () => setIssueOpen(issueFormWrap && issueFormWrap.hidden));
     }
     if (issueCancelBtn) {
       issueCancelBtn.addEventListener('click', () => setIssueOpen(false));
@@ -1050,16 +1443,12 @@
           '',
           'Please do not include ROMs, BIOS files, passwords, or personal data.',
         ].join('\n');
-        const params = new URLSearchParams({
-          labels: issueKind,
-          title,
-          body,
-        });
-        const url = `https://github.com/waddey/ko/issues/new?${params.toString()}`;
-        window.open(url, '_blank', 'noopener');
+        const params = new URLSearchParams({ labels: issueKind, title, body });
+        window.open(`https://github.com/waddey/ko/issues/new?${params.toString()}`, '_blank', 'noopener');
       });
     }
 
+    // Copy buttons
     document.querySelectorAll('.copy-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const target = document.getElementById(btn.dataset.copy);
