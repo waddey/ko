@@ -37,13 +37,13 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 ## Screenshots
 
-| Retro Theme | Playful Theme | SNES Scaling | Settings & Search |
+| Quick Menu | Retro Theme | Playful Theme | SNES Scaling |
 | :---: | :---: | :---: | :---: |
-| <img src=".github/resources/ko-retro.png" alt="ko. Retro Theme" width="100%"> | <img src=".github/resources/ko-playful.png" alt="ko. Playful Theme" width="100%"> | <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> | <img src=".github/resources/ko-settings.png" alt="ko. Settings Search" width="100%"> |
+| <img src=".github/resources/ko-quickmenu.png" alt="ko. In-Game Quick Menu" width="100%"> | <img src=".github/resources/ko-retro.png" alt="ko. Retro Theme" width="100%"> | <img src=".github/resources/ko-playful.png" alt="ko. Playful Theme" width="100%"> | <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> |
 
-| Light Mode | AMOLED Black |
-| :---: | :---: |
-| <img src=".github/resources/ko-light.png" alt="ko. Light Mode" width="100%"> | <img src=".github/resources/ko-amoled.png" alt="ko. AMOLED Black" width="100%"> |
+| Light Mode | AMOLED Black | Settings & Display |
+| :---: | :---: | :---: |
+| <img src=".github/resources/ko-light.png" alt="ko. Light Mode" width="100%"> | <img src=".github/resources/ko-amoled.png" alt="ko. AMOLED Black" width="100%"> | <img src=".github/resources/ko-settings.png" alt="ko. Settings Display & UI" width="100%"> |
 
 ---
 
