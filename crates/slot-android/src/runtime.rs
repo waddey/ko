@@ -167,6 +167,8 @@ enum Input {
     DirectLaunch { uri: String, fresh: bool },
     /// Live video mode switch from the Kotlin pause menu (0=Actual, 1=Aspect, 2=Stretch).
     SetVideoMode(u8),
+    /// Live cheats list update from the Kotlin pause menu.
+    SetCheats(Vec<crate::cheats::Cheat>),
 }
 
 static INPUT: Mutex<VecDeque<Input>> = Mutex::new(VecDeque::new());
@@ -187,6 +189,18 @@ pub(crate) static LOW_RAM_OPTIONS: std::sync::atomic::AtomicU32 = std::sync::ato
 pub(crate) static USER_SHOW_FPS: AtomicBool = AtomicBool::new(false);
 pub(crate) static USER_FF_SPEED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 pub(crate) static ACTIVE_VIDEO_MODE: AtomicU8 = AtomicU8::new(0);
+
+#[derive(Clone)]
+pub(crate) struct ActiveCheatsCtx {
+    pub platform: Platform,
+    pub rom_path: PathBuf,
+    pub rom_stem: String,
+    pub title: String,
+    pub takes_cheats: bool,
+    pub option_cheats: Option<crate::cheats::Source>,
+    pub active: Vec<crate::cheats::Cheat>,
+}
+pub(crate) static ACTIVE_CHEATS: Mutex<Option<ActiveCheatsCtx>> = Mutex::new(None);
 pub(crate) static ANALOG_LEFT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_LEFT_Y: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_RIGHT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
@@ -2707,6 +2721,17 @@ impl Engine {
                     _ => VideoMode::Stretch,
                 };
                 self.set_video_mode_direct(vm);
+            }
+            Input::SetCheats(cheats) => {
+                if let Some(game) = self.game.as_mut() {
+                    if let Err(err) = game.set_cheats(cheats) {
+                        set_error_message("Couldn't change the cheats.", &err);
+                    }
+                    let active = game.cheats().to_vec();
+                    if let Some(ctx) = ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                        ctx.active = active;
+                    }
+                }
             }
             Input::UpdateProgress(percent) => {
                 if self.update_status == 3 {

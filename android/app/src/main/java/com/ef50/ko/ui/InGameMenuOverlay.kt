@@ -39,12 +39,18 @@ internal class InGameMenuOverlay(
     private val onSaveSlot: ((slotIndex: Int, onDone: (List<SaveSlotManager.SlotInfo>) -> Unit) -> Unit)? = null,
     private val onLoadSlot: ((slotIndex: Int) -> Unit)? = null,
     private val onDeleteSlot: ((slotIndex: Int, onDone: (List<SaveSlotManager.SlotInfo>) -> Unit) -> Unit)? = null,
+    private val onLoadCheats: ((onDone: (List<CheatSource>) -> Unit) -> Unit)? = null,
+    private val onToggleCheat: ((desc: String, code: String) -> Boolean)? = null,
+    private val onClearCheats: (() -> Unit)? = null,
     private val onVideoModeChanged: ((mode: Int) -> Unit)? = null,
     private val onBrightnessChanged: ((fraction: Float) -> Unit)? = null,
     private val onToggleMute: (() -> Boolean)? = null,
     private val onOpenKeyMapper: () -> Unit,
     private val onSaveAndExit: () -> Unit,
 ) : FrameLayout(context) {
+
+    data class CheatEntry(val desc: String, val code: String, var enabled: Boolean)
+    data class CheatSource(val label: String, val cheats: List<CheatEntry>)
 
     private companion object {
         val BRIGHTNESS_STEPS = floatArrayOf(-1f, 0.10f, 0.25f, 0.40f, 0.55f, 0.70f, 0.85f, 1.0f)
@@ -66,6 +72,11 @@ internal class InGameMenuOverlay(
     private var videoModeIdx = initialVideoMode.coerceIn(0, VIDEO_MODE_LABELS.lastIndex)
     private var muted = initialMuted
     private var showingSlots = false
+    private var showingCheats = false
+    private var cheatsLoading = false
+    private var cheatSources: List<CheatSource> = emptyList()
+    private var cheatSourceIdx = 0
+    private var cheatSelected = 0
     private var selected = 0
     private var slotSelected = 0
     private var slotActionIdx = 0 // 0=Save, 1=Load, 2=Delete
@@ -87,6 +98,8 @@ internal class InGameMenuOverlay(
     private val valueViews = HashMap<Int, TextView>()
     private val slotRowViews = ArrayList<LinearLayout>()
     private val slotActionViews = ArrayList<List<TextView>>()
+    private val cheatRowViews = ArrayList<LinearLayout>()
+    private val cheatValueViews = HashMap<Int, TextView>()
     private val items = ArrayList<Item>()
 
     init {
@@ -219,9 +232,30 @@ internal class InGameMenuOverlay(
             items.add(Item(R.drawable.ic_ui_layers, AppStrings.t("pause_slots"), "Manual Slots 1-4 with thumbnails") {
                 slots = onListSlots.invoke()
                 showingSlots = true
+                showingCheats = false
                 slotSelected = 0
                 slotActionIdx = 0
                 renderSlots()
+            })
+        }
+        if (onLoadCheats != null) {
+            items.add(Item(R.drawable.ic_ui_star, AppStrings.t("pause_cheats"), "Built-in codes & CustomCheats") {
+                showingCheats = true
+                showingSlots = false
+                cheatsLoading = true
+                cheatSourceIdx = 0
+                cheatSelected = 0
+                cheatSources = emptyList()
+                renderCheats()
+                onLoadCheats.invoke { loaded ->
+                    if (showingCheats) {
+                        cheatsLoading = false
+                        cheatSources = loaded
+                        cheatSourceIdx = 0
+                        cheatSelected = 0
+                        renderCheats()
+                    }
+                }
             })
         }
         if (onVideoModeChanged != null) {
@@ -264,10 +298,31 @@ internal class InGameMenuOverlay(
         items.add(Item(R.drawable.ic_ui_power, AppStrings.t("pause_exit"), "Return to lightweight UI", danger = true) { onSaveAndExit() })
     }
 
+    private fun scrollToRow(row: View?, forceTop: Boolean = false) {
+        bodyScroll.post {
+            if (forceTop || row == null) {
+                bodyScroll.scrollTo(0, 0)
+                return@post
+            }
+            val viewH = bodyScroll.height
+            if (viewH <= 0) return@post
+            val pad = dp(context, 10)
+            val top = row.top - pad
+            val bottom = row.bottom + pad
+            val curY = bodyScroll.scrollY
+            if (top < curY) {
+                bodyScroll.smoothScrollTo(0, top.coerceAtLeast(0))
+            } else if (bottom > curY + viewH) {
+                bodyScroll.smoothScrollTo(0, (bottom - viewH).coerceAtLeast(0))
+            }
+        }
+    }
+
     private fun renderMain() {
         val pausedTxt = AppStrings.t("pause_title")
         headLabel.text = if (sleepTimerLabel.isNotEmpty()) "$pausedTxt  ·  $sleepTimerLabel" else pausedTxt
         bodyBox.removeAllViews()
+        bodyScroll.scrollTo(0, 0)
         rowViews.clear()
         valueViews.clear()
 
@@ -322,6 +377,7 @@ internal class InGameMenuOverlay(
         headLabel.text = "SAVE STATES  ·  SLOTS 1-4"
         hintText.text = "Left / Right: Save, Load, Del"
         bodyBox.removeAllViews()
+        bodyScroll.scrollTo(0, 0)
         slotRowViews.clear()
         slotActionViews.clear()
 
@@ -449,6 +505,187 @@ internal class InGameMenuOverlay(
         }
     }
 
+    private fun renderCheats() {
+        val curSource = cheatSources.getOrNull(cheatSourceIdx)
+        headLabel.text = if (curSource != null && cheatSources.size > 1) {
+            "${AppStrings.t("pause_cheats").uppercase(Locale.ROOT)}  ·  ${curSource.label.uppercase(Locale.ROOT)} (${cheatSourceIdx + 1}/${cheatSources.size})"
+        } else if (curSource != null) {
+            "${AppStrings.t("pause_cheats").uppercase(Locale.ROOT)}  ·  ${curSource.label.uppercase(Locale.ROOT)}"
+        } else {
+            AppStrings.t("pause_cheats").uppercase(Locale.ROOT)
+        }
+        hintText.text = when {
+            cheatsLoading -> "Loading cheats..."
+            cheatSources.size > 1 -> "L1/R1: File  ·  Y: All Off"
+            else -> "A: Toggle  ·  Y: All Off"
+        }
+        bodyBox.removeAllViews()
+        bodyScroll.scrollTo(0, 0)
+        cheatRowViews.clear()
+        cheatValueViews.clear()
+
+        if (cheatsLoading) {
+            bodyBox.addView(TextView(context).apply {
+                text = "Loading cheats..."
+                styleBody(13f, ConsoleTheme.inkSecondary)
+                setPadding(dp(context, 14), dp(context, 18), dp(context, 14), dp(context, 18))
+            })
+            return
+        }
+
+        if (cheatSources.size > 1) {
+            val tabRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, 0, 0, dp(context, 8))
+            }
+            cheatSources.forEachIndexed { idx, src ->
+                val active = idx == cheatSourceIdx
+                val pill = TextView(context).apply {
+                    text = src.label
+                    styleLabel(10f, if (active) ConsoleTheme.bg else ConsoleTheme.inkSecondary)
+                    background = if (active) {
+                        ConsoleTheme.pillBg(context, ConsoleTheme.accent)
+                    } else {
+                        ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.border, 1f)
+                    }
+                    setPadding(dp(context, 10), dp(context, 5), dp(context, 10), dp(context, 5))
+                    setOnClickListener {
+                        cheatSourceIdx = idx
+                        cheatSelected = 0
+                        renderCheats()
+                    }
+                }
+                tabRow.addView(pill, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(context, 6) })
+            }
+            bodyBox.addView(tabRow, LinearLayout.LayoutParams(-1, -2))
+        }
+
+        val entries = curSource?.cheats.orEmpty()
+        if (entries.isEmpty()) {
+            val emptyCol = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(context, 14), dp(context, 12), dp(context, 14), dp(context, 12))
+            }
+            emptyCol.addView(TextView(context).apply {
+                text = "No cheats available for this game"
+                styleBody(13f, ConsoleTheme.ink, bold = true)
+            })
+            emptyCol.addView(TextView(context).apply {
+                text = "Add RetroArch .cht files in CustomCheats/<system>/"
+                styleLabel(10.5f, ConsoleTheme.inkMuted)
+                setPadding(0, dp(context, 4), 0, 0)
+            })
+            bodyBox.addView(emptyCol, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 8) })
+        } else {
+            entries.forEachIndexed { idx, entry ->
+                val row = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9))
+                    setOnClickListener {
+                        cheatSelected = idx
+                        toggleCheatEntry(idx)
+                    }
+                }
+                val descView = TextView(context).apply {
+                    text = entry.desc
+                    styleBody(12.5f, ConsoleTheme.ink)
+                    maxLines = 2
+                    ellipsize = TextUtils.TruncateAt.END
+                }
+                row.addView(descView, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(context, 8) })
+                val pill = TextView(context).apply {
+                    text = if (entry.enabled) AppStrings.t("on") else AppStrings.t("off")
+                    styleLabel(10f, if (entry.enabled) ConsoleTheme.bg else ConsoleTheme.inkMuted)
+                    background = if (entry.enabled) {
+                        ConsoleTheme.pillBg(context, ConsoleTheme.success)
+                    } else {
+                        ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.border, 1f)
+                    }
+                    setPadding(dp(context, 9), dp(context, 4), dp(context, 9), dp(context, 4))
+                }
+                cheatValueViews[idx] = pill
+                row.addView(pill)
+                cheatRowViews.add(row)
+                bodyBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 4) })
+            }
+        }
+
+        val anyOn = cheatSources.any { s -> s.cheats.any { it.enabled } }
+        if (anyOn && onClearCheats != null) {
+            val clearRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9))
+                tag = "clear_all"
+                setOnClickListener {
+                    clearAllCheats()
+                }
+            }
+            clearRow.addView(ConsoleTheme.iconView(context, R.drawable.ic_ui_close, 16, ConsoleTheme.warning))
+            clearRow.addView(TextView(context).apply {
+                text = "Disable All Cheats"
+                styleBody(12.5f, ConsoleTheme.warning, bold = true)
+                setPadding(dp(context, 8), 0, 0, 0)
+            })
+            cheatRowViews.add(clearRow)
+            bodyBox.addView(clearRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 4); bottomMargin = dp(context, 2) })
+        }
+
+        val backRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9))
+            tag = "back"
+            setOnClickListener {
+                showingCheats = false
+                renderMain()
+            }
+        }
+        backRow.addView(ConsoleTheme.iconView(context, R.drawable.ic_ui_close, 16, ConsoleTheme.inkSecondary))
+        backRow.addView(TextView(context).apply {
+            text = "Back to Pause Menu"
+            styleBody(12.5f, ConsoleTheme.inkSecondary, bold = true)
+            setPadding(dp(context, 8), 0, 0, 0)
+        })
+        cheatRowViews.add(backRow)
+        bodyBox.addView(backRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 2) })
+        cheatSelected = cheatSelected.coerceIn(0, (cheatRowViews.size - 1).coerceAtLeast(0))
+        updateCheatFocus()
+    }
+
+    private fun toggleCheatEntry(idx: Int) {
+        val entries = cheatSources.getOrNull(cheatSourceIdx)?.cheats ?: return
+        val entry = entries.getOrNull(idx) ?: return
+        val nowOn = onToggleCheat?.invoke(entry.desc, entry.code) ?: return
+        if (nowOn && entry.code.startsWith("option:")) {
+            val optKey = entry.code.substringAfter("option:").substringBefore('=')
+            cheatSources.forEach { src ->
+                src.cheats.forEach { c ->
+                    if (c !== entry && c.code.startsWith("option:$optKey=")) {
+                        c.enabled = false
+                    }
+                }
+            }
+        }
+        entry.enabled = nowOn
+        renderCheats()
+    }
+
+    private fun clearAllCheats() {
+        onClearCheats?.invoke()
+        cheatSources.forEach { src -> src.cheats.forEach { it.enabled = false } }
+        cheatSelected = 0
+        renderCheats()
+    }
+
+    private fun updateCheatFocus() {
+        cheatRowViews.forEachIndexed { idx, row ->
+            row.background = ConsoleTheme.rowBg(context, idx == cheatSelected)
+        }
+        scrollToRow(cheatRowViews.getOrNull(cheatSelected), forceTop = (cheatSelected == 0))
+    }
+
     private fun updateFocus() {
         rowViews.forEachIndexed { idx, row ->
             row.background = ConsoleTheme.rowBg(context, idx == selected)
@@ -459,11 +696,7 @@ internal class InGameMenuOverlay(
         } else {
             "START + SELECT - Go Home"
         }
-        bodyScroll.post {
-            rowViews.getOrNull(selected)?.let { r ->
-                bodyScroll.smoothScrollTo(0, (r.top - dp(context, 40)).coerceAtLeast(0))
-            }
-        }
+        scrollToRow(rowViews.getOrNull(selected), forceTop = (selected == 0))
     }
 
     private fun updateSlotFocus() {
@@ -491,9 +724,93 @@ internal class InGameMenuOverlay(
                 }
             }
         }
+        scrollToRow(slotRowViews.getOrNull(slotSelected), forceTop = (slotSelected == 0))
     }
 
     fun handleKey(keyCode: Int): Boolean {
+        if (showingCheats) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    if (cheatSelected > 0) {
+                        cheatSelected--
+                        ConsoleTheme.hapticTick(this)
+                        updateCheatFocus()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (cheatSelected < cheatRowViews.lastIndex) {
+                        cheatSelected++
+                        ConsoleTheme.hapticTick(this)
+                        updateCheatFocus()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_L2 -> {
+                    if (cheatRowViews.isNotEmpty()) {
+                        cheatSelected = (cheatSelected - 6).coerceAtLeast(0)
+                        ConsoleTheme.hapticTick(this)
+                        updateCheatFocus()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_R2 -> {
+                    if (cheatRowViews.isNotEmpty()) {
+                        cheatSelected = (cheatSelected + 6).coerceAtMost(cheatRowViews.lastIndex)
+                        ConsoleTheme.hapticTick(this)
+                        updateCheatFocus()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_L1 -> {
+                    if (cheatSources.size > 1) {
+                        cheatSourceIdx = (cheatSourceIdx + cheatSources.size - 1) % cheatSources.size
+                        cheatSelected = 0
+                        ConsoleTheme.hapticTick(this)
+                        renderCheats()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_R1 -> {
+                    if (cheatSources.size > 1) {
+                        cheatSourceIdx = (cheatSourceIdx + 1) % cheatSources.size
+                        cheatSelected = 0
+                        ConsoleTheme.hapticTick(this)
+                        renderCheats()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_Y -> {
+                    if (onClearCheats != null && cheatSources.any { s -> s.cheats.any { it.enabled } }) {
+                        ConsoleTheme.hapticTick(this)
+                        clearAllCheats()
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> {
+                    val row = cheatRowViews.getOrNull(cheatSelected) ?: return true
+                    when (row.tag) {
+                        "back" -> {
+                            showingCheats = false
+                            renderMain()
+                        }
+                        "clear_all" -> clearAllCheats()
+                        else -> toggleCheatEntry(cheatSelected)
+                    }
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK -> {
+                    showingCheats = false
+                    renderMain()
+                    return true
+                }
+                KeyEvent.KEYCODE_BUTTON_MODE, KeyEvent.KEYCODE_BUTTON_START -> {
+                    onResume()
+                    return true
+                }
+            }
+            return true
+        }
         if (showingSlots) {
             when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP -> {

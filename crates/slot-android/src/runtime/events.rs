@@ -433,6 +433,7 @@ impl Engine {
         self.link_identity = None;
         self.link_mode_override = None;
         self.game_emulation = None;
+        *ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner()) = None;
         *REQUEST.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 

@@ -2,6 +2,12 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.3 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Fix Save State Slot 1 Clipping:** Reset scroll position to the top when entering Pause Menu sub-views and scroll only when a focused row leaves the visible viewport, keeping **Slot 1** fully visible.
+- **Live Pause Menu Cheats:** Added **Cheats** directly inside the modern in-game pause menu, supporting built-in libretro-database `.cht.z` packs, FinalBurn Neo `.ini` option cheats, and `CustomCheats/<system>/*.cht`, with source tabs (`L1`/`R1`), 6-row paging (`L2`/`R2`), `Y` Disable All shortcut, and all 10 UI languages.
+- **Arcade (FBNeo) Note:** If FBNeo reports `"This game is known but one of your romsets is missing files for THIS VERSION of FBNeo"`, use **FBNeo v1.0.0.3 Non-Merged** romsets and place required BIOS zips (such as `qsound_hle.zip` for CPS1/CPS2 or `neogeo.zip` for Neo Geo) in your ROM folder, then run **Refresh Library**.
+
 ## v1.5.0-beta.2 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Pause Menu Screen Size:** Added **Screen Size** (`INTEGER` / `ORIGINAL` / `STRETCH`) right above **Screen Brightness** in the in-game pause menu, synced live with the GL thread and saved per game (`Config/video_mode.ini`), including Stretch support for GBA and all 10 UI languages.

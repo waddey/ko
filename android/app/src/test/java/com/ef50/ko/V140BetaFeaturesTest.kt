@@ -125,6 +125,8 @@ class V140BetaFeaturesTest {
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.1-arm64.apk", "1.5.0-beta.1"))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.1", "1.5.0-beta.2", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.2-arm64.apk", "1.5.0-beta.2"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.2", "1.5.0-beta.3", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.3-arm64.apk", "1.5.0-beta.3"))
     }
 
     @Test
@@ -132,6 +134,8 @@ class V140BetaFeaturesTest {
         for (lang in AppLanguage.entries.filter { it != AppLanguage.SYSTEM }) {
             val label = AppStrings.t("pause_screen_size", lang)
             assertTrue("Missing pause_screen_size for $lang", label.isNotBlank() && label != "pause_screen_size")
+            val cheatsLabel = AppStrings.t("pause_cheats", lang)
+            assertTrue("Missing pause_cheats for $lang", cheatsLabel.isNotBlank() && cheatsLabel != "pause_cheats")
         }
         val fakeZip = ByteArray(32).also {
             it[0] = 'P'.code.toByte()

@@ -1439,6 +1439,44 @@ internal fun MainActivity.showInGameMenu() {
                 }
             }
         } else null,
+        onLoadCheats = { onDone ->
+            organizerWorker.execute {
+                val sources = runCatching {
+                    val raw = nativeListCheatsJson()
+                    val obj = JSONObject(raw)
+                    val arr = obj.optJSONArray("sources") ?: org.json.JSONArray()
+                    val out = ArrayList<InGameMenuOverlay.CheatSource>()
+                    for (i in 0 until arr.length()) {
+                        val s = arr.optJSONObject(i) ?: continue
+                        val label = s.optString("label", "Cheats")
+                        val cArr = s.optJSONArray("cheats") ?: continue
+                        val list = ArrayList<InGameMenuOverlay.CheatEntry>(cArr.length())
+                        for (j in 0 until cArr.length()) {
+                            val c = cArr.optJSONObject(j) ?: continue
+                            val desc = c.optString("desc")
+                            val code = c.optString("code")
+                            if (desc.isNotBlank() && code.isNotBlank()) {
+                                list.add(InGameMenuOverlay.CheatEntry(desc, code, c.optBoolean("on", false)))
+                            }
+                        }
+                        if (list.isNotEmpty()) out.add(InGameMenuOverlay.CheatSource(label, list))
+                    }
+                    out
+                }.getOrDefault(emptyList())
+                runOnUiThread {
+                    if (!isDestroyed) onDone(sources)
+                }
+            }
+        },
+        onToggleCheat = { desc, code ->
+            val on = runCatching { nativeToggleCheat(desc, code) }.getOrDefault(false)
+            wakeCarouselRender()
+            on
+        },
+        onClearCheats = {
+            runCatching { nativeClearCheats() }
+            wakeCarouselRender()
+        },
         onVideoModeChanged = { mode ->
             runCatching { nativeSetVideoMode(mode) }
             wakeCarouselRender()
