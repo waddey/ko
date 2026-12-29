@@ -43,6 +43,8 @@ internal class SlotModalDialog(
     private var messageText: TextView? = null
     /** Rows whose value Left / Right (or A) change: the value's step. */
     private val choices = HashMap<TextView, (Int) -> Unit>()
+    /** Explicitly tracked selection so D-pad never loses highlight in touch mode. */
+    private var focusedTarget: View? = null
     private var onL1: (() -> Unit)? = null
     private var onR1: (() -> Unit)? = null
     private lateinit var legend: LinearLayout
@@ -72,7 +74,7 @@ internal class SlotModalDialog(
                         // and its text stay (Siham 2026-11-09).
                         val imeShown = window?.decorView?.rootWindowInsets
                             ?.isVisible(WindowInsets.Type.ime()) == true
-                        val focus = currentFocus
+                        val focus = focusedTarget?.takeIf { it in focusTargets() } ?: currentFocus
                         if (imeShown && focus is EditText) {
                             hideIme(focus)
                         } else dismiss()
@@ -88,19 +90,22 @@ internal class SlotModalDialog(
                     }
                 }
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    if (event.action == KeyEvent.ACTION_DOWN &&
-                        event.repeatCount == 0 && !busy) {
-                        moveFocus(if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1)
+                    if (event.action == KeyEvent.ACTION_DOWN && !busy) {
+                        moveFocus(
+                            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) 1 else -1,
+                            wrap = event.repeatCount == 0,
+                        )
                     }
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    val focus = focusedTarget?.takeIf { it in focusTargets() } ?: currentFocus
                     // Preserve editing/cursor semantics when IME has focus.
-                    if (currentFocus is EditText) return super.dispatchKeyEvent(event)
+                    if (focus is EditText) return super.dispatchKeyEvent(event)
                     if (event.action == KeyEvent.ACTION_DOWN &&
                         event.repeatCount == 0 && !busy) {
                         val step = if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) 1 else -1
-                        val choice = (currentFocus as? TextView)?.let { choices[it] }
+                        val choice = (focus as? TextView)?.let { choices[it] }
                         if (choice != null) choice(step) else moveFocus(step)
                     }
                     return true
@@ -108,7 +113,7 @@ internal class SlotModalDialog(
                 KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER -> {
                     if (event.action == KeyEvent.ACTION_DOWN &&
                         event.repeatCount == 0 && !busy) {
-                        val focus = currentFocus
+                        val focus = focusedTarget?.takeIf { it in focusTargets() } ?: currentFocus
                         if (focus is EditText) {
                             focus.requestFocus()
                             val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE)
@@ -135,6 +140,9 @@ internal class SlotModalDialog(
     private val body = LinearLayout(activity).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(2), dp(4), dp(2), dp(4))
+    }
+    private val formBox = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
     }
     private val scroll = ScrollView(activity).apply {
         isVerticalScrollBarEnabled = false
@@ -163,44 +171,75 @@ internal class SlotModalDialog(
         }
     }
 
-    private fun moveFocus(delta: Int) {
+    private fun applyTargetFocusStyle(view: View, focused: Boolean) {
+        if (view !in buttons) return
+        val tv = view as? TextView ?: return
+        view.background = SlotUi.rowBackground(activity, focused)
+        if (choices.containsKey(tv)) {
+            tv.setTextColor(if (focused) SlotUi.menuInk else SlotUi.menuMuted)
+        } else {
+            tv.setTextColor(if (focused) ConsoleTheme.ink else ConsoleTheme.inkSecondary)
+        }
+    }
+
+    private fun scrollTargetIntoView(target: View, forceTop: Boolean) {
+        scroll.post {
+            if (forceTop) {
+                scroll.smoothScrollTo(0, 0)
+                return@post
+            }
+            val content = scroll.getChildAt(0) ?: return@post
+            var top = 0
+            var node: View? = target
+            while (node != null && node !== content) {
+                top += node.top
+                node = node.parent as? View
+            }
+            if (node !== content) return@post
+            val bottom = top + target.height
+            val sy = scroll.scrollY
+            val vh = scroll.height
+            if (vh <= 0) return@post
+            val pad = dp(12)
+            if (top - pad < sy) scroll.smoothScrollTo(0, (top - pad).coerceAtLeast(0))
+            else if (bottom + pad > sy + vh) scroll.smoothScrollTo(0, (bottom + pad - vh).coerceAtLeast(0))
+        }
+    }
+
+    private fun setFocusedTarget(target: View?, scrollIntoView: Boolean = true) {
+        val prev = focusedTarget
+        focusedTarget = target
+        buttons.forEach { applyTargetFocusStyle(it, it === target) }
+        if (prev is EditText && target !is EditText) {
+            hideIme(prev)
+            prev.clearFocus()
+        }
+        if (target is EditText) {
+            target.requestFocus()
+        }
+        if (scrollIntoView && target != null) {
+            val first = focusTargets().firstOrNull()
+            scrollTargetIntoView(target, forceTop = (target === first))
+        }
+    }
+
+    private fun moveFocus(delta: Int, wrap: Boolean = true) {
         val items = focusTargets()
         if (items.isEmpty()) return
         if (items.size <= 1) {
             // Single-button info dialogs (e.g., Credits): D-pad scrolls the content smoothly.
             scroll.smoothScrollBy(0, delta * dp(110))
-            items.firstOrNull()?.requestFocus()
+            setFocusedTarget(items.firstOrNull(), scrollIntoView = false)
             return
         }
-        val prev = dialog.currentFocus
+        val prev = focusedTarget?.takeIf { it in items } ?: dialog.currentFocus
         val active = items.indexOf(prev)
-        val next = if (active < 0) 0
-            else (active + delta + items.size) % items.size
-        val target = items[next]
-        if (prev is EditText && target !is EditText) {
-            hideIme(prev)
+        val next = when {
+            active < 0 -> 0
+            wrap -> (active + delta + items.size) % items.size
+            else -> (active + delta).coerceIn(0, items.lastIndex)
         }
-        target.requestFocus()
-        if (next == 0) {
-            scroll.post { scroll.smoothScrollTo(0, 0) }
-        } else {
-            scroll.post {
-                val content = scroll.getChildAt(0) ?: return@post
-                var top = 0
-                var node: View? = target
-                while (node != null && node !== content) {
-                    top += node.top
-                    node = node.parent as? View
-                }
-                if (node !== content) return@post
-                val bottom = top + target.height
-                val sy = scroll.scrollY
-                val vh = scroll.height
-                val pad = dp(12)
-                if (top - pad < sy) scroll.smoothScrollTo(0, (top - pad).coerceAtLeast(0))
-                else if (bottom + pad > sy + vh) scroll.smoothScrollTo(0, bottom + pad - vh)
-            }
-        }
+        setFocusedTarget(items[next], scrollIntoView = true)
     }
 
     /** Hints' gap: 35 where they fit, down to 18 on a narrow screen; still
@@ -261,10 +300,11 @@ internal class SlotModalDialog(
             messageText = text
             body.addView(text)
         }
+        body.addView(formBox, LinearLayout.LayoutParams(-1, -2))
         body.addView(errorText)
+        body.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         scroll.addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))
         card.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         legend = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -296,7 +336,7 @@ internal class SlotModalDialog(
         val fieldHeight = if (isRaLogin) SlotUi.menuPixel(activity, 45) else dp(48)
         val fieldGap = if (isRaLogin) SlotUi.menuPixel(activity, 16) else dp(10)
         val caption = SlotUi.label(activity, label, 13f, SlotUi.menuMuted)
-        body.addView(caption,
+        formBox.addView(caption,
             LinearLayout.LayoutParams(-1, labelHeight).apply {
                 topMargin = if (isRaLogin) SlotUi.menuPixel(activity, 3) else dp(4)
                 // Give USERNAME/PASSWORD visible breathing room above the box.
@@ -315,14 +355,15 @@ internal class SlotModalDialog(
             field.includeFontPadding = false
         }
         field.contentDescription = label
-        body.addView(field, LinearLayout.LayoutParams(-1, fieldHeight).apply {
+        field.setOnFocusChangeListener { view, focused ->
+            if (focused) setFocusedTarget(view, scrollIntoView = false)
+        }
+        formBox.addView(field, LinearLayout.LayoutParams(-1, fieldHeight).apply {
             bottomMargin = fieldGap
         })
         fields.add(field)
         fieldLabels[field] = caption
         if (password) secretFields.add(field)
-        body.removeView(errorText)
-        body.addView(errorText)
         return field
     }
 
@@ -334,10 +375,18 @@ internal class SlotModalDialog(
             isClickable = true
             contentDescription = label
             setOnFocusChangeListener { view, focused ->
-                view.background = SlotUi.rowBackground(activity, focused)
-                setTextColor(if (focused) ConsoleTheme.ink else ConsoleTheme.inkSecondary)
+                if (focused) {
+                    setFocusedTarget(view, scrollIntoView = false)
+                } else {
+                    applyTargetFocusStyle(view, focused = (focusedTarget === view))
+                }
             }
-            setOnClickListener { if (!busy) onClick() }
+            setOnClickListener {
+                if (!busy) {
+                    setFocusedTarget(this, scrollIntoView = false)
+                    onClick()
+                }
+            }
         }
         actions.addView(button, LinearLayout.LayoutParams(-1, dp(42)).apply {
             bottomMargin = dp(4)
@@ -358,8 +407,11 @@ internal class SlotModalDialog(
             isFocusable = true
             contentDescription = label
             setOnFocusChangeListener { view, focused ->
-                view.background = SlotUi.rowBackground(activity, focused)
-                setTextColor(if (focused) SlotUi.menuInk else SlotUi.menuMuted)
+                if (focused) {
+                    setFocusedTarget(view, scrollIntoView = false)
+                } else {
+                    applyTargetFocusStyle(view, focused = (focusedTarget === view))
+                }
             }
         }
         fun show() { row.text = "$label   < ${values[index]} >" }
@@ -369,10 +421,14 @@ internal class SlotModalDialog(
             show()
             onChange(index)
         }
-        body.addView(row, LinearLayout.LayoutParams(-1, SlotUi.menuPixel(activity, 46)))
+        row.setOnClickListener {
+            if (!busy) {
+                setFocusedTarget(row, scrollIntoView = false)
+                choices[row]?.invoke(1)
+            }
+        }
+        formBox.addView(row, LinearLayout.LayoutParams(-1, SlotUi.menuPixel(activity, 46)))
         buttons.add(row)
-        body.removeView(errorText)
-        body.addView(errorText)
         return row
     }
 
@@ -398,7 +454,9 @@ internal class SlotModalDialog(
         val state = if (visible) View.VISIBLE else View.GONE
         field.visibility = state
         fieldLabels[field]?.visibility = state
-        if (!visible && dialog.currentFocus == field) focusTargets().firstOrNull()?.requestFocus()
+        if (!visible && (dialog.currentFocus == field || focusedTarget == field)) {
+            setFocusedTarget(focusTargets().firstOrNull(), scrollIntoView = true)
+        }
     }
 
     /** L1 and R1 switch a form's modes; the legend names them in place of
@@ -419,16 +477,7 @@ internal class SlotModalDialog(
 
     /** The first field or button shown, focused. */
     fun focusFirst() {
-        focusTargets().firstOrNull()?.let(::focusStart)
-    }
-
-    /** A page of buttons only (RomM's account page) opened with nothing
-     *  selected when Android was in touch mode, where a plain button can't
-     *  take focus (Siham 2026-11-10): the first one is made able to. */
-    private fun focusStart(view: View) {
-        if (view.requestFocus()) return
-        view.isFocusableInTouchMode = true
-        view.requestFocus()
+        setFocusedTarget(focusTargets().firstOrNull(), scrollIntoView = true)
     }
 
     fun setError(message: String) {
@@ -456,13 +505,12 @@ internal class SlotModalDialog(
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         }
         // Safe first choice on confirmations; first editable field on forms.
-        // The initial focused EditText must not rely on D-pad scrolling to
-        // finish its layout. Start at the top after all inputs are measured.
+        // Start at the top after all inputs and buttons are measured.
         scroll.post { scroll.scrollTo(0, 0) }
-        (fields.firstOrNull { it.visibility == View.VISIBLE } ?: buttons.firstOrNull())?.let { first ->
-            focusStart(first)
-            // A window not laid out yet can refuse it: once more after.
-            first.post { if (dialog.currentFocus == null) focusStart(first) }
+        val first = fields.firstOrNull { it.visibility == View.VISIBLE } ?: buttons.firstOrNull()
+        setFocusedTarget(first, scrollIntoView = false)
+        if (first is EditText) {
+            first.post { if (dialog.currentFocus == null) first.requestFocus() }
         }
     }
 

@@ -178,6 +178,9 @@ static REQUEST: Mutex<Option<String>> = Mutex::new(None);
 /// Defaults to `true` in production builds and `false` under `#[cfg(test)]`
 /// so headless Classic GL render/menu regression tests exercise the full pipeline.
 pub(crate) static KOTLIN_UI_MODE: AtomicBool = AtomicBool::new(!cfg!(test));
+/// True while the translucent Kotlin pause menu or key mapper is open over a running game.
+/// Keeps the paused frame renderable for live shader/bezel/video-mode previews without stepping the core.
+pub(crate) static KOTLIN_PAUSE_OVERLAY: AtomicBool = AtomicBool::new(false);
 /// Settings > Systems > Android's options as MainAndroidGames reads them
 /// (settings::android_options).
 pub(crate) static ANDROID_OPTIONS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
@@ -2924,6 +2927,7 @@ impl Engine {
         // A game on screen, no menu or polaroid over it: Android keeps the
         // screen on (MainActivity.keepScreenOn).
         let unpaused = self.game.is_some() && matches!(self.overlay, ShelfOverlay::None)
+            && !KOTLIN_PAUSE_OVERLAY.load(Ordering::Acquire)
             && self.polaroids.is_none() && !self.exiting_screen && !self.lid_covered;
         GAME_UNPAUSED.store(unpaused, Ordering::Release);
         if self.game.is_some() || self.inserted ||
@@ -3230,6 +3234,23 @@ impl Engine {
                     .is_some_and(|game| game.undo_available())
                     .then_some("undo"));
                 p.draw(None, Printed::default(), None, Printed::default(), &mut commands);
+            }
+            self.gpu.fit(self.size);
+            self.gpu.begin_frame();
+            self.gpu.draw_list(&commands);
+            self.gpu.end_frame(self.size);
+            return;
+        }
+        if self.game.is_some() && KOTLIN_PAUSE_OVERLAY.load(Ordering::Acquire) {
+            if let Some(game) = self.game.as_mut() { game.set_link_paused(true); }
+            self.game_accum = 0.0;
+            let bezel = self.game_bezel();
+            let mut commands = vec![Draw::Game];
+            if let Some((tex, [x, y, w, h])) = bezel {
+                commands.push(Draw::Tex { x, y, w, h, tex, alpha: 1.0 });
+            }
+            if let Some(session) = self.game.as_ref().filter(|s| s.core_kind() == Core::PokeDaisy) {
+                self.pokedaisy_hud.draw(self.gpu.game_rect(), session.frame_size(), &mut commands);
             }
             self.gpu.fit(self.size);
             self.gpu.begin_frame();

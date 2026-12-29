@@ -340,6 +340,7 @@ internal class ConsoleSettingsOverlay(
                     activeCat = idx
                     selectedRow = 0
                     focusInRight = true
+                    if (changed) rightScroll.scrollTo(0, 0)
                     rebuildRail()
                     rebuildRight()
                     if (changed) animatePaneTransition(if (idx > prev) 1 else -1)
@@ -525,6 +526,18 @@ internal class ConsoleSettingsOverlay(
             val tint = if (selected) ConsoleTheme.accent else ConsoleTheme.inkSecondary
             icon?.imageTintList = android.content.res.ColorStateList.valueOf(tint)
             label?.setTextColor(if (selected) ConsoleTheme.ink else ConsoleTheme.inkSecondary)
+        }
+        catViews.getOrNull(activeCat)?.let { target ->
+            railScroll.post {
+                val top = target.top
+                val bottom = target.bottom
+                val sy = railScroll.scrollY
+                val vh = railScroll.height
+                if (vh <= 0) return@post
+                val pad = dp(context, 10)
+                if (top - pad < sy) railScroll.smoothScrollTo(0, (top - pad).coerceAtLeast(0))
+                else if (bottom + pad > sy + vh) railScroll.smoothScrollTo(0, (bottom + pad - vh).coerceAtLeast(0))
+            }
         }
     }
 
@@ -1866,7 +1879,15 @@ internal class ConsoleSettingsOverlay(
                 setPadding(0, dp(context, 2), 0, dp(context, 12))
             })
         }
-        val scroll = ScrollView(context).apply {
+        val maxListHeight = (resources.displayMetrics.heightPixels * 0.52f).toInt().coerceAtLeast(dp(context, 160))
+        val scroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(
+                    widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(maxListHeight, MeasureSpec.AT_MOST),
+                )
+            }
+        }.apply {
             isFocusable = false
             isFocusableInTouchMode = false
             isVerticalScrollBarEnabled = false
@@ -1916,16 +1937,9 @@ internal class ConsoleSettingsOverlay(
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 4) })
         }
         scroll.addView(list)
-        val maxListHeight = (resources.displayMetrics.heightPixels * 0.52f).toInt().coerceAtLeast(dp(context, 160))
         card.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
             weight = 0f
         })
-        scroll.post {
-            if (scroll.height > maxListHeight) {
-                scroll.layoutParams = (scroll.layoutParams as LinearLayout.LayoutParams).apply { height = maxListHeight }
-                scroll.requestLayout()
-            }
-        }
         choicePickerScroll = scroll
 
         val hints = LinearLayout(context).apply {
@@ -2075,6 +2089,7 @@ internal class ConsoleSettingsOverlay(
                     val delta = if (effective == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1
                     activeCat = (activeCat + delta + Cat.entries.size) % Cat.entries.size
                     selectedRow = 0
+                    rightScroll.scrollTo(0, 0)
                     rebuildRail()
                     rebuildRight()
                     animatePaneTransition(delta)
@@ -2093,6 +2108,7 @@ internal class ConsoleSettingsOverlay(
                     if (activeCat > 0) {
                         activeCat--
                         selectedRow = 0
+                        rightScroll.scrollTo(0, 0)
                         ConsoleTheme.hapticTick(this)
                         rebuildRail()
                         rebuildRight()
@@ -2110,6 +2126,7 @@ internal class ConsoleSettingsOverlay(
                     if (activeCat < Cat.entries.size - 1) {
                         activeCat++
                         selectedRow = 0
+                        rightScroll.scrollTo(0, 0)
                         ConsoleTheme.hapticTick(this)
                         rebuildRail()
                         rebuildRight()
@@ -2169,6 +2186,7 @@ internal class ConsoleSettingsOverlay(
                 if (searchVisible) toggleSearch(false)
                 activeCat = (activeCat - 1 + Cat.entries.size) % Cat.entries.size
                 selectedRow = 0
+                rightScroll.scrollTo(0, 0)
                 rebuildRail()
                 rebuildRight()
                 animatePaneTransition(-1)
@@ -2178,6 +2196,7 @@ internal class ConsoleSettingsOverlay(
                 if (searchVisible) toggleSearch(false)
                 activeCat = (activeCat + 1) % Cat.entries.size
                 selectedRow = 0
+                rightScroll.scrollTo(0, 0)
                 rebuildRail()
                 rebuildRight()
                 animatePaneTransition(1)

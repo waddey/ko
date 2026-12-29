@@ -219,9 +219,7 @@ internal object NativeDisplaySettings {
     fun blendingOptions(): List<Option> = BLENDING
 
     fun defaultShader(platform: String): String = when (platform.lowercase(Locale.ROOT)) {
-        "gba", "gb", "gbc" -> "lcd3x"
-        "gg", "ngp", "lynx" -> "lcdgridv2"
-        "ws" -> "lcd1x"
+        "gba", "gb", "gbc", "gg", "ngp", "lynx", "ws" -> "lcd3x"
         "pokemini", "pico8" -> "off"
         else -> "zfastcrt"
     }
@@ -229,7 +227,7 @@ internal object NativeDisplaySettings {
     fun defaultBezel(platform: String): String = when (platform.lowercase(Locale.ROOT)) {
         "gb" -> "pocket"
         "gbc" -> "color"
-        "gba" -> "gba"
+        "gba" -> "gba_classic"
         "nes" -> "nes"
         "snes" -> "snes"
         "md" -> "genesis_classic"

@@ -338,11 +338,11 @@ pub fn analyze_library_cheats(
         }
         if matches!(
             platform,
-            Platform::Ngp | Platform::Lynx | Platform::Pokemini | Platform::Pico8 | Platform::Atari2600
+            Platform::Ngp | Platform::Lynx | Platform::Pokemini | Platform::Pico8
         ) {
             continue;
         }
-        if platform == Platform::Sega32x {
+        if matches!(platform, Platform::Sega32x | Platform::Atari2600) {
             let key = (platform.dir_name().to_owned(), stem.to_owned(), String::new());
             if seen_missing.insert(key.clone()) {
                 missing.push(key);

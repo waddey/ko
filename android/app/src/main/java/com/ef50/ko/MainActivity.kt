@@ -204,6 +204,7 @@ open class MainActivity : Activity() {
     external fun nativeGetVideoMode(): Int
     external fun nativeSetVideoMode(mode: Int)
     external fun nativeListCheatsJson(): String
+    external fun nativeActiveCheatCount(): Int
     external fun nativeRefreshCheatsJson(): String
     external fun nativeScanLibraryCheats(): String
     external fun nativeMissingCheatsJson(): String
@@ -211,6 +212,7 @@ open class MainActivity : Activity() {
     external fun nativeToggleCheat(desc: String, code: String): Boolean
     external fun nativeClearCheats()
     external fun nativeSuspend()
+    external fun nativeSetKotlinPause(paused: Boolean)
     external fun nativePresentationResume()
     external fun nativeMenuPalette(): Long
     external fun nativeMenuDarkInk(): Int
@@ -2174,15 +2176,20 @@ open class MainActivity : Activity() {
         synchronized(raSmartForeground) { raSmartForeground.notifyAll() }
         carouselDozing = false
         val needActiveLoop = !modernUiActive || glGameSessionActive
+        val pauseOverlayOpen = glGameSessionActive && (inGameMenu != null || inGameKeyMapper != null)
         if (hasView && needActiveLoop) {
-            view.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            view.renderMode = if (pauseOverlayOpen) {
+                GLSurfaceView.RENDERMODE_WHEN_DIRTY
+            } else {
+                GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            }
         }
         uiHandler.removeCallbacks(pulse)
         uiHandler.removeCallbacks(rumblePulse)
         stopRumble()
         if (needActiveLoop) {
             uiHandler.post(pulse)
-            uiHandler.post(rumblePulse)
+            if (!pauseOverlayOpen) uiHandler.post(rumblePulse)
         }
         if (!modernUiActive && ::shelfStatus.isInitialized) shelfStatus.onResume()
         if (::lidCover.isInitialized) lidCover.onResume()
@@ -2201,8 +2208,13 @@ open class MainActivity : Activity() {
         cartSounds.resume()
         if (hasView && needActiveLoop) {
             view.onResume()
-            view.queueEvent { nativePresentationResume() }
-            wakeCarouselRender()
+            if (pauseOverlayOpen) {
+                runCatching { nativeSetKotlinPause(true) }
+                view.requestRender()
+            } else {
+                view.queueEvent { nativePresentationResume() }
+                wakeCarouselRender()
+            }
             updateDisplaySyncMode()
         }
         if (modernUiActive && !glGameSessionActive) {

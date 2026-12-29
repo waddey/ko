@@ -1,6 +1,7 @@
 package com.ef50.ko
 
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -18,7 +19,7 @@ internal object CheatDownloader {
     private const val FBNEO_RAW_BASE =
         "https://raw.githubusercontent.com/finalburnneo/FBNeo-cheats/$FBNEO_COMMIT/cheats"
     private const val LIBRETRO_API_BASE =
-        "https://api.github.com/repos/libretro/libretro-database/contents/cht"
+        "https://api.github.com/repos/libretro/libretro-database/git/trees/master:cht"
     private const val LIBRETRO_RAW_BASE =
         "https://raw.githubusercontent.com/libretro/libretro-database/master/cht"
     private const val USER_AGENT = "ko-android"
@@ -41,6 +42,7 @@ internal object CheatDownloader {
     private val CHEAT_CODE_REGEX = Regex("""cheat\d+_code\s*=\s*"([^"]+)"""")
 
     private val LIBRETRO_DIRS: Map<String, List<String>> = mapOf(
+        "ATARI2600" to listOf("Atari - 2600"),
         "SEGA32X" to listOf("Sega - 32X"),
         "GB" to listOf("Nintendo - Game Boy"),
         "GBC" to listOf("Nintendo - Game Boy Color"),
@@ -280,7 +282,7 @@ internal object CheatDownloader {
 
     private fun loadRemoteDirectoryIndex(cacheDir: File, remoteDir: String): List<String>? {
         val cacheKey = remoteDir.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_")
-        val cacheFile = File(cacheDir, "cheat_index_$cacheKey.txt")
+        val cacheFile = File(cacheDir, "cheat_tree_v2_$cacheKey.txt")
         if (cacheFile.isFile) {
             val ageMs = System.currentTimeMillis() - cacheFile.lastModified()
             if (ageMs in 0..INDEX_TTL_MS) {
@@ -289,17 +291,17 @@ internal object CheatDownloader {
             }
         }
         val url = "$LIBRETRO_API_BASE/${encodeSeg(remoteDir)}"
-        val json = httpGetText(url, maxBytes = 4 * 1024 * 1024) ?: return null
+        val json = httpGetText(url, maxBytes = 8 * 1024 * 1024) ?: return null
         if (json.isEmpty()) return emptyList()
         return runCatching {
-            val arr = JSONArray(json)
-            val names = ArrayList<String>(arr.length())
-            for (i in 0 until arr.length()) {
-                val item = arr.optJSONObject(i) ?: continue
-                if (item.optString("type") == "file") {
-                    val name = item.optString("name")
-                    if (name.endsWith(".cht", ignoreCase = true)) {
-                        names.add(name)
+            val tree = JSONObject(json).optJSONArray("tree") ?: return@runCatching emptyList()
+            val names = ArrayList<String>(tree.length())
+            for (i in 0 until tree.length()) {
+                val item = tree.optJSONObject(i) ?: continue
+                if (item.optString("type") == "blob") {
+                    val path = item.optString("path")
+                    if (path.endsWith(".cht", ignoreCase = true)) {
+                        names.add(path)
                     }
                 }
             }

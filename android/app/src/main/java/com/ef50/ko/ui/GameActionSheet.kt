@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.ef50.ko.R
 import com.ef50.ko.Systems
@@ -46,6 +47,19 @@ internal class GameActionSheet(
     private val rowViews = ArrayList<LinearLayout>()
     private var selected = 0
     private val listBox = LinearLayout(context)
+    private val listScroll = object : ScrollView(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val maxH = (resources.displayMetrics.heightPixels * 0.58f).toInt().coerceAtLeast(dp(context, 180))
+            super.onMeasure(
+                widthMeasureSpec,
+                MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST),
+            )
+        }
+    }.apply {
+        isVerticalScrollBarEnabled = false
+        isFocusable = false
+        isFocusableInTouchMode = false
+    }
     private var activeCore = currentCore
 
     init {
@@ -97,7 +111,8 @@ internal class GameActionSheet(
         card.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 14) })
 
         listBox.orientation = LinearLayout.VERTICAL
-        card.addView(listBox, LinearLayout.LayoutParams(-1, -2))
+        listScroll.addView(listBox, LayoutParams(-1, -2))
+        card.addView(listScroll, LinearLayout.LayoutParams(-1, -2))
 
         // Footer hints
         val hints = LinearLayout(context).apply {
@@ -243,10 +258,32 @@ internal class GameActionSheet(
         updateFocus()
     }
 
+    private fun scrollToSelected() {
+        val target = rowViews.getOrNull(selected) ?: return
+        listScroll.post {
+            if (selected == 0) {
+                listScroll.smoothScrollTo(0, 0)
+                return@post
+            }
+            val vh = listScroll.height
+            if (vh <= 0) return@post
+            val pad = dp(context, 10)
+            val top = target.top - pad
+            val bottom = target.bottom + pad
+            val sy = listScroll.scrollY
+            if (top < sy) {
+                listScroll.smoothScrollTo(0, top.coerceAtLeast(0))
+            } else if (bottom > sy + vh) {
+                listScroll.smoothScrollTo(0, (bottom - vh).coerceAtLeast(0))
+            }
+        }
+    }
+
     private fun updateFocus() {
         rowViews.forEachIndexed { idx, row ->
             row.background = ConsoleTheme.rowBg(context, idx == selected)
         }
+        scrollToSelected()
     }
 
     fun handleKey(keyCode: Int, alreadySwapped: Boolean = false): Boolean {

@@ -312,6 +312,15 @@ fn build_active_cheats_json() -> String {
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeActiveCheatCount(
+    _env: *mut c_void, _this: *mut c_void,
+) -> jint {
+    ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map_or(0, |ctx| ctx.active.len() as jint)
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeListCheatsJson(
     env: JNIEnv<'_>, _this: JObject<'_>,
 ) -> jstring {

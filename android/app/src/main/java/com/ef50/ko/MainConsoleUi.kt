@@ -670,7 +670,8 @@ internal fun MainActivity.rescheduleIdleScreenTimers() {
     syncKeepScreenOn()
     if (!resumed) return
 
-    if (dimSec > 0 && (offMin == 0 || dimSec < offMin * 60)) {
+    val activelyPlaying = glGameSessionActive && inGameMenu == null && inGameKeyMapper == null
+    if (!activelyPlaying && dimSec > 0 && (offMin == 0 || dimSec < offMin * 60)) {
         val dimTask = Runnable {
             if (isDestroyed || !resumed || idleScreenState != 0) return@Runnable
             idleScreenState = 1
@@ -1323,7 +1324,7 @@ internal fun MainActivity.rescheduleSleepTimer() {
     if (mins > 1) {
         sleepWarn1Run = Runnable {
             if (!isDestroyed && glGameSessionActive) {
-                SlotToast.makeText(this, "Sleep Timer: 1 minute left — saving soon", Toast.LENGTH_LONG).show()
+                SlotToast.makeText(this, "Sleep Timer: 1 minute left, saving soon", Toast.LENGTH_LONG).show()
             }
         }.also { uiHandler.postDelayed(it, totalMs - 60_000L) }
     }
@@ -1418,8 +1419,10 @@ internal fun MainActivity.launchGameFromConsoleUi(
     activeGameStartedAtMs = android.os.SystemClock.elapsedRealtime()
     glGameSessionActive = true
     glGameHasStarted = false
+    runCatching { nativeSetKotlinPause(false) }
     resetModernChordState()
     syncNativeUserPrefs()
+    rescheduleIdleScreenTimers()
     rescheduleSleepTimer()
 
     val effectiveFresh = if (forceLoadState) false else (fresh || !ConsoleStore.isAutoResumeState(this))
@@ -1459,6 +1462,7 @@ internal fun MainActivity.launchGameFromConsoleUi(
 internal fun MainActivity.abortGameLaunch(toastMessage: String? = null) {
     if (!glGameSessionActive) return
     clearPendingRelaunch()
+    runCatching { nativeSetKotlinPause(false) }
     glLaunchSerial++
     glLaunchStartedAt = 0L
     glLaunchUri = null
@@ -1520,7 +1524,8 @@ internal fun MainActivity.returnToConsoleUi() {
     }
     nativeAnalog(0, 0, 0, 0)
     drainPendingSaveFlush()
-    hideInGameMenu()
+    runCatching { nativeSetKotlinPause(false) }
+    hideInGameMenu(resumeGame = false)
     pendingPauseScreenshotPng = null
     activePauseBrightness = -1f
     runOnUiThread {
@@ -1623,9 +1628,11 @@ internal fun MainActivity.showInGameMenu() {
             }
         }
     }
+    runCatching { nativeSetKotlinPause(true) }
     if (hasView) {
         view.queueEvent { nativeSuspend() }
-        view.onPause()
+        view.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+        view.requestRender()
     }
     uiHandler.removeCallbacks(rumblePulse)
     stopRumble()
@@ -1668,6 +1675,7 @@ internal fun MainActivity.showInGameMenu() {
         bezelOptions = pauseBezels.map { it.label },
         initialBezelIdx = pauseBezelIdx,
         defaultBezelIdx = pauseDefaultBezelIdx,
+        initialActiveCheatCount = runCatching { nativeActiveCheatCount() }.getOrDefault(0),
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
@@ -1806,33 +1814,36 @@ internal fun MainActivity.showInGameMenu() {
         },
         onToggleCheat = { desc, code ->
             val on = runCatching { nativeToggleCheat(desc, code) }.getOrDefault(false)
-            wakeCarouselRender()
+            if (hasView) view.requestRender()
             on
         },
         onClearCheats = {
             runCatching { nativeClearCheats() }
-            wakeCarouselRender()
+            if (hasView) view.requestRender()
         },
         onVideoModeChanged = { mode ->
             runCatching { nativeSetVideoMode(mode) }
-            wakeCarouselRender()
+            if (hasView) view.requestRender()
         },
         onShaderChanged = if (displayPlatKey != null && pauseShaders.isNotEmpty()) {
             { idx ->
                 NativeDisplaySettings.writeShader(filesDir, displayPlatKey, pauseShaders[idx].id)
                 runCatching { nativeReloadDisplay() }
-                wakeCarouselRender()
+                if (hasView) view.requestRender()
             }
         } else null,
         onBezelChanged = if (displayPlatKey != null && pauseBezels.isNotEmpty()) {
             { idx ->
                 NativeDisplaySettings.writeBezel(filesDir, displayPlatKey, pauseBezels[idx].id)
                 runCatching { nativeReloadDisplay() }
-                wakeCarouselRender()
+                if (hasView) view.requestRender()
             }
         } else null,
         onBrightnessChanged = { fraction ->
             activePauseBrightness = fraction
+            idleDimAnim?.cancel()
+            idleDimAnim = null
+            idleScreenState = 0
             runCatching {
                 val lp = window.attributes
                 lp.screenBrightness = if (fraction < 0f) {
@@ -1840,6 +1851,7 @@ internal fun MainActivity.showInGameMenu() {
                 } else fraction.coerceIn(0.05f, 1.0f)
                 window.attributes = lp
             }
+            rescheduleIdleScreenTimers()
         },
         onToggleMute = {
             gameAudioMuted = !gameAudioMuted
@@ -1876,15 +1888,7 @@ internal fun MainActivity.showInGameMenu() {
     inGameMenu = menu
     menu.setPadding(0, 0, 0, lastVisibleNavBottom)
     frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
-    organizerWorker.execute {
-        val sources = parseCheatsJson(runCatching { nativeListCheatsJson() }.getOrDefault(""))
-        val activeCount = sources.sumOf { s -> s.cheats.count { it.enabled } }
-        runOnUiThread {
-            if (!isDestroyed && inGameMenu === menu) {
-                menu.setActiveCheatCount(activeCount)
-            }
-        }
-    }
+    rescheduleIdleScreenTimers()
 }
 
     private fun parseCheatsJson(raw: String): List<InGameMenuOverlay.CheatSource> = runCatching {
@@ -1913,11 +1917,13 @@ internal fun MainActivity.hideInGameMenu(resumeGame: Boolean = true) {
     inGameMenu?.let { rootFrame?.removeView(it) }
     inGameMenu = null
     if (resumeGame && glGameSessionActive && hasView) {
-        view.onResume()
+        runCatching { nativeSetKotlinPause(false) }
+        view.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         view.queueEvent { nativePresentationResume() }
         wakeCarouselRender()
         uiHandler.removeCallbacks(rumblePulse)
         uiHandler.post(rumblePulse)
+        rescheduleIdleScreenTimers()
     }
 }
 

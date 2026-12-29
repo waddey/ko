@@ -394,7 +394,7 @@ internal class InGameMenuOverlay(
         val pausedTxt = AppStrings.t("pause_title")
         headLabel.text = if (sleepTimerLabel.isNotEmpty()) "$pausedTxt  ·  $sleepTimerLabel" else pausedTxt
         bodyBox.removeAllViews()
-        bodyScroll.scrollTo(0, 0)
+        if (selected == 0) bodyScroll.scrollTo(0, 0)
         rowViews.clear()
         titleBadgeViews.clear()
         valueViews.clear()

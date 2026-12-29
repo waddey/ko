@@ -39,7 +39,7 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
         const val ON_NEWER_BETA = 6
         private const val TAG = "SlotUpdater"
 
-        private const val API = "https://api.github.com/repos/waddey/ko/releases?per_page=20"
+        private const val API = "https://api.github.com/repos/waddey/ko/releases?per_page=100"
         private const val RELEASES = "https://github.com/waddey/ko/releases/"
         private const val MAX_APK = 200L * 1024 * 1024
         private val worker = Executors.newSingleThreadExecutor { task ->
@@ -289,7 +289,7 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
     private fun findRelease(): Release? = findChannelReleases().eligible
 
     private fun findChannelReleases(): ChannelCheckResult {
-        val all = JSONArray(String(bytes(API, 768 * 1024)))
+        val all = JSONArray(String(bytes(API, 2 * 1024 * 1024)))
         val allowBeta = com.ef50.ko.ui.ConsoleStore.updateChannel(context) ==
             com.ef50.ko.ui.UpdateChannel.BETA
         var bestEligible: Release? = null
