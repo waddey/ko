@@ -470,7 +470,8 @@ pub fn home_aspect(platform: Platform, core: f32, frame: (u32, u32), square: boo
 pub fn crop_limit(platform: Platform) -> f32 {
     match platform {
         Platform::Nes | Platform::Snes | Platform::Md | Platform::Sms
-        | Platform::NeoGeo | Platform::Pce => 8.0,
+        | Platform::NeoGeo | Platform::Pce
+        | Platform::Arcade | Platform::Atari2600 | Platform::Sega32x => 8.0,
         _ => 4.0,
     }
 }
@@ -809,9 +810,11 @@ pub fn builtin_bezel_offered(platform: Platform, panel: (u32, u32)) -> bool {
             pic[0] >= ROOM * panel.0 as f32 || panel.1 as f32 - pic[3] >= BAND_ROOM * panel.1 as f32
         }
         Platform::Gba => !screen_fits(platform, panel),
+        // Vertical arcade games leave side bars even on 4:3 panels.
+        Platform::Arcade => true,
         // Beside a 4:3 picture, or under it on a narrower screen.
         Platform::Nes | Platform::Snes | Platform::Md | Platform::NeoGeo | Platform::Pce
-        | Platform::Arcade | Platform::Atari2600 | Platform::Sega32x => {
+        | Platform::Atari2600 | Platform::Sega32x => {
             a > 4.0 / 3.0 * 1.01 || 1.0 - a / (4.0 / 3.0) >= BAND_ROOM
         }
         // Watomsk's beside or under, or slot.'s own.

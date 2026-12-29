@@ -98,6 +98,28 @@ impl Engine {
         }
     }
 
+    /// Live filter (shader) / frame (bezel) / blending reload from Android
+    /// pause menu or platform display settings, safe while a game is running.
+    pub(super) fn on_reload_display(&mut self) {
+        let size = panel_size();
+        let device = crate::settings::Device {
+            konkr: is_konkr(),
+            retroid_pocket_classic: RPC_DEFAULT_RESPONSIVE.load(Ordering::Acquire),
+            three_two: crate::settings::Device::is_three_two(size),
+            low_ram: auto_low_ram_tier() > 0,
+        };
+        let loaded = PATHS.lock().unwrap_or_else(|e| e.into_inner())
+            .as_ref().map(|(root, _)| Settings::load_for_device(root, device));
+        if let Some(settings) = loaded {
+            self.settings = settings;
+            crate::settings::CoreExtras::store(&self.settings);
+            if self.game.is_some() {
+                self.apply_video_geometry();
+                self.apply_game_look();
+            }
+        }
+    }
+
     /// An Android page opened over slot. closed.
     pub(super) fn on_external_close(&mut self) {
         // A ROM, BIOS or slot. folder chosen from Library: the shelf,

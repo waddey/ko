@@ -1074,13 +1074,38 @@ internal fun MainActivity.showPlatformDisplayPresetsDialog() {
         val dialog = SlotModalDialog(
             this,
             "PLATFORM DISPLAY",
-            "Pick a console to customize its shader, bezel, and frame blending:",
+            "Pick a console to customize its filter, frame, and blending:",
         )
+        dialog.addButton("Turn All Filters Off") {
+            NativeDisplaySettings.disableAllShaders(filesDir)
+            runCatching { nativeReloadAll() }
+            runCatching { nativeReloadDisplay() }
+            SlotToast.makeText(this, "All filters turned off", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showPlatformDisplayPresetsDialog()
+        }
+        dialog.addButton("Turn All Frames Off") {
+            NativeDisplaySettings.disableAllBezels(filesDir)
+            runCatching { nativeReloadAll() }
+            runCatching { nativeReloadDisplay() }
+            SlotToast.makeText(this, "All frames turned off", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showPlatformDisplayPresetsDialog()
+        }
+        dialog.addButton("Reset All Display Defaults") {
+            NativeDisplaySettings.resetAllDefaults(filesDir)
+            runCatching { nativeReloadAll() }
+            runCatching { nativeReloadDisplay() }
+            SlotToast.makeText(this, "Display defaults restored", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showPlatformDisplayPresetsDialog()
+        }
         for (p in NativeDisplaySettings.PLATFORMS) {
             val preset = NativeDisplaySettings.readPlatform(filesDir, p)
             val shLabel = NativeDisplaySettings.labelFor(NativeDisplaySettings.shaderOptions(p), preset.shader)
+            val bzLabel = NativeDisplaySettings.labelFor(NativeDisplaySettings.bezelOptions(p), preset.bezel)
             val dispName = ConsoleTheme.platformDisplayName(p)
-            dialog.addButton("$dispName  ·  $shLabel") {
+            dialog.addButton("$dispName  ·  $shLabel / $bzLabel") {
                 dialog.dismiss()
                 showSinglePlatformDisplayDialog(p)
             }
@@ -1102,19 +1127,22 @@ private fun MainActivity.showSinglePlatformDisplayDialog(platform: String) {
     val dialog = SlotModalDialog(
         this,
         "PLATFORM DISPLAY",
-        "${ConsoleTheme.platformDisplayName(platform)} video settings (applies on next launch):",
+        "${ConsoleTheme.platformDisplayName(platform)} video settings (applies live in-game too):",
     )
-    dialog.addChoice("SHADER", shaders.map { it.label }, shIdx) { idx ->
+    dialog.addChoice("FILTER (SHADER)", shaders.map { it.label }, shIdx) { idx ->
         NativeDisplaySettings.writeShader(filesDir, platform, shaders[idx].id)
         runCatching { nativeReloadAll() }
+        runCatching { nativeReloadDisplay() }
     }
-    dialog.addChoice("BEZEL", bezels.map { it.label }, bzIdx) { idx ->
+    dialog.addChoice("FRAME (BEZEL)", bezels.map { it.label }, bzIdx) { idx ->
         NativeDisplaySettings.writeBezel(filesDir, platform, bezels[idx].id)
         runCatching { nativeReloadAll() }
+        runCatching { nativeReloadDisplay() }
     }
-    dialog.addChoice("BLENDING", blends.map { it.label }, blIdx) { idx ->
+    dialog.addChoice("FRAME BLENDING", blends.map { it.label }, blIdx) { idx ->
         NativeDisplaySettings.writeBlending(filesDir, platform, blends[idx].id)
         runCatching { nativeReloadAll() }
+        runCatching { nativeReloadDisplay() }
     }
     dialog.addButton("Back") {
         dialog.dismiss()
@@ -1607,6 +1635,17 @@ internal fun MainActivity.showInGameMenu() {
     val activeTarget = activeUri?.let { activeTargets[it] }
     val slotDigest = activeTarget?.romIdentity
     val slotCoreLower = activeTarget?.let { RetroArchStorage.coreLower(it.core) }
+    val displayPlatKey = activeGamePlatform?.lowercase(Locale.ROOT)
+        ?.takeIf { it in NativeDisplaySettings.PLATFORMS }
+    val displayPreset = displayPlatKey?.let { NativeDisplaySettings.readPlatform(filesDir, it) }
+    val pauseShaders = displayPlatKey?.let { NativeDisplaySettings.shaderOptions(it) }.orEmpty()
+    val pauseBezels = displayPlatKey?.let { NativeDisplaySettings.bezelOptions(it) }.orEmpty()
+    val pauseShaderIdx = displayPreset?.let { p ->
+        pauseShaders.indexOfFirst { it.id.equals(p.shader, ignoreCase = true) }.coerceAtLeast(0)
+    } ?: 0
+    val pauseBezelIdx = displayPreset?.let { p ->
+        pauseBezels.indexOfFirst { it.id.equals(p.bezel, ignoreCase = true) }.coerceAtLeast(0)
+    } ?: 0
     val menu = InGameMenuOverlay(
         context = this,
         gameTitle = activeGameTitle,
@@ -1615,6 +1654,10 @@ internal fun MainActivity.showInGameMenu() {
         initialBrightness = activePauseBrightness,
         initialMuted = gameAudioMuted,
         initialVideoMode = runCatching { nativeGetVideoMode() }.getOrDefault(0),
+        shaderOptions = pauseShaders.map { it.label },
+        initialShaderIdx = pauseShaderIdx,
+        bezelOptions = pauseBezels.map { it.label },
+        initialBezelIdx = pauseBezelIdx,
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
@@ -1764,6 +1807,20 @@ internal fun MainActivity.showInGameMenu() {
             runCatching { nativeSetVideoMode(mode) }
             wakeCarouselRender()
         },
+        onShaderChanged = if (displayPlatKey != null && pauseShaders.isNotEmpty()) {
+            { idx ->
+                NativeDisplaySettings.writeShader(filesDir, displayPlatKey, pauseShaders[idx].id)
+                runCatching { nativeReloadDisplay() }
+                wakeCarouselRender()
+            }
+        } else null,
+        onBezelChanged = if (displayPlatKey != null && pauseBezels.isNotEmpty()) {
+            { idx ->
+                NativeDisplaySettings.writeBezel(filesDir, displayPlatKey, pauseBezels[idx].id)
+                runCatching { nativeReloadDisplay() }
+                wakeCarouselRender()
+            }
+        } else null,
         onBrightnessChanged = { fraction ->
             activePauseBrightness = fraction
             runCatching {

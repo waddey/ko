@@ -142,6 +142,14 @@ pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeReloadVisualAssets(
     INPUT.lock().unwrap_or_else(|e| e.into_inner()).push_back(Input::ReloadVisuals);
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeReloadDisplay(
+    _env: *mut c_void,
+    _activity: *mut c_void,
+) {
+    INPUT.lock().unwrap_or_else(|e| e.into_inner()).push_back(Input::ReloadDisplay);
+}
+
 /// A library update being read on a worker (Engine::prepare_library).
 pub(super) struct LibraryJob {
     version: u64,

@@ -2,6 +2,13 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.9 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Independent Filters & Blending for Arcade, Atari 2600 & Sega 32X:** Added dedicated `shader_arcade`/`shader_atari2600`/`shader_sega32x` and `blending_arcade`/`blending_atari2600`/`blending_sega32x` fields in Rust (previously aliased to Neo Geo, NES, and Mega Drive, which ignored Platform Display edits).
+- **Procedural Console Frames (Zero APK Bloat):** Added built-in procedural bezels for **Arcade** (cabinet side bars with cyan/magenta accent stripes, amber LED, and `ARCADE` badge, including vertical arcade games on 4:3 panels), **Atari 2600** (walnut woodgrain trim, orange accent line, and `2600` badge), and **Sega 32X** (Sega grid, crimson/silver trim, power bar, and `32X` badge), plus optional Neo Geo / Genesis / Mega Drive frame choices.
+- **Live In-Game Filter & Frame Controls:** Added **Filter (Shader)** and **Frame (Bezel)** right below **Screen Size** in the In-Game Pause Menu (with `Off` as the first option and all 10 UI languages) backed by a new live `nativeReloadDisplay()` reload hook.
+- **Global Turn-Off Buttons:** Updated **Settings -> Platform Display** to show both filter and frame on every row and added one-tap **Turn All Filters Off**, **Turn All Frames Off**, and **Reset All Display Defaults** actions.
+
 ## v1.5.0-beta.8 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Fix Restart Game (Fresh Boot) & Load Slot:** Replaced the 450 ms `pendingRestartRun` timer (which `returnToConsoleUi()` cancelled as soon as `nativeExitGame()` finished in ~85 ms) with a `PendingRelaunch` handoff directly inside `returnToConsoleUi()` so both **Restart Game** and **Load Slot** relaunch cleanly without flashing or returning to Home.

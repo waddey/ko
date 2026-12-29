@@ -351,6 +351,8 @@ pub enum Bezel {
     // 3.2: PICO-8's own (Siham 2026-11-28): the PICO Pocket pack's look
     // (AnotherGlossy's), slot.'s colour logo, PICO-8's palette on black.
     Pico8Pocket, Pico8Colour, Pico8Palette,
+    // ko. beta: procedural frames for Arcade, Atari 2600 and Sega 32X.
+    Arcade, Atari2600, Sega32x,
 }
 impl Bezel {
     /// GB and GBC also keep the slot. bezel; every system's own Watomsk
@@ -375,6 +377,10 @@ impl Bezel {
         Bezel::Pico8Palette];
     pub const NEOGEO: [Bezel; 2] = [Bezel::None, Bezel::NeoGeo];
     pub const PCE: [Bezel; 4] = [Bezel::None, Bezel::PceAuto, Bezel::PcEngine, Bezel::TurboGrafx];
+    pub const ARCADE: [Bezel; 3] = [Bezel::None, Bezel::Arcade, Bezel::NeoGeo];
+    pub const ATARI2600: [Bezel; 2] = [Bezel::None, Bezel::Atari2600];
+    pub const SEGA32X: [Bezel; 5] = [Bezel::None, Bezel::Sega32x, Bezel::GenesisClassic,
+        Bezel::Genesis, Bezel::MegaDrive];
     pub fn list(platform: slot_store::Platform) -> &'static [Bezel] {
         use slot_store::Platform;
         match platform {
@@ -393,7 +399,9 @@ impl Bezel {
             Platform::Pico8 => &Self::PICO8,
             Platform::NeoGeo => &Self::NEOGEO,
             Platform::Pce => &Self::PCE,
-            Platform::Arcade | Platform::Atari2600 | Platform::Sega32x => &[Bezel::None],
+            Platform::Arcade => &Self::ARCADE,
+            Platform::Atari2600 => &Self::ATARI2600,
+            Platform::Sega32x => &Self::SEGA32X,
             // An Android game draws itself: no overlay.
             Platform::Android => &[Bezel::None],
         }
@@ -416,6 +424,7 @@ impl Bezel {
             WatomskMasterSystem=>"MASTER SYSTEM",
             NeoGeo=>"NEO GEO", PcEngine=>"PC ENGINE", TurboGrafx=>"TURBOGRAFX-16",
             Pico8Pocket=>"POCKET", Pico8Colour=>"COLOR", Pico8Palette=>"PALETTE",
+            Arcade=>"ARCADE", Atari2600=>"ATARI 2600", Sega32x=>"SEGA 32X",
         }
     }
     /// Which Watomsk design.
@@ -426,7 +435,8 @@ impl Bezel {
             Bezel::MasterSystem | Bezel::GameGear | Bezel::NgpAuto | Bezel::Ngp
             | Bezel::NgpColor | Bezel::WsAuto | Bezel::Ws | Bezel::WsColor
             | Bezel::Lynx | Bezel::LynxGold | Bezel::PokemonMini
-            | Bezel::Pico8Pocket | Bezel::Pico8Colour | Bezel::Pico8Palette => return None,
+            | Bezel::Pico8Pocket | Bezel::Pico8Colour | Bezel::Pico8Palette
+            | Bezel::Arcade | Bezel::Atari2600 | Bezel::Sega32x => return None,
             Bezel::Gb => D::Gb, Bezel::Pocket => D::Pocket, Bezel::Color => D::Color,
             Bezel::GbaClassic => D::GbaClassic, Bezel::Gba => D::Gba,
             Bezel::GbaSp => D::GbaSp, Bezel::GbaAlt => D::GbaAlt,
@@ -461,6 +471,9 @@ impl Bezel {
             Bezel::Pico8Pocket => D::Pico8Pocket,
             Bezel::Pico8Colour => D::Pico8Colour,
             Bezel::Pico8Palette => D::Pico8Palette,
+            Bezel::Arcade => D::Arcade,
+            Bezel::Atari2600 => D::Atari2600,
+            Bezel::Sega32x => D::Sega32x,
             _ => return None,
         })
     }
@@ -479,6 +492,9 @@ pub(super) fn bezel_pokemini_default() -> Bezel { Bezel::PokemonMini }
 pub(super) fn bezel_neogeo_default() -> Bezel { Bezel::NeoGeo }
 pub(super) fn bezel_pce_default() -> Bezel { Bezel::PceAuto }
 pub(super) fn bezel_pico8_default() -> Bezel { Bezel::Pico8Pocket }
+pub(super) fn bezel_arcade_default() -> Bezel { Bezel::Arcade }
+pub(super) fn bezel_atari2600_default() -> Bezel { Bezel::Atari2600 }
+pub(super) fn bezel_sega32x_default() -> Bezel { Bezel::Sega32x }
 
 pub const REWIND_SPEEDS: [u8; 4] = [1, 2, 3, 5];
 

@@ -115,6 +115,7 @@ enum Input {
     Exit,
     Suspend,
     ReloadVisuals,
+    ReloadDisplay,
     ReloadCartLabel { uri: String },
     /// Cart Studio's pictures for a cart: the real label and the logo.
     StudioArt { uri: String, real: Option<Vec<u8>>, logo: Option<Vec<u8>>, kind: i32, name: String },
@@ -1805,6 +1806,8 @@ fn bezel_value(bezel: crate::settings::Bezel) -> usize {
         TurboGrafx => WATOMSK_3_2_VALUES + 2,
         // PICO-8's: POCKET, COLOR, PALETTE.
         Pico8Pocket => 48, Pico8Colour => 49, Pico8Palette => PICO8_BEZEL_VALUES,
+        // Procedural frames for ko. beta systems (managed in Kotlin Platform Display / Pause Menu).
+        Arcade | Atari2600 | Sega32x => 46,
     }
 }
 
@@ -2661,6 +2664,7 @@ impl Engine {
                 }
             }
             Input::ReloadVisuals => self.on_reload_visuals(),
+            Input::ReloadDisplay => self.on_reload_display(),
             Input::StudioArt { uri, real, logo, kind, name } => self.studio_art(uri, real, logo, kind, name),
             Input::ReloadCartLabel { uri } => if !self.relabel.contains(&uri) { self.relabel.push_back(uri) },
             Input::ShareNetwork(ip, name) => self.share_network(&ip, &name),

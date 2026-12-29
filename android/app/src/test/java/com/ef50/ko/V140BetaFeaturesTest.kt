@@ -140,6 +140,8 @@ class V140BetaFeaturesTest {
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.7-arm64.apk", "1.5.0-beta.7"))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.7", "1.5.0-beta.8", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.8-arm64.apk", "1.5.0-beta.8"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.8", "1.5.0-beta.9", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.9-arm64.apk", "1.5.0-beta.9"))
     }
 
     @Test
@@ -157,6 +159,10 @@ class V140BetaFeaturesTest {
             assertTrue("Missing set_screen_dim_timer for $lang", dimLabel.isNotBlank() && dimLabel != "set_screen_dim_timer")
             val offLabel = AppStrings.t("set_screen_off_timer", lang)
             assertTrue("Missing set_screen_off_timer for $lang", offLabel.isNotBlank() && offLabel != "set_screen_off_timer")
+            val shaderLabel = AppStrings.t("pause_shader", lang)
+            assertTrue("Missing pause_shader for $lang", shaderLabel.isNotBlank() && shaderLabel != "pause_shader")
+            val bezelLabel = AppStrings.t("pause_bezel", lang)
+            assertTrue("Missing pause_bezel for $lang", bezelLabel.isNotBlank() && bezelLabel != "pause_bezel")
         }
         assertEquals("OFF", ConsoleStore.formatDimDuration(0))
         assertEquals("30s", ConsoleStore.formatDimDuration(30))
@@ -243,6 +249,51 @@ class V140BetaFeaturesTest {
             }
             assertTrue(SaveSlotManager.stageSlotForLoad(dir, digest, core, 1))
             assertTrue(autoState.readBytes().contentEquals(byteArrayOf(1, 2, 3, 4, 5)))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun allPlatformsHaveFiltersFramesAndGlobalOffControls() {
+        assertEquals(18, NativeDisplaySettings.PLATFORMS.size)
+        for (p in NativeDisplaySettings.PLATFORMS) {
+            val shaders = NativeDisplaySettings.shaderOptions(p)
+            val bezels = NativeDisplaySettings.bezelOptions(p)
+            assertTrue("Platform $p needs >=2 shader options", shaders.size >= 2)
+            assertEquals("Platform $p shader[0] must be off", "off", shaders.first().id)
+            assertTrue("Platform $p needs >=2 bezel options", bezels.size >= 2)
+            assertEquals("Platform $p bezel[0] must be none", "none", bezels.first().id)
+            assertTrue(
+                "Platform $p default bezel ${NativeDisplaySettings.defaultBezel(p)} must be valid",
+                bezels.any { it.id == NativeDisplaySettings.defaultBezel(p) },
+            )
+            assertTrue(
+                "Platform $p default shader ${NativeDisplaySettings.defaultShader(p)} must be valid",
+                shaders.any { it.id == NativeDisplaySettings.defaultShader(p) },
+            )
+        }
+        assertEquals("arcade", NativeDisplaySettings.defaultBezel("arcade"))
+        assertEquals("atari2600", NativeDisplaySettings.defaultBezel("atari2600"))
+        assertEquals("sega32x", NativeDisplaySettings.defaultBezel("sega32x"))
+
+        val dir = kotlin.io.path.createTempDirectory("ko-display-test").toFile()
+        try {
+            NativeDisplaySettings.disableAllShaders(dir)
+            NativeDisplaySettings.disableAllBezels(dir)
+            for (p in NativeDisplaySettings.PLATFORMS) {
+                val preset = NativeDisplaySettings.readPlatform(dir, p)
+                assertEquals("off", preset.shader)
+                assertEquals("none", preset.bezel)
+            }
+
+            // Reset restores non-off defaults for Arcade, Atari 2600, and Sega 32X.
+            NativeDisplaySettings.resetAllDefaults(dir)
+            for (p in listOf("arcade", "atari2600", "sega32x")) {
+                val preset = NativeDisplaySettings.readPlatform(dir, p)
+                assertEquals("zfastcrt", preset.shader)
+                assertEquals(p, preset.bezel)
+            }
         } finally {
             dir.deleteRecursively()
         }

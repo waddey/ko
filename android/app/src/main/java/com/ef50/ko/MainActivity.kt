@@ -145,6 +145,7 @@ open class MainActivity : Activity() {
     external fun nativeFrameWatchFlush()
     external fun nativeJournal(): String
     external fun nativeReloadAll()
+    external fun nativeReloadDisplay()
     /** Only labels, favourites, recents or collections came from the slot.
      *  folder: the shelves take them in place, no rebuild (beta19). */
     external fun nativeRefreshShelf(labels: Boolean)

@@ -33,6 +33,10 @@ internal class InGameMenuOverlay(
     initialBrightness: Float = -1f,
     initialMuted: Boolean = false,
     initialVideoMode: Int = 0,
+    private val shaderOptions: List<String> = emptyList(),
+    initialShaderIdx: Int = 0,
+    private val bezelOptions: List<String> = emptyList(),
+    initialBezelIdx: Int = 0,
     private val onResume: () -> Unit,
     private val onRestartGame: (() -> Unit)? = null,
     private val onListSlots: (() -> List<SaveSlotManager.SlotInfo>)? = null,
@@ -44,6 +48,8 @@ internal class InGameMenuOverlay(
     private val onToggleCheat: ((desc: String, code: String) -> Boolean)? = null,
     private val onClearCheats: (() -> Unit)? = null,
     private val onVideoModeChanged: ((mode: Int) -> Unit)? = null,
+    private val onShaderChanged: ((index: Int) -> Unit)? = null,
+    private val onBezelChanged: ((index: Int) -> Unit)? = null,
     private val onBrightnessChanged: ((fraction: Float) -> Unit)? = null,
     private val onToggleMute: (() -> Boolean)? = null,
     private val onOpenKeyMapper: () -> Unit,
@@ -71,6 +77,8 @@ internal class InGameMenuOverlay(
 
     private var brightnessIdx = findClosestBrightnessIndex(initialBrightness)
     private var videoModeIdx = initialVideoMode.coerceIn(0, VIDEO_MODE_LABELS.lastIndex)
+    private var shaderIdx = if (shaderOptions.isEmpty()) 0 else initialShaderIdx.coerceIn(0, shaderOptions.lastIndex)
+    private var bezelIdx = if (bezelOptions.isEmpty()) 0 else initialBezelIdx.coerceIn(0, bezelOptions.lastIndex)
     private var muted = initialMuted
     private var showingSlots = false
     private var showingCheats = false
@@ -223,6 +231,20 @@ internal class InGameMenuOverlay(
         refreshValueLabels()
     }
 
+    private fun stepShader(dir: Int) {
+        if (shaderOptions.isEmpty()) return
+        shaderIdx = (shaderIdx + dir + shaderOptions.size) % shaderOptions.size
+        onShaderChanged?.invoke(shaderIdx)
+        refreshValueLabels()
+    }
+
+    private fun stepBezel(dir: Int) {
+        if (bezelOptions.isEmpty()) return
+        bezelIdx = (bezelIdx + dir + bezelOptions.size) % bezelOptions.size
+        onBezelChanged?.invoke(bezelIdx)
+        refreshValueLabels()
+    }
+
     private fun buildMainItems() {
         items.clear()
         items.add(Item(R.drawable.ic_ui_play, AppStrings.t("pause_resume"), "Continue game") { onResume() })
@@ -267,6 +289,26 @@ internal class InGameMenuOverlay(
                 valueText = { VIDEO_MODE_LABELS[videoModeIdx] },
                 onAdjust = { dir -> stepVideoMode(dir) },
                 run = { stepVideoMode(1) },
+            ))
+        }
+        if (onShaderChanged != null && shaderOptions.isNotEmpty()) {
+            items.add(Item(
+                icon = R.drawable.ic_ui_sliders,
+                label = AppStrings.t("pause_shader"),
+                hint = "CRT / LCD filter (Off for sharp pixels)",
+                valueText = { shaderOptions[shaderIdx] },
+                onAdjust = { dir -> stepShader(dir) },
+                run = { stepShader(1) },
+            ))
+        }
+        if (onBezelChanged != null && bezelOptions.isNotEmpty()) {
+            items.add(Item(
+                icon = R.drawable.ic_ui_layers,
+                label = AppStrings.t("pause_bezel"),
+                hint = "Console frame around game (Off to hide)",
+                valueText = { bezelOptions[bezelIdx] },
+                onAdjust = { dir -> stepBezel(dir) },
+                run = { stepBezel(1) },
             ))
         }
         if (onBrightnessChanged != null) {
