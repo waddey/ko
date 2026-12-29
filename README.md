@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/resources/ko-dark.png" alt="ko. Lightweight Kotlin Console Frontend (1280×960)" width="100%"></p>
+<p align="center"><img src=".github/resources/ko-32x-retro.png" alt="ko. Sega 32X in Retro Theme (1280×960)" width="100%"></p>
 
 # ko.
 
@@ -37,9 +37,9 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 ## Screenshots
 
-| Quick Menu | Retro Theme | Playful Theme | SNES Scaling |
+| Sega 32X (Retro) | Pause Menu | Playful Theme | SNES Scaling |
 | :---: | :---: | :---: | :---: |
-| <img src=".github/resources/ko-quickmenu.png" alt="ko. In-Game Quick Menu" width="100%"> | <img src=".github/resources/ko-retro.png" alt="ko. Retro Theme" width="100%"> | <img src=".github/resources/ko-playful.png" alt="ko. Playful Theme" width="100%"> | <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> |
+| <img src=".github/resources/ko-32x-retro.png" alt="ko. Sega 32X Retro Theme" width="100%"> | <img src=".github/resources/ko-pause.png" alt="ko. In-Game Pause Menu" width="100%"> | <img src=".github/resources/ko-playful.png" alt="ko. Playful Theme" width="100%"> | <img src=".github/resources/ko-snes.png" alt="ko. SNES Landscape Scaling" width="100%"> |
 
 | Light Mode | AMOLED Black | Settings & Display |
 | :---: | :---: | :---: |
