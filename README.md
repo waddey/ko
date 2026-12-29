@@ -2,9 +2,9 @@
 
 # ko.
 
-**A lightweight, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 15 classic platforms.**
+**A lightweight, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 18 classic platforms.**
 
-[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.3.0-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.3.0/ko-1.3.0-arm64.apk)
+[![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.5.0-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.5.0/ko-1.5.0-arm64.apk)
 [![Add to F-Droid / Droid-ify / Neo Store](https://img.shields.io/badge/F--Droid_Repo-Droid--ify_%7C_Neo_Store-1976D2?style=for-the-badge&logo=f-droid&logoColor=white)](https://fdroid.link/#https://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1)
 [![Add to Obtainium](https://img.shields.io/badge/Add_to-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D)
 [![Project Page](https://img.shields.io/badge/Website-waddey.github.io%2Fko-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://waddey.github.io/ko/)
@@ -47,17 +47,19 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 ---
 
-## What's New in `ko. v1.3.0`
+## What's New in `ko. v1.5.0`
 
-- **Clean Game Titles Toggle:** Hide noisy ROM tags like `(USA)`, `(Europe)`, `(Rev 1)`, and `[!]` on home cards (default ON in **Settings → Display & UI**; search still checks both clean and raw names).
-- **Multi-Slot Save States (Slots 1-4):** Manual save-state snapshots with live screenshot thumbnails in the in-game pause menu, synced cleanly on top of auto-resume.
-- **In-Game Pause Menu Brightness & Audio Mute:** Adjust screen brightness (`Auto`, `10%–100%`) and mute/unmute game audio right from the pause menu.
-- **Per-Platform Shaders, Bezels & Blending:** Customize CRT/LCD shaders, classic bezels, and frame blending per console in **Settings → Emulation**.
-- **Custom Cover Art Picker:** Pick any local PNG/JPG image as a game's cover directly from the Game Options sheet, or clear it to re-fetch defaults.
-- **Surprise Me & Quick Continue:** Random game picker button in the top bar (and Settings → Library), plus a **Continue Last Game** quick button or optional auto-launch on startup.
-- **Search History & Scope Filter:** Quick-tap recent search chips and a scope toggle (`This Shelf` / `All Games` / `Favorites`) in the search bar.
-- **Collection Editing & Platform Reordering:** Rename or delete custom collections in **Settings → Library** and move platform tabs up or down in **Settings → Platforms**.
-- **RetroAchievements Summary, Optional UI Sounds & Top-Bar Polish:** Displays cached RA unlocked/total counts inside Game Options, adds optional lazy synthesized UI sounds (OFF by default), and dims the top-bar clock and battery fill to match the gear and status icons.
+- **3 New Built-In Platforms (18 Total):** **Arcade (FBNeo)** with full-height default and bad-romset auto-unlisting, **Atari 2600 (Stella 2014)**, and **Sega 32X (PicoDrive)**, each with custom procedural frames, shaders, box art, and cheats.
+- **Mono & Terminal Themes + 10 Languages:** Added **Mono** and **Terminal** themes alongside Dark, AMOLED Black, Light, Retro, and Playful, plus 10 UI languages (follows system language by default).
+- **Live Pause Menu Preview & Active Cheat Badge:** Preview **Filter (Shader)**, **Frame (Bezel)**, and **Screen Size** live behind the translucent Pause Menu at 0 FPS idle, see `(Default)` markers, and spot active cheats with a zero-I/O `<N> ON` badge.
+- **On-Demand Cheat Downloader:** Full GitHub Git Trees indexing (no 1,000-file truncation on SNES, NES, or Mega Drive) plus Atari 2600, Sega 32X, and FBNeo cheats.
+- **Smooth Scrolling Menus & Power Polish:** Fixed clipping and D-pad highlight tracking in Platform Display and all modal/settings/action menus, added **L2/R2** A-Z jumping + **SELECT** Quick Search, unclipped bottom-right status tray, **Screen Dim / Off** timers (dim skipped during active gameplay), and seamless **Stable / Beta** channel switching.
+
+### Also Included from `v1.3.0` / `v1.4.x`
+
+- **Clean Game Titles, Slots 1-4 Save States & Restart Game:** Hide noisy ROM tags, keep 4 manual snapshot slots with thumbnails, and fresh-boot anytime from the Pause Menu.
+- **Custom Cover Art, Surprise Me & Search History:** Pick local cover images, launch a random game, use **Continue Last Game**, and filter searches by scope.
+- **Collection Editing, Platform Reordering & RetroAchievements Summary:** Rename/delete collections, reorder platform tabs, view cached RA progress, and toggle optional UI sounds.
 
 ---
 
@@ -83,7 +85,7 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 | **Platforms** | Checklist to show or hide any classic system on the home strip |
 | **Emulation** | Auto Save & Resume State, Show FPS / Perf Counter, Fast-Forward Speed (`2×`/`3×`/`4×`/`6×`/`MAX`) |
 | **Controls & Keys** | Controller Profile, Swap Menu Confirm / Back, Extra / Quick Key Action & Assign, In-Game Layout Preset, Live Key Detector & Mapper, Analog Deadzone (`15%–45%`), Left Stick as D-Pad in 2D Cores, Navigation Haptics, Connected Controllers |
-| **Display & UI** | Theme (`Dark` / `AMOLED Black` / `Light`), Accent Color, Display & Icon Size (`85%–130%`), Grid Columns (`Auto` / `2–6`), Show Card Titles, Playtime Badges, Clock Format (`24h`/`12h`), Bottom Hints, Battery Mode, Wi-Fi & Bluetooth Icon toggles |
+| **Display & UI** | Theme (`Dark` / `AMOLED Black` / `Light` / `Retro` / `Playful` / `Mono` / `Terminal`), Language (10 languages, System default), Accent Color, Display & Icon Size (`85%–130%`), Grid Columns (`Auto` / `2–6`), Show Card Titles, Playtime Badges, Clock Format (`24h`/`12h`), Bottom Hints, Battery Mode, Wi-Fi & Bluetooth Icon toggles, Screen Dim & Screen Off Timers |
 | **Advanced** | Duplicate Scan Mode (`Smart Title` / `Title + Exact SHA-1`), Region Priority, Remove Duplicate ROMs, Export/Restore Backup (`.zip`), Reset Playtime, Restore Hidden Games, Clear Thumbnail Cache, Automatic Low-RAM Tier |
 | **System** | Check for Updates (live `%` progress bar), **Update Channel (`Stable` / `Beta`)**, Kid-Safe Mode, Sleep Timer & Bedtime Lock, RetroAchievements, Hardware & Compatibility Report, Version, Credits & Open Source |
 
@@ -112,9 +114,9 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 
 | Release | Package | SHA-256 | Notes |
 | --- | --- | --- | --- |
-| **[`v1.3.0`](https://github.com/waddey/ko/releases/tag/v1.3.0)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.3.0/ko-1.3.0-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.3.0/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **Clean titles, Slots 1-4 save states, pause menu brightness/mute, per-platform shaders, custom covers, Surprise Me, Continue button, search history, collection/platform management, optional UI sounds & uniform top bar.** |
+| **[`v1.5.0`](https://github.com/waddey/ko/releases/tag/v1.5.0)** *(Stable · Latest)* | [**⬇ Download APK**](https://github.com/waddey/ko/releases/download/v1.5.0/ko-1.5.0-arm64.apk) · [`SHA256SUMS.txt`](https://github.com/waddey/ko/releases/download/v1.5.0/SHA256SUMS.txt) | See `SHA256SUMS.txt` | **18 built-in platforms (+Arcade, Atari 2600, Sega 32X), Mono & Terminal themes, 10 languages, live Pause Menu preview, active cheat badge, full Git Trees cheat downloader, smooth scrolling menus, and Screen Dim / Off timers.** |
 
-> **Beta Channel Notice:** Beta builds (such as `v1.5.0-beta.12`) are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use the **Stable** release (`v1.4.1`) for daily play. For Arcade (FBNeo) on Beta, use FBNeo v1.0.0.3 Non-Merged romsets with MAME shortnames (e.g., `sf2.zip`) and any required BIOS zips (`neogeo.zip`, `qsound_hle.zip`, `pgm.zip`), then run Refresh Library.
+> **Arcade (FBNeo) Tip:** Use FBNeo v1.0.0.3 Non-Merged romsets with MAME shortnames (e.g., `sf2.zip`) and any required BIOS zips (`neogeo.zip`, `qsound_hle.zip`, `pgm.zip`), then run Refresh Library. You can switch between **Stable** and **Beta** anytime in **Settings -> System -> Update Channel**.
 
 > **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Future updates install from **Settings → System → Check for Updates**, via **Obtainium** (`https://github.com/waddey/ko`, config: [`docs/obtainium-ko.json`](docs/obtainium-ko.json)), or via the official **F-Droid / Droid-ify / Neo Store** repository:
 > - **Repo URL:** `https://waddey.github.io/ko/fdroid/repo`
@@ -150,7 +152,7 @@ gradle :app:assembleRelease :app:testDebugUnitTest \
 - **[Baggio94/slot-for-android](https://github.com/Baggio94/slot-for-android):** Android native libretro runtime, RetroAchievements integration, save sync, and tooling.
 - **[Brandon Kowalski](https://github.com/BrandonKowalski/slot):** original **slot.** playshell.
 - **[Markus (MarkusMaribu)](https://github.com/MarkusMaribu):** original artwork.
-- **[Libretro Team & Core Authors](https://www.libretro.com/):** emulation cores (mGBA, gpSP, Gambatte, SameBoy, FCEUmm, Nestopia, Snes9x, bsnes, Genesis Plus GX, PicoDrive, Gearsystem, Beetle PCE / NGP / WonderSwan / Lynx, FinalBurn Neo, Geolith, PokeMini, and Fake-08).
+- **[Libretro Team & Core Authors](https://www.libretro.com/):** emulation cores (mGBA, gpSP, Gambatte, SameBoy, FCEUmm, Nestopia, Snes9x, bsnes, Genesis Plus GX, PicoDrive, Gearsystem, Beetle PCE / NGP / WonderSwan / Lynx, Stella 2014, FinalBurn Neo, Geolith, PokeMini, and Fake-08).
 - **[Libretro Thumbnails](https://github.com/libretro-thumbnails):** retail box art catalog (`Named_Boxarts`).
 - **[RetroAchievements](https://retroachievements.org/) & [rcheevos](https://github.com/RetroAchievements/rcheevos):** achievement tracking and offline badge caching.
 - **Kotlin & Android Open Source Project (AOSP):** UI framework, input routing, and vector rendering.
@@ -161,5 +163,5 @@ gradle :app:assembleRelease :app:testDebugUnitTest \
 
 - **No Games or BIOS Included:** **`ko.`** is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It **does not include, bundle, host, link to, or distribute** any games, ROMs, system BIOS files, or copyrighted firmware. Users must provide their own legally obtained backups or homebrew software.
 - **Showcase Imagery & Cover Art:** All game titles, box art, and cover images visible in screenshots are used strictly for illustrative, non-commercial purposes to demonstrate the **`ko.`** user interface, layout, and card scaling. Optional cover artwork is not bundled inside the APK and is fetched on demand from third-party community catalogs (Libretro Thumbnails).
-- **Trademarks & Copyrights:** All game titles, character artwork, logos, system/platform names, controller names, and brand names shown or referenced (including Nintendo®, Game Boy®, Game Boy Color®, Game Boy Advance®, NES®, SNES®, Sega®, Mega Drive®, Master System®, Game Gear®, PC Engine®, Neo Geo®, WonderSwan®, Atari Lynx®, Pokémon®, PlayStation®, Xbox®, and Android™) are trademarks, registered trademarks, or copyrights of their respective owners.
+- **Trademarks & Copyrights:** All game titles, character artwork, logos, system/platform names, controller names, and brand names shown or referenced (including Nintendo®, Game Boy®, Game Boy Color®, Game Boy Advance®, NES®, SNES®, Sega®, Mega Drive®, Sega 32X®, Master System®, Game Gear®, PC Engine®, Neo Geo®, WonderSwan®, Atari 2600®, Atari Lynx®, Pokémon®, PlayStation®, Xbox®, and Android™) are trademarks, registered trademarks, or copyrights of their respective owners.
 - **No Affiliation & Takedown Contact:** **`ko.`** is an independent, non-commercial, open-source project provided "as is" without warranty of any kind (GPL-3.0-or-later) and is not affiliated with, sponsored by, or endorsed by any hardware manufacturer, game publisher, or rights holder. Rights holders requesting removal or changes to any showcase material may open an issue on [GitHub Issues](https://github.com/waddey/ko/issues) for prompt removal.

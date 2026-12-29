@@ -37,11 +37,15 @@ internal fun MainActivity.folderArtworkIn() {
 }
 
 internal fun MainActivity.startAutoCartLabels() {
-    if (!autoLabelsMayRun()) return
+    if (!autoLabelsMayRun()) {
+        if (manualArtworkRefresh.get()) consoleShell?.setArtworkProgress(0, 0, 0, active = false, added = 0)
+        return
+    }
     // A new handheld's labels come from its slot. folder first; only
     // those it hasn't are searched for (3.0.1-beta11).
     if (!slotFolder.artworkSettled()) {
         Log.i("SlotAutoLabels", "Deferred: the slot. folder's labels are still coming in")
+        if (manualArtworkRefresh.get()) consoleShell?.setArtworkProgress(0, 0, 0, active = false, added = 0)
         uiHandler.removeCallbacks(labelsAfterFolder)
         uiHandler.postDelayed(labelsAfterFolder, 30_000L)
         return
@@ -69,7 +73,7 @@ internal fun MainActivity.startAutoCartLabels() {
                 val caps = manager?.getNetworkCapabilities(manager.activeNetwork)
                 if (caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true) {
                     Log.i("SlotAutoLabels", "Deferred: Android default Internet network is not validated")
-                    if (manualArtworkRefresh.get()) consoleShell?.setArtworkProgress(0, 0, 0, active = false, added = 0)
+                    consoleShell?.setArtworkProgress(0, 0, 0, active = false, added = 0)
                     if (manualArtworkRefresh.get() && manualOfflineNotice.compareAndSet(false, true)) uiHandler.post {
                         if (!isDestroyed && resumed) SlotToast.makeText(this,
                             "Library scanned. Labels when online.", Toast.LENGTH_SHORT).show()

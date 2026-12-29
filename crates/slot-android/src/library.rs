@@ -225,7 +225,8 @@ fn auto_shell(entry: &RomEntry, platform: Platform) -> Option<ShellChoice> {
         // The region's mould, a publisher's, and the game's colour.
         Platform::Nes | Platform::Snes | Platform::Md | Platform::Sms | Platform::Gg
         | Platform::Ngp | Platform::Ws | Platform::Lynx | Platform::Pokemini | Platform::Pico8
-        | Platform::NeoGeo | Platform::Pce | Platform::Android => slot_ui::home_shell(
+        | Platform::NeoGeo | Platform::Pce | Platform::Arcade | Platform::Atari2600
+        | Platform::Sega32x | Platform::Android => slot_ui::home_shell(
             platform, entry.title.trim(), &entry.home_region, &entry.home_maker)
             .map(|shell| colour_swan(shell, entry)),
         Platform::Gb | Platform::Gbc => {

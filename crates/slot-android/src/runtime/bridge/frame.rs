@@ -142,6 +142,14 @@ pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeReloadVisualAssets(
     INPUT.lock().unwrap_or_else(|e| e.into_inner()).push_back(Input::ReloadVisuals);
 }
 
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeReloadDisplay(
+    _env: *mut c_void,
+    _activity: *mut c_void,
+) {
+    INPUT.lock().unwrap_or_else(|e| e.into_inner()).push_back(Input::ReloadDisplay);
+}
+
 /// A library update being read on a worker (Engine::prepare_library).
 pub(super) struct LibraryJob {
     version: u64,
@@ -445,6 +453,17 @@ pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeSuspend(
     ENGINE.with(|holder| {
         if let Some(engine) = holder.borrow_mut().as_mut() { engine.handle(Input::Suspend); }
     });
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeSetKotlinPause(
+    _env: *mut c_void, _this: *mut c_void, paused: jboolean,
+) {
+    let is_paused = paused != 0;
+    KOTLIN_PAUSE_OVERLAY.store(is_paused, Ordering::Release);
+    if is_paused {
+        AUDIO.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
 }
 
 /// RETROARCH pacing: the panel refresh rate, in mHz (0 = unknown).

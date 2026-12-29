@@ -51,8 +51,9 @@ internal class KeyMapperOverlay(
         ShortcutEntry(ConsoleAction.PAUSE_MENU, "In-Game Pause Menu", "Opens Pause overlay while playing"),
         ShortcutEntry(ConsoleAction.EXIT_GAME, "One-Button Save & Exit", "Immediately saves and returns home"),
         ShortcutEntry(ConsoleAction.MENU, "Home Settings Menu", "Opens Settings from the home screen"),
-        ShortcutEntry(ConsoleAction.SEARCH, "Quick Search (Home)", "Opens title filter bar"),
-        ShortcutEntry(ConsoleAction.LETTER_JUMP, "A–Z Letter Jump (Home)", "Skips to next starting letter"),
+        ShortcutEntry(ConsoleAction.SEARCH, "Quick Search (Home)", "Opens title filter bar (default SELECT)"),
+        ShortcutEntry(ConsoleAction.LETTER_JUMP_PREV, "Previous Letter (Home)", "Skips backward to previous starting letter (default L2)"),
+        ShortcutEntry(ConsoleAction.LETTER_JUMP, "Next Letter (Home)", "Skips forward to next starting letter (default R2)"),
     )
 
     private val consoleButtons = listOf(

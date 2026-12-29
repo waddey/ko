@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ko. | Lightweight Console Frontend for Android Handhelds</title>
-  <meta name="description" content="ko. is a lightweight, pure-Kotlin console frontend for Android handhelds with 0 FPS idle rendering, 15 built-in classic libretro cores, retail box covers, and full controller navigation." />
+  <meta name="description" content="ko. is a lightweight, pure-Kotlin console frontend for Android handhelds with 0 FPS idle rendering, 18 built-in classic libretro cores, retail box covers, and full controller navigation." />
   <meta property="og:title" content="ko. | Lightweight Console Frontend for Android Handhelds" />
-  <meta property="og:description" content="Pure Kotlin, ultra-low RAM, 0 KB GLES on home screen, and 15 built-in classic cores for Android 12+ ARM64 handhelds." />
+  <meta property="og:description" content="Pure Kotlin, ultra-low RAM, 0 KB GLES on home screen, and 18 built-in classic cores for Android 12+ ARM64 handhelds." />
   <meta property="og:image" content="https://waddey.github.io/ko/assets/ko-dark.png" />
   <meta name="theme-color" content="#04070d" />
   <link rel="icon" type="image/png" href="assets/ko-icon.png" />
@@ -1423,7 +1423,7 @@
         <a class="link" href="#faq">FAQ</a>
         <a class="link" href="https://github.com/waddey/ko">GitHub</a>
         <button class="sfx-btn" id="sfx-toggle" type="button" aria-pressed="false" title="Toggle 8-bit UI sound effects">SFX: OFF</button>
-        <a class="nav-dl" id="nav-download" href="https://github.com/waddey/ko/releases/download/v1.4.1/ko-1.4.1-arm64.apk">
+        <a class="nav-dl" id="nav-download" href="https://github.com/waddey/ko/releases/download/v1.5.0/ko-1.5.0-arm64.apk">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           Download
         </a>
@@ -1435,23 +1435,23 @@
     <section class="hero" data-reveal>
       <div class="version-pill" id="version-badge">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>P1 READY · v1.4.1 · ARM64</span>
+        <span>P1 READY · v1.5.0 · ARM64</span>
       </div>
       <h1>Lightweight console UI for <span class="accent-word">Android handhelds</span></h1>
       <p>
         Built in pure Kotlin for instant boot, tiny RAM use, and zero idle battery drain.
-        Pick up your handheld, hit Start, and jump into 15 classic systems with full controller control.
+        Pick up your handheld, hit Start, and jump into 18 classic systems with full controller control.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" id="hero-download" href="https://github.com/waddey/ko/releases/download/v1.4.1/ko-1.4.1-arm64.apk">
+        <a class="btn btn-primary" id="hero-download" href="https://github.com/waddey/ko/releases/download/v1.5.0/ko-1.5.0-arm64.apk">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          <span id="hero-download-label">Download APK (v1.4.1)</span>
+          <span id="hero-download-label">Download APK (v1.5.0)</span>
         </a>
         <a class="btn btn-secondary" href="fdroidrepos://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">F-Droid / Droid-ify</a>
         <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D">Obtainium</a>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases">Releases</a>
       </div>
-      <div class="beta-strip" id="beta-strip" role="region" aria-label="Beta release channel">
+      <div class="beta-strip" id="beta-strip" role="region" aria-label="Beta release channel" hidden>
         <span class="beta-tag">Beta</span>
         <span class="beta-info"><strong id="beta-version-label">v1.5.0-beta.12</strong>: Experimental build (some functions or games may be broken). Pause Menu default filter/frame labels &amp; active cheat badge, unclipped top bar, Beta/Stable switching.</span>
         <span class="beta-actions">
@@ -1575,7 +1575,7 @@
         <div class="chart-rows" id="chart-rows">
           <div class="chart-row" data-key="ko">
             <div class="chart-row-head">
-              <span class="chart-name-wrap">ko. (Pure Kotlin Views, 15 built-in cores) <span class="badge-kind champ">Low-RAM Champ</span></span>
+              <span class="chart-name-wrap">ko. (Pure Kotlin Views, 18 built-in cores) <span class="badge-kind champ">Low-RAM Champ</span></span>
               <span class="chart-meta">22.5 MB native heap, 0 KB GLES, 0 FPS idle</span>
             </div>
             <div class="chart-bar-line">
@@ -1623,7 +1623,7 @@
         <p class="chart-note">
           <strong>Measured</strong> values come from <code>dumpsys meminfo</code> on a 2.82 GiB RAM Android 14 handheld with 3,537 games.
           <strong>Typical</strong> entries are approximate ranges that vary by theme, artwork cache size, and library count.
-          External launchers require separate emulator apps, while <strong>ko.</strong> bundles 15 classic cores.
+          External launchers require separate emulator apps, while <strong>ko.</strong> bundles 18 classic cores.
         </p>
       </div>
     </section>
@@ -1686,7 +1686,7 @@
             <span class="mod-id">MOD-04</span>
           </div>
           <h3>Per-Platform Shaders &amp; Bezels</h3>
-          <p>Pick CRT or LCD shaders, classic console bezels, and frame blending separately for all 15 built-in systems inside Settings.</p>
+          <p>Pick CRT or LCD shaders, classic console bezels, and frame blending separately for all 18 built-in systems inside Settings or live in the Pause Menu.</p>
         </div>
 
         <div class="bento-card glass-card glow-track hud-corners span-4" style="--d:240ms;">
@@ -1738,7 +1738,7 @@
     <section class="block" data-reveal>
       <div class="sec-head">
         <div class="eyebrow"><span class="dot"></span>Built-in Carts</div>
-        <h2 class="sec-title">15 built-in <span class="accent-word">classic platforms</span></h2>
+        <h2 class="sec-title">18 built-in <span class="accent-word">classic platforms</span></h2>
         <p class="sec-sub">Zero separate core downloads for classic 2D and handheld favorites.</p>
       </div>
       <div class="platforms stagger" data-reveal>
@@ -1757,6 +1757,9 @@
         <span class="plat" style="--d:420ms;">Atari Lynx</span>
         <span class="plat" style="--d:455ms;">Pokémon mini</span>
         <span class="plat" style="--d:490ms;">PICO-8</span>
+        <span class="plat" style="--d:525ms;">Arcade (FBNeo)</span>
+        <span class="plat" style="--d:560ms;">Atari 2600</span>
+        <span class="plat" style="--d:595ms;">Sega 32X</span>
       </div>
     </section>
 
@@ -1863,7 +1866,7 @@
             </div>
             <div class="field">
               <label for="issue-version">ko. version</label>
-              <input id="issue-version" type="text" maxlength="40" value="v1.4.1" />
+              <input id="issue-version" type="text" maxlength="40" value="v1.5.0" />
             </div>
           </div>
           <div class="field">
@@ -1882,8 +1885,8 @@
       <h2>Ready for a <span class="accent-word">faster</span> handheld?</h2>
       <p>Install ko. in seconds, point it at your games folder, and save your RAM and battery for actual gaming.</p>
       <div class="cta-row" style="margin-bottom:0;">
-        <a class="btn btn-primary" id="cta-download" href="https://github.com/waddey/ko/releases/download/v1.4.1/ko-1.4.1-arm64.apk">Download APK (v1.4.1)</a>
-        <a class="btn btn-secondary btn-beta" id="cta-beta-download" href="https://github.com/waddey/ko/releases/download/v1.5.0-beta.12/ko-1.5.0-beta.12-arm64.apk">
+        <a class="btn btn-primary" id="cta-download" href="https://github.com/waddey/ko/releases/download/v1.5.0/ko-1.5.0-arm64.apk">Download APK (v1.5.0)</a>
+        <a class="btn btn-secondary btn-beta" id="cta-beta-download" href="https://github.com/waddey/ko/releases/download/v1.5.0-beta.12/ko-1.5.0-beta.12-arm64.apk" hidden>
           <span class="beta-tag">Beta</span>
           <span id="cta-beta-label">Try v1.5.0-beta.12</span>
         </a>
@@ -1898,7 +1901,7 @@
         <h3>Disclaimer, Trademarks &amp; Copyright Notice</h3>
         <p><strong>No Games or BIOS Included:</strong> <strong>ko.</strong> is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It <strong>does not include, bundle, host, link to, or distribute</strong> any games, ROMs, system BIOS files, or copyrighted firmware. You must supply your own legally obtained backups or homebrew software.</p>
         <p><strong>Showcase Imagery &amp; Cover Art:</strong> All game titles, box art, and cover images visible in the screenshots on this page are used strictly for illustrative, non-commercial purposes to demonstrate the <strong>ko.</strong> user interface, layout, and card scaling. Cover artwork is not bundled inside the APK and is optionally fetched on demand from third-party community catalogs (Libretro Thumbnails).</p>
-        <p><strong>Trademarks &amp; Copyrights:</strong> All game titles, character artwork, logos, system/platform names, controller names, and brand names shown or referenced (including Nintendo&reg;, Game Boy&reg;, Game Boy Color&reg;, Game Boy Advance&reg;, NES&reg;, SNES&reg;, Sega&reg;, Mega Drive&reg;, Master System&reg;, Game Gear&reg;, PC Engine&reg;, Neo Geo&reg;, WonderSwan&reg;, Atari Lynx&reg;, Pok&eacute;mon&reg;, PlayStation&reg;, Xbox&reg;, and Android&trade;) are trademarks, registered trademarks, or copyrights of their respective owners.</p>
+        <p><strong>Trademarks &amp; Copyrights:</strong> All game titles, character artwork, logos, system/platform names, controller names, and brand names shown or referenced (including Nintendo&reg;, Game Boy&reg;, Game Boy Color&reg;, Game Boy Advance&reg;, NES&reg;, SNES&reg;, Sega&reg;, Mega Drive&reg;, Sega 32X&reg;, Master System&reg;, Game Gear&reg;, PC Engine&reg;, Neo Geo&reg;, WonderSwan&reg;, Atari 2600&reg;, Atari Lynx&reg;, Pok&eacute;mon&reg;, PlayStation&reg;, Xbox&reg;, and Android&trade;) are trademarks, registered trademarks, or copyrights of their respective owners.</p>
         <p><strong>No Affiliation &amp; Takedown Contact:</strong> <strong>ko.</strong> is an independent, non-commercial, open-source project provided &ldquo;as is&rdquo; without warranty of any kind (GPL-3.0-or-later) and is not affiliated with, sponsored by, or endorsed by any hardware manufacturer, game publisher, or rights holder. If you are a rights holder and would like any showcase image or reference removed or updated, please open an issue on <a href="https://github.com/waddey/ko/issues">GitHub Issues</a> for prompt removal.</p>
       </div>
       Built by <strong>waddey</strong> · Licensed under GPL-3.0-or-later ·
@@ -2640,7 +2643,7 @@
         e.preventDefault();
         const title = document.getElementById('issue-title').value.trim();
         const device = document.getElementById('issue-device').value.trim();
-        const ver = document.getElementById('issue-version').value.trim() || 'v1.4.1';
+        const ver = document.getElementById('issue-version').value.trim() || 'v1.5.0';
         const details = document.getElementById('issue-details').value.trim();
         const heading = issueKind === 'bug' ? '### What happened?' : '### What would you like ko. to do?';
         const body = [

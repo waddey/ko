@@ -213,7 +213,7 @@ class RommTest {
         assertTrue(Romm.isArcade("arcade"))
         assertTrue(Romm.isArcade("FBNeo"))
         assertFalse(Romm.isArcade("neogeoaes"))
-        assertNull(Romm.platformOf("arcade"))
+        assertEquals(Systems.ARCADE, Romm.platformOf("arcade"))
         val known = setOf("mslug.zip", "Metal Slug (mslug).neo")
         assertTrue(Romm.isNeoGeoSet("mslug.zip") { it in known })
         assertTrue(Romm.isNeoGeoSet("Metal Slug (mslug).neo") { it in known })

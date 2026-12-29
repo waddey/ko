@@ -24,6 +24,7 @@ internal object NativeDisplaySettings {
     val PLATFORMS: List<String> = listOf(
         "gba", "gb", "gbc", "nes", "snes", "md", "sms", "gg",
         "ngp", "ws", "lynx", "pokemini", "pico8", "neogeo", "pce",
+        "arcade", "atari2600", "sega32x",
     )
 
     private val SHADER_HOME = listOf(
@@ -196,15 +197,29 @@ internal object NativeDisplaySettings {
             Option("pc_engine", "PC Engine"),
             Option("turbo_grafx", "TurboGrafx-16"),
         )
+        "arcade" -> listOf(
+            Option("none", "Off"),
+            Option("arcade", "Arcade"),
+            Option("neo_geo", "Neo Geo"),
+        )
+        "atari2600" -> listOf(
+            Option("none", "Off"),
+            Option("atari2600", "Atari 2600"),
+        )
+        "sega32x" -> listOf(
+            Option("none", "Off"),
+            Option("sega32x", "Sega 32X"),
+            Option("genesis_classic", "Genesis Classic"),
+            Option("genesis", "Genesis"),
+            Option("mega_drive", "Mega Drive"),
+        )
         else -> listOf(Option("none", "Off"))
     }
 
     fun blendingOptions(): List<Option> = BLENDING
 
     fun defaultShader(platform: String): String = when (platform.lowercase(Locale.ROOT)) {
-        "gba", "gb", "gbc" -> "lcd3x"
-        "gg", "ngp", "lynx" -> "lcdgridv2"
-        "ws" -> "lcd1x"
+        "gba", "gb", "gbc", "gg", "ngp", "lynx", "ws" -> "lcd3x"
         "pokemini", "pico8" -> "off"
         else -> "zfastcrt"
     }
@@ -212,7 +227,7 @@ internal object NativeDisplaySettings {
     fun defaultBezel(platform: String): String = when (platform.lowercase(Locale.ROOT)) {
         "gb" -> "pocket"
         "gbc" -> "color"
-        "gba" -> "gba"
+        "gba" -> "gba_classic"
         "nes" -> "nes"
         "snes" -> "snes"
         "md" -> "genesis_classic"
@@ -225,6 +240,9 @@ internal object NativeDisplaySettings {
         "pico8" -> "pico8_pocket"
         "neogeo" -> "neo_geo"
         "pce" -> "pce_auto"
+        "arcade" -> "arcade"
+        "atari2600" -> "atari2600"
+        "sega32x" -> "sega32x"
         else -> "none"
     }
 
@@ -269,6 +287,40 @@ internal object NativeDisplaySettings {
         val key = platform.lowercase(Locale.ROOT)
         updateJsonFile(File(filesDir, SETTINGS_FILE)) { obj ->
             obj.put("blending_$key", blendingId)
+        }
+    }
+
+    fun disableAllShaders(filesDir: File) {
+        updateJsonFile(File(filesDir, SETTINGS_FILE)) { obj ->
+            for (p in PLATFORMS) obj.put("shader_$p", "off")
+        }
+    }
+
+    fun disableAllBezels(filesDir: File) {
+        updateJsonFile(File(filesDir, SETTINGS_FILE)) { obj ->
+            for (p in PLATFORMS) obj.put("bezel_$p", "none")
+        }
+        val devFile = File(filesDir, DEVICE_FILE)
+        if (devFile.isFile) {
+            updateJsonFile(devFile) { obj ->
+                for (p in PLATFORMS) obj.put("bezel_$p", "none")
+            }
+        }
+    }
+
+    fun resetAllDefaults(filesDir: File) {
+        updateJsonFile(File(filesDir, SETTINGS_FILE)) { obj ->
+            for (p in PLATFORMS) {
+                obj.put("shader_$p", defaultShader(p))
+                obj.put("bezel_$p", defaultBezel(p))
+                obj.put("blending_$p", defaultBlending(p))
+            }
+        }
+        val devFile = File(filesDir, DEVICE_FILE)
+        if (devFile.isFile) {
+            updateJsonFile(devFile) { obj ->
+                for (p in PLATFORMS) obj.put("bezel_$p", defaultBezel(p))
+            }
         }
     }
 

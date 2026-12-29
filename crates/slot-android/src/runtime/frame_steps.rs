@@ -303,6 +303,25 @@ impl Engine {
                     session.set_sun(self.current_emulation().sun(light_sensor(), top));
                     apply_motion(Some(&session), self.current_emulation().motion());
                     self.game = Some(session);
+                    {
+                        let platform = self.current_cart_platform();
+                        let cart_title = self.shelves.get(self.active)
+                            .and_then(|s| s.carts.get(s.index))
+                            .map(|c| c.title.clone());
+                        if let Some(game) = self.game.as_ref() {
+                            let rom_stem = game.rom_stem().to_owned();
+                            let title = cart_title.unwrap_or_else(|| rom_stem.clone());
+                            *ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner()) = Some(ActiveCheatsCtx {
+                                platform,
+                                rom_path: game.rom_path().to_path_buf(),
+                                rom_stem,
+                                title,
+                                takes_cheats: game.takes_cheats(),
+                                option_cheats: game.option_cheats(),
+                                active: game.cheats().to_vec(),
+                            });
+                        }
+                    }
                     // A new game's first picture isn't mixed with the last one's.
                     self.frame_blend.reset();
                     self.play_time = 0.0;
@@ -327,6 +346,11 @@ impl Engine {
                     };
                     let ScreenReady { mode, source, frame, square, view, intro } = ready;
                     self.video_mode = mode;
+                    ACTIVE_VIDEO_MODE.store(match mode {
+                        VideoMode::Actual => 0,
+                        VideoMode::Aspect => 1,
+                        VideoMode::Stretch => 2,
+                    }, Ordering::Release);
                     let reported = self.game.as_ref().map_or((0, 0), GameSession::frame_size);
                     crate::log_info(&format!("Screen size {:?} ({source}) for {platform:?}: core {}x{}, chosen for {}x{}, square {square}, panel {}x{}",
                         self.video_mode, reported.0, reported.1, frame.0, frame.1, panel_size().0, panel_size().1));

@@ -37,7 +37,7 @@ import java.util.concurrent.Executors
 
 /* Zero-GL Minimal Flat Dark Kotlin console UI lifecycle, lazy GL core launcher, and key routing. */
 
-private val organizerWorker = Executors.newSingleThreadExecutor { r ->
+internal val organizerWorker = Executors.newSingleThreadExecutor { r ->
     Thread(r, "ko-organizer").apply { isDaemon = true }
 }
 
@@ -166,7 +166,8 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                         "• Genesis Plus GX, PicoDrive, Gearsystem (MD / SMS / GG)\n" +
                         "• Beetle PCE / PCE Fast, Beetle NGP, RACE (PCE / NGP)\n" +
                         "• Beetle WonderSwan, Handy, Beetle Lynx (WS / Lynx)\n" +
-                        "• FinalBurn Neo, Geolith, PokeMini, Fake-08\n\n" +
+                        "• FinalBurn Neo (Arcade / Neo Geo), Geolith, PokeMini, Fake-08\n" +
+                        "• Stella 2014 (Atari 2600), PicoDrive (MD / Sega 32X)\n\n" +
                         "ANDROID & KOTLIN LIBRARIES\n" +
                         "• Kotlin Standard Library & Android Open Source Project (AOSP)\n" +
                         "• AndroidX Core (androidx.core)\n" +
@@ -195,6 +196,49 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onFetchCovers = {
             requestArtworkRefresh()
             SlotToast.makeText(this, "Fetching missing cover art in background…", Toast.LENGTH_SHORT).show()
+        },
+        onCheckCheats = { downloadMissing, onProgress, onDone ->
+            if (!cheatDownloadRunning.compareAndSet(false, true)) {
+                SlotToast.makeText(this, "Cheat check already running", Toast.LENGTH_SHORT).show()
+                return@ConsoleShellView
+            }
+            cheatWorker.execute {
+                try {
+                    if (!downloadMissing) {
+                        val res = runCatching { nativeScanLibraryCheats() }.getOrDefault("0/0")
+                        val parts = res.split('/')
+                        val matched = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                        val msg = "$matched of $total games have cheats ready"
+                        runOnUiThread { if (!isDestroyed) onDone(msg) }
+                    } else {
+                        runOnUiThread { if (!isDestroyed) onProgress("Checking library cheats...") }
+                        val missingJson = runCatching { nativeMissingCheatsJson() }.getOrDefault("[]")
+                        val summary = CheatDownloader.downloadMissing(
+                            filesDir = filesDir,
+                            cacheDir = cacheDir,
+                            missingJson = missingJson,
+                            isCancelled = { isDestroyed },
+                        ) { checked, total, saved ->
+                            runOnUiThread {
+                                if (!isDestroyed) onProgress("Downloading cheats $checked/$total ($saved saved)")
+                            }
+                        }
+                        val res = runCatching { nativeScanLibraryCheats() }.getOrDefault("0/0")
+                        val parts = res.split('/')
+                        val matched = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                        val msg = if (summary.checked == 0) {
+                            "All $matched of $total supported games already have cheats"
+                        } else {
+                            "Downloaded ${summary.downloaded} · $matched of $total ready"
+                        }
+                        runOnUiThread { if (!isDestroyed) onDone(msg) }
+                    }
+                } finally {
+                    cheatDownloadRunning.set(false)
+                }
+            }
         },
         onResetPlaytime = {
             runCatching {
@@ -228,6 +272,8 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onOpenPlatformDisplay = { showPlatformDisplayPresetsDialog() },
         onReorderPlatforms = { onChanged -> showReorderPlatformsDialog(onChanged) },
         onEmulationPrefsChanged = { syncNativeUserPrefs() },
+        onScreenTimersChanged = { rescheduleIdleScreenTimers() },
+        onRequestImmersive = { immersive() },
         onSleepTimerChanged = { rescheduleSleepTimer() },
         activeSleepLabel = { currentSleepRemainingLabel() },
         onShowHardwareReport = { showHardwareReportDialog() },
@@ -503,7 +549,14 @@ internal fun MainActivity.ensureGlSurface() {
 
 private var pendingWarmUri: String? = null
 private var warmDebounceRun: Runnable? = null
+private data class PendingRelaunch(
+    val entry: RomLibrary.IndexEntry,
+    val fresh: Boolean,
+    val loadSlot: Pair<RetroArchStorage.Target, Int>? = null,
+)
+
 private var pendingRestartRun: Runnable? = null
+private var pendingRelaunch: PendingRelaunch? = null
 private var modernSelectHeld: Boolean = false
 private var modernStartHeld: Boolean = false
 private var kidSettingsHoldRun: Runnable? = null
@@ -514,6 +567,168 @@ private var sleepWarn1Run: Runnable? = null
 private var sleepFireRun: Runnable? = null
 private var pendingPauseScreenshotPng: ByteArray? = null
 private var activePauseBrightness: Float = -1f
+private var idleScreenState: Int = 0 // 0 = active, 1 = dimmed, 2 = off blackout veil
+private var lastIdleResetAtMs: Long = 0L
+private var idleDimRun: Runnable? = null
+private var idleOffRun: Runnable? = null
+private var idleDimAnim: android.animation.ValueAnimator? = null
+private var screenOffVeil: View? = null
+
+internal fun MainActivity.isIdleScreenOff(): Boolean = idleScreenState == 2
+
+internal fun MainActivity.cancelIdleScreenTimers() {
+    idleDimRun?.let { uiHandler.removeCallbacks(it) }; idleDimRun = null
+    idleOffRun?.let { uiHandler.removeCallbacks(it) }; idleOffRun = null
+    idleDimAnim?.cancel(); idleDimAnim = null
+}
+
+private fun MainActivity.restoreScreenBrightnessFromIdle() {
+    runCatching {
+        val lp = window.attributes
+        val target = if (glGameSessionActive && activePauseBrightness >= 0f) {
+            activePauseBrightness.coerceIn(0.05f, 1.0f)
+        } else {
+            android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        if (lp.screenBrightness != target) {
+            lp.screenBrightness = target
+            window.attributes = lp
+        }
+    }
+}
+
+private fun MainActivity.dismissScreenOffVeil() {
+    val veil = screenOffVeil ?: return
+    screenOffVeil = null
+    rootFrame?.removeView(veil)
+}
+
+internal fun MainActivity.syncKeepScreenOn(playingUnpaused: Boolean = (resumed && nativeIsPlaying() && nativeGameUnpaused() && !(hasLidCover && lidCover.closed))) {
+    if (idleScreenState == 2) {
+        keepScreenOn(false)
+    } else if (ConsoleStore.screenOffMinutes(this) > 0 && resumed) {
+        keepScreenOn(true)
+    } else {
+        keepScreenOn(playingUnpaused)
+    }
+}
+
+internal fun MainActivity.clearIdleScreenStateForPause() {
+    cancelIdleScreenTimers()
+    if (idleScreenState == 1) {
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    } else if (idleScreenState == 2) {
+        dismissScreenOffVeil()
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    }
+    keepScreenOn(false)
+}
+
+internal fun MainActivity.wakeFromIdleScreen(consumeWake: Boolean): Boolean {
+    if (!modernUiActive || duplicate) return false
+    val now = android.os.SystemClock.elapsedRealtime()
+    return when (idleScreenState) {
+        0 -> {
+            if (now - lastIdleResetAtMs >= 2_000L) {
+                rescheduleIdleScreenTimers()
+            }
+            false
+        }
+        1 -> {
+            idleScreenState = 0
+            restoreScreenBrightnessFromIdle()
+            rescheduleIdleScreenTimers()
+            false
+        }
+        else -> {
+            idleScreenState = 0
+            dismissScreenOffVeil()
+            restoreScreenBrightnessFromIdle()
+            rescheduleIdleScreenTimers()
+            immersive()
+            consumeWake
+        }
+    }
+}
+
+internal fun MainActivity.rescheduleIdleScreenTimers() {
+    if (!modernUiActive || duplicate || isDestroyed) return
+    cancelIdleScreenTimers()
+    if (idleScreenState == 2) {
+        dismissScreenOffVeil()
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    } else if (idleScreenState == 1) {
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    }
+    lastIdleResetAtMs = android.os.SystemClock.elapsedRealtime()
+    val dimSec = ConsoleStore.screenDimSeconds(this)
+    val offMin = ConsoleStore.screenOffMinutes(this)
+    syncKeepScreenOn()
+    if (!resumed) return
+
+    val activelyPlaying = glGameSessionActive && inGameMenu == null && inGameKeyMapper == null
+    if (!activelyPlaying && dimSec > 0 && (offMin == 0 || dimSec < offMin * 60)) {
+        val dimTask = Runnable {
+            if (isDestroyed || !resumed || idleScreenState != 0) return@Runnable
+            idleScreenState = 1
+            runCatching {
+                val from = window.attributes.screenBrightness.let { if (it < 0f) 0.65f else it }
+                val target = 0.04f.coerceAtMost(from)
+                idleDimAnim?.cancel()
+                idleDimAnim = android.animation.ValueAnimator.ofFloat(from, target).apply {
+                    duration = 600L
+                    addUpdateListener { anim ->
+                        if (idleScreenState != 1 || isDestroyed) return@addUpdateListener
+                        val lp = window.attributes
+                        val v = anim.animatedValue as Float
+                        if (lp.screenBrightness != v) {
+                            lp.screenBrightness = v
+                            window.attributes = lp
+                        }
+                    }
+                    start()
+                }
+            }
+        }
+        idleDimRun = dimTask
+        uiHandler.postDelayed(dimTask, dimSec * 1_000L)
+    }
+
+    if (offMin > 0) {
+        val offTask = Runnable {
+            if (isDestroyed || !resumed || idleScreenState == 2) return@Runnable
+            idleDimAnim?.cancel()
+            idleDimAnim = null
+            idleScreenState = 2
+            if (glGameSessionActive && nativeIsPlaying() && inGameMenu == null) {
+                runCatching { showInGameMenu() }
+            }
+            keepScreenOn(false)
+            runCatching {
+                val lp = window.attributes
+                lp.screenBrightness = 0.0f
+                window.attributes = lp
+            }
+            val frame = rootFrame
+            if (frame != null && screenOffVeil == null) {
+                val veil = View(this).apply {
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { wakeFromIdleScreen(consumeWake = true) }
+                }
+                screenOffVeil = veil
+                frame.addView(veil, FrameLayout.LayoutParams(-1, -1))
+            }
+        }
+        idleOffRun = offTask
+        uiHandler.postDelayed(offTask, offMin * 60_000L)
+    }
+}
 
 internal fun MainActivity.syncNativeUserPrefs() {
     runCatching {
@@ -860,13 +1075,38 @@ internal fun MainActivity.showPlatformDisplayPresetsDialog() {
         val dialog = SlotModalDialog(
             this,
             "PLATFORM DISPLAY",
-            "Pick a console to customize its shader, bezel, and frame blending:",
+            "Pick a console to customize its filter, frame, and blending:",
         )
+        dialog.addButton("Turn All Filters Off") {
+            NativeDisplaySettings.disableAllShaders(filesDir)
+            runCatching { nativeReloadAll() }
+            runCatching { nativeReloadDisplay() }
+            SlotToast.makeText(this, "All filters turned off", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showPlatformDisplayPresetsDialog()
+        }
+        dialog.addButton("Turn All Frames Off") {
+            NativeDisplaySettings.disableAllBezels(filesDir)
+            runCatching { nativeReloadAll() }
+            runCatching { nativeReloadDisplay() }
+            SlotToast.makeText(this, "All frames turned off", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showPlatformDisplayPresetsDialog()
+        }
+        dialog.addButton("Reset All Display Defaults") {
+            NativeDisplaySettings.resetAllDefaults(filesDir)
+            runCatching { nativeReloadAll() }
+            runCatching { nativeReloadDisplay() }
+            SlotToast.makeText(this, "Display defaults restored", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            showPlatformDisplayPresetsDialog()
+        }
         for (p in NativeDisplaySettings.PLATFORMS) {
             val preset = NativeDisplaySettings.readPlatform(filesDir, p)
             val shLabel = NativeDisplaySettings.labelFor(NativeDisplaySettings.shaderOptions(p), preset.shader)
+            val bzLabel = NativeDisplaySettings.labelFor(NativeDisplaySettings.bezelOptions(p), preset.bezel)
             val dispName = ConsoleTheme.platformDisplayName(p)
-            dialog.addButton("$dispName  ·  $shLabel") {
+            dialog.addButton("$dispName  ·  $shLabel / $bzLabel") {
                 dialog.dismiss()
                 showSinglePlatformDisplayDialog(p)
             }
@@ -888,19 +1128,22 @@ private fun MainActivity.showSinglePlatformDisplayDialog(platform: String) {
     val dialog = SlotModalDialog(
         this,
         "PLATFORM DISPLAY",
-        "${ConsoleTheme.platformDisplayName(platform)} video settings (applies on next launch):",
+        "${ConsoleTheme.platformDisplayName(platform)} video settings (applies live in-game too):",
     )
-    dialog.addChoice("SHADER", shaders.map { it.label }, shIdx) { idx ->
+    dialog.addChoice("FILTER (SHADER)", shaders.map { it.label }, shIdx) { idx ->
         NativeDisplaySettings.writeShader(filesDir, platform, shaders[idx].id)
         runCatching { nativeReloadAll() }
+        runCatching { nativeReloadDisplay() }
     }
-    dialog.addChoice("BEZEL", bezels.map { it.label }, bzIdx) { idx ->
+    dialog.addChoice("FRAME (BEZEL)", bezels.map { it.label }, bzIdx) { idx ->
         NativeDisplaySettings.writeBezel(filesDir, platform, bezels[idx].id)
         runCatching { nativeReloadAll() }
+        runCatching { nativeReloadDisplay() }
     }
-    dialog.addChoice("BLENDING", blends.map { it.label }, blIdx) { idx ->
+    dialog.addChoice("FRAME BLENDING", blends.map { it.label }, blIdx) { idx ->
         NativeDisplaySettings.writeBlending(filesDir, platform, blends[idx].id)
         runCatching { nativeReloadAll() }
+        runCatching { nativeReloadDisplay() }
     }
     dialog.addButton("Back") {
         dialog.dismiss()
@@ -1081,7 +1324,7 @@ internal fun MainActivity.rescheduleSleepTimer() {
     if (mins > 1) {
         sleepWarn1Run = Runnable {
             if (!isDestroyed && glGameSessionActive) {
-                SlotToast.makeText(this, "Sleep Timer: 1 minute left — saving soon", Toast.LENGTH_LONG).show()
+                SlotToast.makeText(this, "Sleep Timer: 1 minute left, saving soon", Toast.LENGTH_LONG).show()
             }
         }.also { uiHandler.postDelayed(it, totalMs - 60_000L) }
     }
@@ -1118,6 +1361,11 @@ internal fun MainActivity.currentSleepRemainingLabel(): String {
 internal fun MainActivity.cancelPendingRestart() {
     pendingRestartRun?.let { uiHandler.removeCallbacks(it) }
     pendingRestartRun = null
+}
+
+internal fun MainActivity.clearPendingRelaunch() {
+    cancelPendingRestart()
+    pendingRelaunch = null
 }
 
 internal fun MainActivity.resetModernChordState() {
@@ -1157,6 +1405,7 @@ internal fun MainActivity.warmRomFromConsoleUi(uri: String) {
 internal fun MainActivity.launchGameFromConsoleUi(
     entry: RomLibrary.IndexEntry,
     fresh: Boolean,
+    forceLoadState: Boolean = false,
 ) {
     val frame = rootFrame ?: return
     cancelPendingRomWarm()
@@ -1170,11 +1419,13 @@ internal fun MainActivity.launchGameFromConsoleUi(
     activeGameStartedAtMs = android.os.SystemClock.elapsedRealtime()
     glGameSessionActive = true
     glGameHasStarted = false
+    runCatching { nativeSetKotlinPause(false) }
     resetModernChordState()
     syncNativeUserPrefs()
+    rescheduleIdleScreenTimers()
     rescheduleSleepTimer()
 
-    val effectiveFresh = fresh || !ConsoleStore.isAutoResumeState(this)
+    val effectiveFresh = if (forceLoadState) false else (fresh || !ConsoleStore.isAutoResumeState(this))
 
     // Release home broadcast receivers & cached thumbnail bitmaps before starting core.
     consoleShell?.pauseSystemMonitors()
@@ -1210,6 +1461,8 @@ internal fun MainActivity.launchGameFromConsoleUi(
 
 internal fun MainActivity.abortGameLaunch(toastMessage: String? = null) {
     if (!glGameSessionActive) return
+    clearPendingRelaunch()
+    runCatching { nativeSetKotlinPause(false) }
     glLaunchSerial++
     glLaunchStartedAt = 0L
     glLaunchUri = null
@@ -1231,7 +1484,7 @@ internal fun MainActivity.onGameLaunchAborted(rawUri: String, rawMessage: String
 }
 
 internal fun MainActivity.goHomeFromChord() {
-    cancelPendingRestart()
+    clearPendingRelaunch()
     resetModernChordState()
     if (glGameSessionActive) {
         inGameKeyMapper?.let { rootFrame?.removeView(it) }
@@ -1254,6 +1507,8 @@ internal fun MainActivity.goHomeFromChord() {
 }
 
 internal fun MainActivity.returnToConsoleUi() {
+    val relaunch = pendingRelaunch
+    pendingRelaunch = null
     cancelPendingRestart()
     cancelSleepTimerCallbacks()
     sleepDeadlineMs = 0L
@@ -1269,7 +1524,8 @@ internal fun MainActivity.returnToConsoleUi() {
     }
     nativeAnalog(0, 0, 0, 0)
     drainPendingSaveFlush()
-    hideInGameMenu()
+    runCatching { nativeSetKotlinPause(false) }
+    hideInGameMenu(resumeGame = false)
     pendingPauseScreenshotPng = null
     activePauseBrightness = -1f
     runOnUiThread {
@@ -1292,7 +1548,6 @@ internal fun MainActivity.returnToConsoleUi() {
     activeGameEntry = null
     activeGamePlatform = null
     activeGameTitle = ""
-    rootFrame?.setBackgroundColor(ConsoleTheme.bg)
 
     uiHandler.removeCallbacks(pulse)
     uiHandler.removeCallbacks(rumblePulse)
@@ -1303,12 +1558,47 @@ internal fun MainActivity.returnToConsoleUi() {
         view.onPause()
         view.surfaceView.visibility = View.GONE
     }
+    if (relaunch != null) {
+        // Keep pure black background and hide home screen during seamless relaunch/slot load.
+        rootFrame?.setBackgroundColor(0xFF000000.toInt())
+        if (relaunch.loadSlot != null) {
+            val (target, slotIdx) = relaunch.loadSlot
+            organizerWorker.execute {
+                val staged = SaveSlotManager.stageSlotForLoad(filesDir, target, slotIdx)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    if (staged) {
+                        launchGameFromConsoleUi(relaunch.entry, fresh = false, forceLoadState = true)
+                    } else {
+                        SlotToast.makeText(this, "Slot $slotIdx is empty.", Toast.LENGTH_SHORT).show()
+                        rootFrame?.setBackgroundColor(ConsoleTheme.bg)
+                        consoleShell?.apply {
+                            refreshState()
+                            visibility = View.VISIBLE
+                            if (resumed) resumeSystemMonitors()
+                            requestFocus()
+                        }
+                        rescheduleIdleScreenTimers()
+                        immersive()
+                    }
+                }
+            }
+        } else {
+            uiHandler.post {
+                if (!isDestroyed) launchGameFromConsoleUi(relaunch.entry, fresh = relaunch.fresh)
+            }
+        }
+        return
+    }
+    rootFrame?.setBackgroundColor(ConsoleTheme.bg)
     consoleShell?.apply {
         refreshState()
         visibility = View.VISIBLE
         if (resumed) resumeSystemMonitors()
         requestFocus()
     }
+    rescheduleIdleScreenTimers()
+    immersive()
 }
 
 internal fun MainActivity.showInGameMenu() {
@@ -1338,9 +1628,11 @@ internal fun MainActivity.showInGameMenu() {
             }
         }
     }
+    runCatching { nativeSetKotlinPause(true) }
     if (hasView) {
         view.queueEvent { nativeSuspend() }
-        view.onPause()
+        view.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+        view.requestRender()
     }
     uiHandler.removeCallbacks(rumblePulse)
     stopRumble()
@@ -1350,6 +1642,25 @@ internal fun MainActivity.showInGameMenu() {
     val activeTarget = activeUri?.let { activeTargets[it] }
     val slotDigest = activeTarget?.romIdentity
     val slotCoreLower = activeTarget?.let { RetroArchStorage.coreLower(it.core) }
+    val displayPlatKey = activeGamePlatform?.lowercase(Locale.ROOT)
+        ?.takeIf { it in NativeDisplaySettings.PLATFORMS }
+    val displayPreset = displayPlatKey?.let { NativeDisplaySettings.readPlatform(filesDir, it) }
+    val pauseShaders = displayPlatKey?.let { NativeDisplaySettings.shaderOptions(it) }.orEmpty()
+    val pauseBezels = displayPlatKey?.let { NativeDisplaySettings.bezelOptions(it) }.orEmpty()
+    val pauseShaderIdx = displayPreset?.let { p ->
+        pauseShaders.indexOfFirst { it.id.equals(p.shader, ignoreCase = true) }.coerceAtLeast(0)
+    } ?: 0
+    val pauseBezelIdx = displayPreset?.let { p ->
+        pauseBezels.indexOfFirst { it.id.equals(p.bezel, ignoreCase = true) }.coerceAtLeast(0)
+    } ?: 0
+    val defaultShaderId = displayPlatKey?.let { NativeDisplaySettings.defaultShader(it) }
+    val defaultBezelId = displayPlatKey?.let { NativeDisplaySettings.defaultBezel(it) }
+    val pauseDefaultShaderIdx = if (defaultShaderId != null) {
+        pauseShaders.indexOfFirst { it.id.equals(defaultShaderId, ignoreCase = true) }
+    } else -1
+    val pauseDefaultBezelIdx = if (defaultBezelId != null) {
+        pauseBezels.indexOfFirst { it.id.equals(defaultBezelId, ignoreCase = true) }
+    } else -1
     val menu = InGameMenuOverlay(
         context = this,
         gameTitle = activeGameTitle,
@@ -1357,23 +1668,30 @@ internal fun MainActivity.showInGameMenu() {
         sleepTimerLabel = currentSleepRemainingLabel(),
         initialBrightness = activePauseBrightness,
         initialMuted = gameAudioMuted,
+        initialVideoMode = runCatching { nativeGetVideoMode() }.getOrDefault(0),
+        shaderOptions = pauseShaders.map { it.label },
+        initialShaderIdx = pauseShaderIdx,
+        defaultShaderIdx = pauseDefaultShaderIdx,
+        bezelOptions = pauseBezels.map { it.label },
+        initialBezelIdx = pauseBezelIdx,
+        defaultBezelIdx = pauseDefaultBezelIdx,
+        initialActiveCheatCount = runCatching { nativeActiveCheatCount() }.getOrDefault(0),
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
-                val expectedSerial = glLaunchSerial
                 cancelPendingRestart()
+                pendingRelaunch = PendingRelaunch(restartEntry, fresh = true, loadSlot = null)
                 hideInGameMenu(resumeGame = true)
                 nativeExitGame()
                 wakeCarouselRender()
-                val restartRun = Runnable {
+                val fallback = Runnable {
                     pendingRestartRun = null
-                    if (!isDestroyed && modernUiActive && glGameSessionActive && glLaunchSerial == expectedSerial) {
+                    if (!isDestroyed && modernUiActive && pendingRelaunch != null) {
                         returnToConsoleUi()
-                        launchGameFromConsoleUi(restartEntry, fresh = true)
                     }
                 }
-                pendingRestartRun = restartRun
-                uiHandler.postDelayed(restartRun, 450L)
+                pendingRestartRun = fallback
+                uiHandler.postDelayed(fallback, 900L)
             }
         } else null,
         onListSlots = if (slotDigest != null && slotCoreLower != null) {
@@ -1397,28 +1715,27 @@ internal fun MainActivity.showInGameMenu() {
         } else null,
         onLoadSlot = if (restartEntry != null && activeTarget != null) {
             { slotIdx ->
-                val expectedSerial = glLaunchSerial
                 SlotToast.makeText(this, "Loading Slot $slotIdx…", Toast.LENGTH_SHORT).show()
                 organizerWorker.execute {
-                    val staged = SaveSlotManager.stageSlotForLoad(filesDir, activeTarget, slotIdx)
+                    val exists = SaveSlotManager.hasSlot(filesDir, activeTarget, slotIdx)
                     runOnUiThread {
-                        if (isDestroyed || !staged) {
+                        if (isDestroyed || !exists) {
                             if (!isDestroyed) SlotToast.makeText(this, "Slot $slotIdx is empty.", Toast.LENGTH_SHORT).show()
                             return@runOnUiThread
                         }
                         cancelPendingRestart()
+                        pendingRelaunch = PendingRelaunch(restartEntry, fresh = false, loadSlot = activeTarget to slotIdx)
                         hideInGameMenu(resumeGame = true)
                         nativeExitGame()
                         wakeCarouselRender()
-                        val loadRun = Runnable {
+                        val fallback = Runnable {
                             pendingRestartRun = null
-                            if (!isDestroyed && modernUiActive && glGameSessionActive && glLaunchSerial == expectedSerial) {
+                            if (!isDestroyed && modernUiActive && pendingRelaunch != null) {
                                 returnToConsoleUi()
-                                launchGameFromConsoleUi(restartEntry, fresh = false)
                             }
                         }
-                        pendingRestartRun = loadRun
-                        uiHandler.postDelayed(loadRun, 450L)
+                        pendingRestartRun = fallback
+                        uiHandler.postDelayed(fallback, 900L)
                     }
                 }
             }
@@ -1437,8 +1754,96 @@ internal fun MainActivity.showInGameMenu() {
                 }
             }
         } else null,
+        onLoadCheats = { onDone ->
+            organizerWorker.execute {
+                val sources = parseCheatsJson(runCatching { nativeListCheatsJson() }.getOrDefault(""))
+                runOnUiThread {
+                    if (!isDestroyed) onDone(sources)
+                }
+            }
+        },
+        onRefreshCheats = { onDone ->
+            organizerWorker.execute {
+                val sources = parseCheatsJson(runCatching { nativeRefreshCheatsJson() }.getOrDefault(""))
+                runOnUiThread {
+                    if (!isDestroyed) onDone(sources)
+                }
+                if (sources.isEmpty()) {
+                    val plat = activeGamePlatform
+                    val entry = activeGameEntry
+                    val title = activeGameTitle
+                    if (!plat.isNullOrBlank()) {
+                        val platDir = Systems.row(plat)?.platform ?: plat
+                        val stem = entry?.filename?.substringBeforeLast('.')?.ifBlank { title } ?: title
+                        val neoSet = entry?.neoSet?.ifBlank { stem } ?: stem
+                        cheatWorker.execute {
+                            val ok = runCatching {
+                                CheatDownloader.downloadSingleGame(filesDir, cacheDir, platDir, stem, neoSet)
+                            }.getOrDefault(false)
+                            if (ok && !isDestroyed) {
+                                if (platDir == Systems.ARCADE || platDir == Systems.NEOGEO) {
+                                    runOnUiThread {
+                                        if (!isDestroyed) {
+                                            SlotToast.makeText(
+                                                this,
+                                                "Downloaded cheats for $title (restart game to load)",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                } else {
+                                    val refreshed = parseCheatsJson(
+                                        runCatching { nativeRefreshCheatsJson() }.getOrDefault("")
+                                    )
+                                    runOnUiThread {
+                                        if (!isDestroyed) {
+                                            inGameMenu?.applyRefreshedCheats(refreshed)
+                                            SlotToast.makeText(
+                                                this,
+                                                "Downloaded cheats for $title",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        onToggleCheat = { desc, code ->
+            val on = runCatching { nativeToggleCheat(desc, code) }.getOrDefault(false)
+            if (hasView) view.requestRender()
+            on
+        },
+        onClearCheats = {
+            runCatching { nativeClearCheats() }
+            if (hasView) view.requestRender()
+        },
+        onVideoModeChanged = { mode ->
+            runCatching { nativeSetVideoMode(mode) }
+            if (hasView) view.requestRender()
+        },
+        onShaderChanged = if (displayPlatKey != null && pauseShaders.isNotEmpty()) {
+            { idx ->
+                NativeDisplaySettings.writeShader(filesDir, displayPlatKey, pauseShaders[idx].id)
+                runCatching { nativeReloadDisplay() }
+                if (hasView) view.requestRender()
+            }
+        } else null,
+        onBezelChanged = if (displayPlatKey != null && pauseBezels.isNotEmpty()) {
+            { idx ->
+                NativeDisplaySettings.writeBezel(filesDir, displayPlatKey, pauseBezels[idx].id)
+                runCatching { nativeReloadDisplay() }
+                if (hasView) view.requestRender()
+            }
+        } else null,
         onBrightnessChanged = { fraction ->
             activePauseBrightness = fraction
+            idleDimAnim?.cancel()
+            idleDimAnim = null
+            idleScreenState = 0
             runCatching {
                 val lp = window.attributes
                 lp.screenBrightness = if (fraction < 0f) {
@@ -1446,6 +1851,7 @@ internal fun MainActivity.showInGameMenu() {
                 } else fraction.coerceIn(0.05f, 1.0f)
                 window.attributes = lp
             }
+            rescheduleIdleScreenTimers()
         },
         onToggleMute = {
             gameAudioMuted = !gameAudioMuted
@@ -1464,6 +1870,7 @@ internal fun MainActivity.showInGameMenu() {
                 },
             )
             inGameKeyMapper = mapper
+            mapper.setPadding(0, 0, 0, lastVisibleNavBottom)
             frame.addView(mapper, FrameLayout.LayoutParams(-1, -1))
         },
         onSaveAndExit = {
@@ -1479,18 +1886,44 @@ internal fun MainActivity.showInGameMenu() {
         },
     )
     inGameMenu = menu
+    menu.setPadding(0, 0, 0, lastVisibleNavBottom)
     frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
+    rescheduleIdleScreenTimers()
 }
+
+    private fun parseCheatsJson(raw: String): List<InGameMenuOverlay.CheatSource> = runCatching {
+        val obj = JSONObject(raw)
+        val arr = obj.optJSONArray("sources") ?: org.json.JSONArray()
+        val out = ArrayList<InGameMenuOverlay.CheatSource>()
+        for (i in 0 until arr.length()) {
+            val s = arr.optJSONObject(i) ?: continue
+            val label = s.optString("label", "Cheats")
+            val cArr = s.optJSONArray("cheats") ?: continue
+            val list = ArrayList<InGameMenuOverlay.CheatEntry>(cArr.length())
+            for (j in 0 until cArr.length()) {
+                val c = cArr.optJSONObject(j) ?: continue
+                val desc = c.optString("desc")
+                val code = c.optString("code")
+                if (desc.isNotBlank() && code.isNotBlank()) {
+                    list.add(InGameMenuOverlay.CheatEntry(desc, code, c.optBoolean("on", false)))
+                }
+            }
+            if (list.isNotEmpty()) out.add(InGameMenuOverlay.CheatSource(label, list))
+        }
+        out
+    }.getOrDefault(emptyList())
 
 internal fun MainActivity.hideInGameMenu(resumeGame: Boolean = true) {
     inGameMenu?.let { rootFrame?.removeView(it) }
     inGameMenu = null
     if (resumeGame && glGameSessionActive && hasView) {
-        view.onResume()
+        runCatching { nativeSetKotlinPause(false) }
+        view.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
         view.queueEvent { nativePresentationResume() }
         wakeCarouselRender()
         uiHandler.removeCallbacks(rumblePulse)
         uiHandler.post(rumblePulse)
+        rescheduleIdleScreenTimers()
     }
 }
 

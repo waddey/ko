@@ -81,6 +81,7 @@ internal class ConsoleShellView(
     private val onExportBackup: () -> Unit = {},
     private val onImportBackup: () -> Unit = {},
     private val onFetchCovers: () -> Unit = {},
+    private val onCheckCheats: ((downloadMissing: Boolean, onProgress: (String) -> Unit, onDone: (String) -> Unit) -> Unit) = { _, _, _ -> },
     private val onResetPlaytime: () -> Unit = {},
     private val onManageCollections: (uri: String, title: String, onDone: () -> Unit) -> Unit = { _, _, done -> done() },
     private val onCreateCollection: (onDone: () -> Unit) -> Unit = { done -> done() },
@@ -91,6 +92,8 @@ internal class ConsoleShellView(
     private val onOpenPlatformDisplay: () -> Unit = {},
     private val onReorderPlatforms: (onChanged: () -> Unit) -> Unit = { done -> done() },
     private val onEmulationPrefsChanged: () -> Unit = {},
+    private val onScreenTimersChanged: () -> Unit = {},
+    private val onRequestImmersive: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
@@ -142,6 +145,7 @@ internal class ConsoleShellView(
     private val sectionTitle = TextView(context)
     private val scanBadge = TextView(context)
     private val artBadge = TextView(context)
+    private val statusTray = LinearLayout(context)
     private var artStatusText: String = ""
     private var artHideRun: Runnable? = null
     private var lastCoverRefreshAt: Long = 0L
@@ -201,6 +205,8 @@ internal class ConsoleShellView(
     private var actionSheet: GameActionSheet? = null
     private var settingsOverlay: ConsoleSettingsOverlay? = null
     private var keyMapperOverlay: KeyMapperOverlay? = null
+    private val rootLayout = LinearLayout(context)
+    private var systemNavBottomInset: Int = 0
     private var updateStatusCode: Int = 0
     private var updateStatusText: String = ""
     private var updateProgressPct: Int = -1
@@ -238,9 +244,9 @@ internal class ConsoleShellView(
         isFocusableInTouchMode = true
         cols = computeCols()
 
-        val root = LinearLayout(context).apply {
+        val root = rootLayout.apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(context, 18), dp(context, 12), dp(context, 18), dp(context, 8))
+            setPadding(dp(context, 18), dp(context, 12), dp(context, 18), dp(context, 8) + systemNavBottomInset)
         }
         addView(root, LayoutParams(-1, -1))
 
@@ -250,7 +256,6 @@ internal class ConsoleShellView(
             gravity = Gravity.CENTER_VERTICAL
         }
         brandMark = ConsoleTheme.iconView(context, R.drawable.ic_slot_mark, 22, ConsoleTheme.accent)
-        topBar.addView(brandMark)
         sectionTitle.apply {
             text = "All Games"
             styleTitle(18f)
@@ -258,32 +263,31 @@ internal class ConsoleShellView(
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(context, 9), 0, dp(context, 8), 0)
         }
-        topBar.addView(sectionTitle)
         countPill.apply {
             text = "0"
             styleLabel(10.5f, ConsoleTheme.inkSecondary, tabular = true)
             background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.border, 1f)
             setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3))
         }
-        topBar.addView(countPill)
-
-        scanBadge.apply {
-            visibility = View.GONE
-            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
-            background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
-            setPadding(dp(context, 10), dp(context, 3), dp(context, 10), dp(context, 3))
+        // Left cluster dynamically caps sectionTitle so countPill hugs it and right-side icons never clip.
+        val leftCluster = object : LinearLayout(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val avail = MeasureSpec.getSize(widthMeasureSpec)
+                val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+                brandMark.measure(unspecified, unspecified)
+                countPill.measure(unspecified, unspecified)
+                val reserved = brandMark.measuredWidth + countPill.measuredWidth + dp(context, 4)
+                sectionTitle.maxWidth = (avail - reserved).coerceAtLeast(dp(context, 48))
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        topBar.addView(scanBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 10) })
-
-        artBadge.apply {
-            visibility = View.GONE
-            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
-            background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
-            setPadding(dp(context, 10), dp(context, 3), dp(context, 10), dp(context, 3))
-        }
-        topBar.addView(artBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 8) })
-
-        topBar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        leftCluster.addView(brandMark)
+        leftCluster.addView(sectionTitle)
+        leftCluster.addView(countPill)
+        topBar.addView(leftCluster, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(context, 8) })
 
         // Quick Continue Last Game SVG button (36dp touch target)
         continueBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_play, 17, ConsoleTheme.inkSecondary).apply {
@@ -539,6 +543,37 @@ internal class ConsoleShellView(
         emptyBox.addView(emptyBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(context, 16) })
         contentFrame.addView(emptyBox, LayoutParams(dp(context, 380), -2, Gravity.CENTER))
 
+        // Compact floating status tray inside contentFrame so scan/cover/update pills never clip topBar icons
+        // or sit above Settings / Action Sheet / Gameplay.
+        statusTray.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            isClickable = false
+            isFocusable = false
+            elevation = ConsoleTheme.dpF(context, 6f)
+        }
+        scanBadge.apply {
+            visibility = View.GONE
+            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
+            background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
+            setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3))
+            elevation = ConsoleTheme.dpF(context, 4f)
+        }
+        artBadge.apply {
+            visibility = View.GONE
+            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
+            background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
+            setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3))
+            elevation = ConsoleTheme.dpF(context, 4f)
+        }
+        statusTray.addView(scanBadge, LinearLayout.LayoutParams(-2, -2))
+        statusTray.addView(artBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 6) })
+        contentFrame.addView(statusTray, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = dp(context, 10)
+            bottomMargin = dp(context, 10)
+        })
+
         root.addView(contentFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(context, 4) })
 
         // --- Bottom Dynamic SVG Legend Bar ---
@@ -585,7 +620,7 @@ internal class ConsoleShellView(
         legend.removeAllViews()
         if (legend.visibility != View.VISIBLE) return
         val iconPx = sdp(context, 17)
-        fun addHint(role: ButtonRole, label: String) {
+        fun addHint(role: ButtonRole, label: String, trailingDp: Int = 9) {
             val iv = ImageView(context).apply {
                 setImageResource(ConsoleTheme.buttonIcon(context, role))
                 imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
@@ -595,17 +630,33 @@ internal class ConsoleShellView(
             legend.addView(TextView(context).apply {
                 text = label
                 styleLabel(10.5f, ConsoleTheme.inkSecondary)
-                setPadding(dp(context, 5), 0, dp(context, 14), 0)
+                setPadding(dp(context, 4), 0, dp(context, trailingDp), 0)
             })
         }
         addHint(ButtonRole.CONFIRM, AppStrings.t("act_play"))
         addHint(ButtonRole.OPTIONS, AppStrings.t("options"))
         addHint(ButtonRole.FAVORITE, AppStrings.t("favorite"))
         addHint(ButtonRole.L1, "Platform")
-        addHint(ButtonRole.L2, AppStrings.t("search"))
-        addHint(ButtonRole.R2, "A–Z")
+        addHint(ButtonRole.SELECT, AppStrings.t("search"))
+        val l2Iv = ImageView(context).apply {
+            setImageResource(ConsoleTheme.buttonIcon(context, ButtonRole.L2))
+            imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        val r2Iv = ImageView(context).apply {
+            setImageResource(ConsoleTheme.buttonIcon(context, ButtonRole.R2))
+            imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        legend.addView(l2Iv, LinearLayout.LayoutParams(iconPx, iconPx))
+        legend.addView(r2Iv, LinearLayout.LayoutParams(iconPx, iconPx).apply { leftMargin = dp(context, 2) })
+        legend.addView(TextView(context).apply {
+            text = "A-Z"
+            styleLabel(10.5f, ConsoleTheme.inkSecondary)
+            setPadding(dp(context, 4), 0, dp(context, 9), 0)
+        })
         legend.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        addHint(ButtonRole.START, AppStrings.t("settings"))
+        addHint(ButtonRole.START, AppStrings.t("settings"), trailingDp = 0)
     }
 
     fun onControllersChanged() {
@@ -644,9 +695,9 @@ internal class ConsoleShellView(
         countPill.setTextColor(ConsoleTheme.inkSecondary)
         countPill.background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.border, 1f)
         scanBadge.setTextColor(ConsoleTheme.accent)
-        scanBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+        scanBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
         artBadge.setTextColor(ConsoleTheme.accent)
-        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
         stripIndicator.background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing, ConsoleTheme.focusRing, 1f)
         val indShadow = ConsoleTheme.cardShadowColor(focused = true)
         stripIndicator.outlineSpotShadowColor = indShadow
@@ -694,6 +745,16 @@ internal class ConsoleShellView(
         rebuildStrip()
         rebuildLegend()
         adapter.notifyDataSetChanged()
+    }
+
+    fun applySystemBottomInset(bottomPx: Int) {
+        val next = bottomPx.coerceAtLeast(0)
+        if (next == systemNavBottomInset) return
+        systemNavBottomInset = next
+        rootLayout.setPadding(dp(context, 18), dp(context, 12), dp(context, 18), dp(context, 8) + next)
+        settingsOverlay?.setPadding(0, 0, 0, next)
+        actionSheet?.setPadding(0, 0, 0, next)
+        keyMapperOverlay?.setPadding(0, 0, 0, next)
     }
 
     fun openSearchFromExternal() {
@@ -973,6 +1034,12 @@ internal class ConsoleShellView(
         }, "slot-ui-apps").start()
     }
 
+    fun unlistGame(uri: String) {
+        allRoms = allRoms.filterNot { it.uri == uri }
+        romsByUri = allRoms.associateBy { it.uri }
+        applyFilter()
+    }
+
     fun refreshState() {
         favorites = ConsoleStore.loadFavorites(context.filesDir)
         recents = ConsoleStore.loadRecents(context.filesDir)
@@ -982,13 +1049,23 @@ internal class ConsoleShellView(
         applyFilter()
     }
 
+    private fun updateStatusTrayVisibility() {
+        statusTray.visibility =
+            if (scanBadge.visibility == View.VISIBLE || artBadge.visibility == View.VISIBLE) View.VISIBLE
+            else View.GONE
+    }
+
     fun setScanProgress(done: Int, total: Int) {
-        if (done <= 0 && total <= 0) {
-            scanBadge.visibility = View.GONE
-            return
+        post {
+            if (done <= 0 && total <= 0) {
+                scanBadge.visibility = View.GONE
+                updateStatusTrayVisibility()
+                return@post
+            }
+            scanBadge.visibility = View.VISIBLE
+            scanBadge.text = if (total > 0) "Scanning $done/$total" else "Found $done…"
+            updateStatusTrayVisibility()
         }
-        scanBadge.visibility = View.VISIBLE
-        scanBadge.text = if (total > 0) "Scanning $done/$total" else "Found $done…"
     }
 
     fun setArtworkProgress(checked: Int, total: Int, saved: Int, active: Boolean, added: Int = 0) {
@@ -998,7 +1075,7 @@ internal class ConsoleShellView(
             if (active) {
                 artBadge.visibility = View.VISIBLE
                 artBadge.setTextColor(ConsoleTheme.accent)
-                artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+                artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
                 if (total > 0) {
                     artBadge.text = "Covers $checked/$total"
                     artStatusText = "$checked / $total · $saved saved"
@@ -1007,6 +1084,7 @@ internal class ConsoleShellView(
                     artStatusText = "Checking catalog…"
                 }
                 settingsOverlay?.setArtworkStatus(artStatusText)
+                updateStatusTrayVisibility()
             } else {
                 when {
                     added > 0 -> {
@@ -1014,12 +1092,14 @@ internal class ConsoleShellView(
                         artBadge.visibility = View.VISIBLE
                         artBadge.text = "✓ $added $noun added"
                         artBadge.setTextColor(ConsoleTheme.success)
-                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.success, 1f)
+                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.success, 1f)
                         artStatusText = "Done · $added added"
                         settingsOverlay?.setArtworkStatus(artStatusText)
+                        updateStatusTrayVisibility()
                         val r = Runnable {
                             artHideRun = null
                             artBadge.visibility = View.GONE
+                            updateStatusTrayVisibility()
                         }
                         artHideRun = r
                         postDelayed(r, 3500L)
@@ -1028,12 +1108,14 @@ internal class ConsoleShellView(
                         artBadge.visibility = View.VISIBLE
                         artBadge.text = "Covers complete"
                         artBadge.setTextColor(ConsoleTheme.success)
-                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.success, 1f)
+                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.success, 1f)
                         artStatusText = "Done · All checked ($checked/$total)"
                         settingsOverlay?.setArtworkStatus(artStatusText)
+                        updateStatusTrayVisibility()
                         val r = Runnable {
                             artHideRun = null
                             artBadge.visibility = View.GONE
+                            updateStatusTrayVisibility()
                         }
                         artHideRun = r
                         postDelayed(r, 2500L)
@@ -1042,6 +1124,7 @@ internal class ConsoleShellView(
                         artBadge.visibility = View.GONE
                         artStatusText = ""
                         settingsOverlay?.setArtworkStatus("")
+                        updateStatusTrayVisibility()
                     }
                 }
             }
@@ -1073,7 +1156,10 @@ internal class ConsoleShellView(
         updateStatusText = available
         if (status != com.ef50.ko.SlotUpdater.DOWNLOADING) {
             updateProgressPct = -1
-            if (scanBadge.text.startsWith("Updating")) scanBadge.visibility = View.GONE
+            if (scanBadge.text.startsWith("Updating")) {
+                scanBadge.visibility = View.GONE
+                updateStatusTrayVisibility()
+            }
         }
         settingsOverlay?.setUpdateStatus(status, available)
         if (status == com.ef50.ko.SlotUpdater.DOWNLOADING) {
@@ -1087,6 +1173,7 @@ internal class ConsoleShellView(
         if (updateStatusCode == com.ef50.ko.SlotUpdater.DOWNLOADING) {
             scanBadge.visibility = View.VISIBLE
             scanBadge.text = if (percent in 0..100) "Updating $percent%" else "Updating…"
+            updateStatusTrayVisibility()
         }
     }
 
@@ -1536,6 +1623,7 @@ internal class ConsoleShellView(
         (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
             ?.hideSoftInputFromWindow(searchInput.windowToken ?: windowToken, 0)
         requestFocus()
+        postDelayed({ onRequestImmersive() }, 120L)
     }
 
     private fun switchSection(targetIndex: Int) {
@@ -1562,15 +1650,36 @@ internal class ConsoleShellView(
         if (dir != 0) animateSectionTransition(dir)
     }
 
-    private fun jumpNextLetter() {
+    private fun letterBucket(title: String): Char {
+        val first = title.firstOrNull()?.uppercaseChar() ?: return '#'
+        return if (first.isLetter()) first else '#'
+    }
+
+    private fun jumpLetter(forward: Boolean) {
         if (shownItems.isEmpty()) return
-        val cur = shownItems.getOrNull(selectedPos)?.title?.firstOrNull()?.uppercaseChar() ?: 'A'
-        val idx = shownItems.indexOfFirst { it.title.firstOrNull()?.uppercaseChar()?.let { c -> c > cur } == true }
-        selectedPos = if (idx >= 0) idx else 0
+        val groupStarts = ArrayList<Int>(28)
+        for (i in shownItems.indices) {
+            if (i == 0 || letterBucket(shownItems[i].title) != letterBucket(shownItems[i - 1].title)) {
+                groupStarts.add(i)
+            }
+        }
+        selectedPos = if (groupStarts.size <= 1) {
+            if (forward) 0 else shownItems.lastIndex
+        } else {
+            val curGroup = groupStarts.indexOfLast { it <= selectedPos }.coerceAtLeast(0)
+            val targetGroup = if (forward) {
+                (curGroup + 1) % groupStarts.size
+            } else {
+                (curGroup - 1 + groupStarts.size) % groupStarts.size
+            }
+            groupStarts[targetGroup]
+        }
         haptic()
+        UiSoundEffects.playTick(context)
         adapter.notifyDataSetChanged()
         ensureSelectedVisible()
-        val ch = shownItems.getOrNull(selectedPos)?.title?.firstOrNull()?.uppercaseChar()?.toString() ?: "#"
+        shownItems.getOrNull(selectedPos)?.takeIf { !it.isApp }?.let { onFocusRom(it.id) }
+        val ch = letterBucket(shownItems.getOrNull(selectedPos)?.title.orEmpty()).toString()
         letterHudChar.text = ch
         letterHudMeta.text = "${selectedPos + 1} / ${shownItems.size}"
         removeCallbacks(letterHudHide)
@@ -1724,6 +1833,7 @@ internal class ConsoleShellView(
             },
         )
         actionSheet = sheet
+        sheet.setPadding(0, 0, 0, systemNavBottomInset)
         addView(sheet, LayoutParams(-1, -1))
     }
 
@@ -1789,6 +1899,7 @@ internal class ConsoleShellView(
             onExportBackup = onExportBackup,
             onImportBackup = onImportBackup,
             onFetchCovers = onFetchCovers,
+            onCheckCheats = onCheckCheats,
             onResetPlaytime = {
                 onResetPlaytime()
                 playtime = emptyMap()
@@ -1817,6 +1928,7 @@ internal class ConsoleShellView(
             },
             onOpenPlatformDisplay = onOpenPlatformDisplay,
             onEmulationPrefsChanged = onEmulationPrefsChanged,
+            onScreenTimersChanged = onScreenTimersChanged,
             onSleepTimerChanged = onSleepTimerChanged,
             activeSleepLabel = activeSleepLabel,
             onShowHardwareReport = onShowHardwareReport,
@@ -1837,6 +1949,7 @@ internal class ConsoleShellView(
             overlay.setUpdateProgress(updateProgressPct)
         }
         settingsOverlay = overlay
+        overlay.setPadding(0, 0, 0, systemNavBottomInset)
         addView(overlay, LayoutParams(-1, -1))
         ConsoleAnim.animateView(
             view = overlay,
@@ -1864,6 +1977,7 @@ internal class ConsoleShellView(
             },
         )
         keyMapperOverlay = overlay
+        overlay.setPadding(0, 0, 0, systemNavBottomInset)
         addView(overlay, LayoutParams(-1, -1))
         ConsoleAnim.animateView(
             view = overlay,
@@ -1939,7 +2053,8 @@ internal class ConsoleShellView(
                 ConsoleAction.BACK -> KeyEvent.KEYCODE_BUTTON_B
                 ConsoleAction.PREV_PLATFORM -> KeyEvent.KEYCODE_BUTTON_L1
                 ConsoleAction.NEXT_PLATFORM -> KeyEvent.KEYCODE_BUTTON_R1
-                ConsoleAction.SEARCH -> KeyEvent.KEYCODE_BUTTON_L2
+                ConsoleAction.SEARCH -> KeyEvent.KEYCODE_BUTTON_SELECT
+                ConsoleAction.LETTER_JUMP_PREV -> KeyEvent.KEYCODE_BUTTON_L2
                 ConsoleAction.MENU -> KeyEvent.KEYCODE_BUTTON_START
                 else -> return false
             }
@@ -1969,7 +2084,8 @@ internal class ConsoleShellView(
                 haptic()
             }
             ConsoleAction.SEARCH -> toggleSearch()
-            ConsoleAction.LETTER_JUMP -> jumpNextLetter()
+            ConsoleAction.LETTER_JUMP_PREV -> jumpLetter(forward = false)
+            ConsoleAction.LETTER_JUMP -> jumpLetter(forward = true)
             ConsoleAction.MENU -> openSettings()
             else -> return false
         }
@@ -2051,6 +2167,7 @@ internal class ConsoleShellView(
             // BOX_COVERS: anchored so NES, GG, MD stay pixel-identical to portraitH (sdp(126))
             when (sectionKey.lowercase(Locale.ROOT)) {
                 "snes" -> 0.72f
+                "arcade", "atari2600", "sega32x" -> 1.38f
                 "gb", "gbc", "gba", "pce", "ngp", "pokemini" -> 1.00f
                 "pico8" -> 1.28f
                 else -> 1.38f // nes, gg, md, sms, lynx, ws, neogeo

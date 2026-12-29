@@ -679,7 +679,8 @@ fn named_rom_alias(storage: &Path, rom: &Path, rom_stem: &str, fbneo: bool) -> R
     let dir = storage.join("RomNames");
     std::fs::create_dir_all(&dir).map_err(|e| format!("Cannot prepare ROM name: {e}"))?;
     let ext = rom.extension().and_then(|e| e.to_str()).unwrap_or("sfc");
-    let alias = dir.join(format!("{rom_stem}.{ext}"));
+    let alias_stem = if fbneo { rom_stem.to_ascii_lowercase() } else { rom_stem.to_owned() };
+    let alias = dir.join(format!("{alias_stem}.{ext}"));
     match std::fs::remove_file(&alias) {
         Ok(()) => (),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),

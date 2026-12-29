@@ -133,6 +133,8 @@ impl Engine {
             Platform::Lynx => "lynx", Platform::Pokemini => "pokemini",
             Platform::Pico8 => "pico8",
             Platform::NeoGeo => "neogeo", Platform::Pce => "pce",
+            Platform::Arcade => "arcade", Platform::Atari2600 => "atari2600",
+            Platform::Sega32x => "sega32x",
             Platform::Android => "android",
         }
     }

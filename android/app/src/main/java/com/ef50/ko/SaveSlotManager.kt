@@ -84,6 +84,15 @@ internal object SaveSlotManager {
         }
     }
 
+    fun hasSlot(filesDir: File, digest: String, coreLower: String, slotIndex: Int): Boolean {
+        if (slotIndex !in 1..SLOT_COUNT) return false
+        val f = stateFile(slotDir(filesDir, digest, coreLower), slotIndex)
+        return f.isFile && f.length() > 0L
+    }
+
+    fun hasSlot(filesDir: File, target: RetroArchStorage.Target, slotIndex: Int): Boolean =
+        hasSlot(filesDir, target.romIdentity, RetroArchStorage.coreLower(target.core), slotIndex)
+
     fun saveSlot(
         filesDir: File,
         digest: String,

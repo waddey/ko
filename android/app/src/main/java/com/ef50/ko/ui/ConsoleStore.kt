@@ -138,6 +138,8 @@ internal object ConsoleStore {
     private const val KEY_REGION_PRIORITY = "region_priority"
     private const val KEY_SLEEP_TIMER_MIN = "sleep_timer_minutes"
     private const val KEY_SLEEP_TIMER_LOCK = "sleep_timer_lock"
+    private const val KEY_SCREEN_DIM_SEC = "screen_dim_seconds"
+    private const val KEY_SCREEN_OFF_MIN = "screen_off_minutes"
     private const val KEY_GPU_RENDERER = "cached_gpu_renderer"
     private const val KEY_GPU_VENDOR = "cached_gpu_vendor"
     private const val KEY_UPDATE_CHANNEL = "update_channel"
@@ -585,6 +587,22 @@ internal object ConsoleStore {
     fun isSleepTimerLock(context: Context): Boolean = prefs(context).getBoolean(KEY_SLEEP_TIMER_LOCK, false)
     fun setSleepTimerLock(context: Context, lock: Boolean) =
         prefs(context).edit().putBoolean(KEY_SLEEP_TIMER_LOCK, lock).apply()
+
+    fun screenDimSeconds(context: Context): Int = prefs(context).getInt(KEY_SCREEN_DIM_SEC, 60).coerceIn(0, 600)
+    fun setScreenDimSeconds(context: Context, secs: Int) =
+        prefs(context).edit().putInt(KEY_SCREEN_DIM_SEC, secs.coerceIn(0, 600)).commit()
+
+    fun screenOffMinutes(context: Context): Int = prefs(context).getInt(KEY_SCREEN_OFF_MIN, 10).coerceIn(0, 120)
+    fun setScreenOffMinutes(context: Context, mins: Int) =
+        prefs(context).edit().putInt(KEY_SCREEN_OFF_MIN, mins.coerceIn(0, 120)).commit()
+
+    fun formatDimDuration(secs: Int): String = when {
+        secs <= 0 -> "OFF"
+        secs < 60 -> "${secs}s"
+        else -> "${secs / 60}m"
+    }
+
+    fun formatOffDuration(mins: Int): String = if (mins <= 0) "OFF" else "${mins}m"
 
     fun cachedGpuRenderer(context: Context): String = prefs(context).getString(KEY_GPU_RENDERER, "").orEmpty()
     fun cachedGpuVendor(context: Context): String = prefs(context).getString(KEY_GPU_VENDOR, "").orEmpty()

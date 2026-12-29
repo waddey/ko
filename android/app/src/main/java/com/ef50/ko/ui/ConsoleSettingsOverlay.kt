@@ -62,6 +62,7 @@ internal class ConsoleSettingsOverlay(
     private val onExportBackup: () -> Unit = {},
     private val onImportBackup: () -> Unit = {},
     private val onFetchCovers: () -> Unit = {},
+    private val onCheckCheats: ((downloadMissing: Boolean, onProgress: (String) -> Unit, onDone: (String) -> Unit) -> Unit) = { _, _, _ -> },
     private val onResetPlaytime: () -> Unit = {},
     private val onCreateCollection: () -> Unit = {},
     private val onManageAllCollections: () -> Unit = {},
@@ -69,6 +70,7 @@ internal class ConsoleSettingsOverlay(
     private val onReorderPlatforms: () -> Unit = {},
     private val onOpenPlatformDisplay: () -> Unit = {},
     private val onEmulationPrefsChanged: () -> Unit = {},
+    private val onScreenTimersChanged: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
@@ -143,6 +145,7 @@ internal class ConsoleSettingsOverlay(
     private var updateProgressTrack: FrameLayout? = null
     private var updateProgressFill: View? = null
     private var artworkStatus: String = ""
+    private var cheatsStatus: String = ""
     private var artworkSubView: TextView? = null
     private var artworkValView: TextView? = null
     private var noteClearRun: Runnable? = null
@@ -337,6 +340,7 @@ internal class ConsoleSettingsOverlay(
                     activeCat = idx
                     selectedRow = 0
                     focusInRight = true
+                    if (changed) rightScroll.scrollTo(0, 0)
                     rebuildRail()
                     rebuildRight()
                     if (changed) animatePaneTransition(if (idx > prev) 1 else -1)
@@ -523,6 +527,18 @@ internal class ConsoleSettingsOverlay(
             icon?.imageTintList = android.content.res.ColorStateList.valueOf(tint)
             label?.setTextColor(if (selected) ConsoleTheme.ink else ConsoleTheme.inkSecondary)
         }
+        catViews.getOrNull(activeCat)?.let { target ->
+            railScroll.post {
+                val top = target.top
+                val bottom = target.bottom
+                val sy = railScroll.scrollY
+                val vh = railScroll.height
+                if (vh <= 0) return@post
+                val pad = dp(context, 10)
+                if (top - pad < sy) railScroll.smoothScrollTo(0, (top - pad).coerceAtLeast(0))
+                else if (bottom + pad > sy + vh) railScroll.smoothScrollTo(0, (bottom + pad - vh).coerceAtLeast(0))
+            }
+        }
     }
 
     private fun rebuildRight() {
@@ -630,6 +646,9 @@ internal class ConsoleSettingsOverlay(
                 val valTv = TextView(context).apply {
                     text = row.value
                     styleLabel(11.5f, row.valueColor, tabular = true)
+                    maxWidth = dp(context, 155)
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(context, 12), 0, 0, 0)
                 }
                 v.addView(valTv)
@@ -665,6 +684,49 @@ internal class ConsoleSettingsOverlay(
                 ) {
                     onFetchCovers()
                     note("Cover lookup started…")
+                })
+                rightRows.add(SettingRow(
+                    title = AppStrings.t("set_check_cheats"),
+                    subtitle = cheatsStatus.ifEmpty { "Scan local packs or download missing cheats online" },
+                    value = when {
+                        cheatsStatus.startsWith("Downloading") || cheatsStatus.startsWith("Checking") -> "WORKING"
+                        cheatsStatus.isNotEmpty() -> "DONE"
+                        else -> "CHECK"
+                    },
+                    valueColor = if (cheatsStatus.isNotEmpty() && !cheatsStatus.startsWith("Downloading") && !cheatsStatus.startsWith("Checking")) {
+                        ConsoleTheme.success
+                    } else {
+                        ConsoleTheme.accent
+                    },
+                ) {
+                    val opts = listOf(
+                        PickerOption(
+                            "Check & Download Missing",
+                            "Scan library and fetch missing FBNeo & libretro cheats online",
+                        ),
+                        PickerOption(
+                            "Check Local Only",
+                            "Re-scan built-in packs, FBNeo .ini, and CustomCheats offline",
+                        ),
+                    )
+                    openChoicePicker(AppStrings.t("set_check_cheats"), "Choose scan mode", opts, 0) { idx ->
+                        val downloadMissing = idx == 0
+                        cheatsStatus = if (downloadMissing) "Checking library cheats..." else "Checking local cheats..."
+                        note(cheatsStatus)
+                        rebuildRight()
+                        onCheckCheats(
+                            downloadMissing,
+                            { progress ->
+                                cheatsStatus = progress
+                                rebuildRight()
+                            },
+                            { msg ->
+                                cheatsStatus = msg
+                                note(msg)
+                                rebuildRight()
+                            },
+                        )
+                    }
                 })
                 rightRows.add(SettingRow("New Custom Collection", "Create a playlist tab (Kids Picks, RPGs, Multiplayer…)", "CREATE", ConsoleTheme.accent) {
                     onCreateCollection()
@@ -1201,6 +1263,68 @@ internal class ConsoleSettingsOverlay(
                         }
                     }
                 )
+                val dimSecs = ConsoleStore.screenDimSeconds(context)
+                rightRows.add(
+                    SettingRow(
+                        title = AppStrings.t("set_screen_dim_timer"),
+                        subtitle = "Dims screen brightness after inactivity (any key wakes)",
+                        value = ConsoleStore.formatDimDuration(dimSecs),
+                        valueColor = if (dimSecs > 0) ConsoleTheme.accent else ConsoleTheme.inkMuted,
+                    ) {
+                        val steps = listOf(0, 30, 60, 120, 300, 600)
+                        val opts = listOf(
+                            PickerOption("Off", "Keep full brightness while idle"),
+                            PickerOption("30 sec"),
+                            PickerOption("1 min (Default)"),
+                            PickerOption("2 min"),
+                            PickerOption("5 min"),
+                            PickerOption("10 min"),
+                        )
+                        openChoicePicker(
+                            AppStrings.t("set_screen_dim_timer"),
+                            "Dim display after inactivity",
+                            opts,
+                            steps.indexOf(dimSecs).coerceAtLeast(0),
+                        ) { idx ->
+                            val next = steps[idx]
+                            ConsoleStore.setScreenDimSeconds(context, next)
+                            onScreenTimersChanged()
+                            note("Screen dim: ${ConsoleStore.formatDimDuration(next)}")
+                            rebuildRight()
+                        }
+                    }
+                )
+                val offMins = ConsoleStore.screenOffMinutes(context)
+                rightRows.add(
+                    SettingRow(
+                        title = AppStrings.t("set_screen_off_timer"),
+                        subtitle = "Turns off display after inactivity (any key wakes)",
+                        value = ConsoleStore.formatOffDuration(offMins),
+                        valueColor = if (offMins > 0) ConsoleTheme.accent else ConsoleTheme.inkMuted,
+                    ) {
+                        val steps = listOf(0, 2, 5, 10, 15, 30)
+                        val opts = listOf(
+                            PickerOption("Off", "Use Android system screen timeout"),
+                            PickerOption("2 min"),
+                            PickerOption("5 min"),
+                            PickerOption("10 min (Default)"),
+                            PickerOption("15 min"),
+                            PickerOption("30 min"),
+                        )
+                        openChoicePicker(
+                            AppStrings.t("set_screen_off_timer"),
+                            "Turn off display after inactivity",
+                            opts,
+                            steps.indexOf(offMins).coerceAtLeast(0),
+                        ) { idx ->
+                            val next = steps[idx]
+                            ConsoleStore.setScreenOffMinutes(context, next)
+                            onScreenTimersChanged()
+                            note("Screen off: ${ConsoleStore.formatOffDuration(next)}")
+                            rebuildRight()
+                        }
+                    }
+                )
                 val accentPreset = ConsoleStore.accentPreset(context)
                 val gridCols = ConsoleStore.gridColsOverride(context)
                 val showTitles = ConsoleStore.showCardTitles(context)
@@ -1492,7 +1616,7 @@ internal class ConsoleSettingsOverlay(
                 rightRows.add(SettingRow(
                     title = AppStrings.t("set_update_channel"),
                     subtitle = if (channel == UpdateChannel.BETA)
-                        "Receives beta pre-releases and latest stable releases"
+                        "Experimental pre-releases (some functions or games may be broken)"
                     else
                         "Receives tested stable releases only",
                     value = channel.label.uppercase(Locale.ROOT),
@@ -1501,7 +1625,7 @@ internal class ConsoleSettingsOverlay(
                     val channels = UpdateChannel.entries
                     val opts = listOf(
                         PickerOption("Stable", "Tested public releases only"),
-                        PickerOption("Beta", "Experimental beta pre-releases (some features may be broken)"),
+                        PickerOption("Beta", "Experimental pre-releases. Some functions or games may be broken."),
                     )
                     openChoicePicker(AppStrings.t("set_update_channel"), "Choose release track", opts, channels.indexOf(channel)) { idx ->
                         val next = channels[idx]
@@ -1755,7 +1879,15 @@ internal class ConsoleSettingsOverlay(
                 setPadding(0, dp(context, 2), 0, dp(context, 12))
             })
         }
-        val scroll = ScrollView(context).apply {
+        val maxListHeight = (resources.displayMetrics.heightPixels * 0.52f).toInt().coerceAtLeast(dp(context, 160))
+        val scroll = object : ScrollView(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                super.onMeasure(
+                    widthMeasureSpec,
+                    MeasureSpec.makeMeasureSpec(maxListHeight, MeasureSpec.AT_MOST),
+                )
+            }
+        }.apply {
             isFocusable = false
             isFocusableInTouchMode = false
             isVerticalScrollBarEnabled = false
@@ -1805,16 +1937,9 @@ internal class ConsoleSettingsOverlay(
             list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 4) })
         }
         scroll.addView(list)
-        val maxListHeight = (resources.displayMetrics.heightPixels * 0.52f).toInt().coerceAtLeast(dp(context, 160))
         card.addView(scroll, LinearLayout.LayoutParams(-1, -2).apply {
             weight = 0f
         })
-        scroll.post {
-            if (scroll.height > maxListHeight) {
-                scroll.layoutParams = (scroll.layoutParams as LinearLayout.LayoutParams).apply { height = maxListHeight }
-                scroll.requestLayout()
-            }
-        }
         choicePickerScroll = scroll
 
         val hints = LinearLayout(context).apply {
@@ -1964,6 +2089,7 @@ internal class ConsoleSettingsOverlay(
                     val delta = if (effective == KeyEvent.KEYCODE_BUTTON_R1) 1 else -1
                     activeCat = (activeCat + delta + Cat.entries.size) % Cat.entries.size
                     selectedRow = 0
+                    rightScroll.scrollTo(0, 0)
                     rebuildRail()
                     rebuildRight()
                     animatePaneTransition(delta)
@@ -1982,6 +2108,7 @@ internal class ConsoleSettingsOverlay(
                     if (activeCat > 0) {
                         activeCat--
                         selectedRow = 0
+                        rightScroll.scrollTo(0, 0)
                         ConsoleTheme.hapticTick(this)
                         rebuildRail()
                         rebuildRight()
@@ -1999,6 +2126,7 @@ internal class ConsoleSettingsOverlay(
                     if (activeCat < Cat.entries.size - 1) {
                         activeCat++
                         selectedRow = 0
+                        rightScroll.scrollTo(0, 0)
                         ConsoleTheme.hapticTick(this)
                         rebuildRail()
                         rebuildRight()
@@ -2058,6 +2186,7 @@ internal class ConsoleSettingsOverlay(
                 if (searchVisible) toggleSearch(false)
                 activeCat = (activeCat - 1 + Cat.entries.size) % Cat.entries.size
                 selectedRow = 0
+                rightScroll.scrollTo(0, 0)
                 rebuildRail()
                 rebuildRight()
                 animatePaneTransition(-1)
@@ -2067,6 +2196,7 @@ internal class ConsoleSettingsOverlay(
                 if (searchVisible) toggleSearch(false)
                 activeCat = (activeCat + 1) % Cat.entries.size
                 selectedRow = 0
+                rightScroll.scrollTo(0, 0)
                 rebuildRail()
                 rebuildRight()
                 animatePaneTransition(1)

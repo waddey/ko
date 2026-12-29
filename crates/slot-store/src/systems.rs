@@ -32,7 +32,7 @@ pub struct System {
     pub handheld: bool,
 }
 
-pub const SYSTEMS: [System; 16] = [
+pub const SYSTEMS: [System; 19] = [
     System {
         platform: Platform::Gba, name: "Game Boy Advance", dir: "GBA",
         extensions: &["gba"], folders: &["gba"], romm: &["gba"],
@@ -151,6 +151,33 @@ pub const SYSTEMS: [System; 16] = [
         romm: &["turbografx16--1", "pc-engine", "pcengine", "tg16", "supergrafx"],
         retroachievements: 8, screenscraper: 31,
         cores: [Core::BeetlePceFast, Core::BeetlePce], picture: (256, 224), handheld: false,
+    },
+    // Arcade (FinalBurn Neo .zip sets: CPS1/2/3, Konami, Sega, Cave, Taito, etc.).
+    System {
+        platform: Platform::Arcade, name: "Arcade", dir: "ARCADE",
+        extensions: &["zip"],
+        folders: &["arcade", "fbneo", "fba", "mame", "cps", "cps1", "cps2", "cps3"],
+        romm: &["arcade", "fbneo", "mame"],
+        retroachievements: 27, screenscraper: 75,
+        cores: [Core::FbNeo, Core::FbNeo], picture: (320, 224), handheld: false,
+    },
+    // Atari 2600 (Stella 2014).
+    System {
+        platform: Platform::Atari2600, name: "Atari 2600", dir: "ATARI2600",
+        extensions: &["a26", "bin"],
+        folders: &["atari2600", "2600"],
+        romm: &["atari2600", "atari-2600"],
+        retroachievements: 25, screenscraper: 26,
+        cores: [Core::Stella2014, Core::Stella2014], picture: (160, 210), handheld: false,
+    },
+    // Sega 32X (PicoDrive).
+    System {
+        platform: Platform::Sega32x, name: "Sega 32X", dir: "SEGA32X",
+        extensions: &["32x"],
+        folders: &["sega32x", "sega32xna", "sega32xjp", "32x"],
+        romm: &["sega32x", "sega-32x", "32x"],
+        retroachievements: 10, screenscraper: 19,
+        cores: [Core::Picodrive, Core::Picodrive], picture: (320, 224), handheld: false,
     },
     // The installed Android games (3.5.0): their own apps play them. No
     // files, folders, RomM, RetroAchievements or ScreenScraper; Core::Android

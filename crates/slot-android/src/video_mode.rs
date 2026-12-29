@@ -88,8 +88,16 @@ impl VideoMode {
     /// (its game may change resolution after its first frame, where the
     /// two would differ); the menus still merge them while they match.
     pub fn at_launch(self, platform: Platform, panel: (u32, u32)) -> VideoMode {
-        if home_console(platform) || matches!(platform, Platform::Ws | Platform::Lynx) { self }
-        else { self.on(platform, panel) }
+        if home_console(platform)
+            || matches!(
+                platform,
+                Platform::Arcade | Platform::Atari2600 | Platform::Sega32x | Platform::Ws | Platform::Lynx
+            )
+        {
+            self
+        } else {
+            self.on(platform, panel)
+        }
     }
 }
 
@@ -122,6 +130,12 @@ impl ModeChoices {
     }
 }
 pub fn mode_choices(platform: Platform, panel: (u32, u32)) -> ModeChoices {
+    if platform == Platform::Arcade {
+        return ModeChoices {
+            integer_ratio: false,
+            ratio_stretch: false,
+        };
+    }
     if home_console(platform) {
         let square = square_pixels(platform, panel);
         return home_mode_choices(platform, 4.0 / 3.0, default_frame(platform, square), square, panel);
@@ -456,7 +470,8 @@ pub fn home_aspect(platform: Platform, core: f32, frame: (u32, u32), square: boo
 pub fn crop_limit(platform: Platform) -> f32 {
     match platform {
         Platform::Nes | Platform::Snes | Platform::Md | Platform::Sms
-        | Platform::NeoGeo | Platform::Pce => 8.0,
+        | Platform::NeoGeo | Platform::Pce
+        | Platform::Arcade | Platform::Atari2600 | Platform::Sega32x => 8.0,
         _ => 4.0,
     }
 }
@@ -726,7 +741,7 @@ pub fn watomsk_fit(bezel: Bezel, platform: Platform, mode: VideoMode, panel: (u3
         }
         // Watomsk's Master System (slot.'s own is above).
         Platform::Nes | Platform::Snes | Platform::Md | Platform::NeoGeo | Platform::Pce
-        | Platform::Sms => {
+        | Platform::Arcade | Platform::Atari2600 | Platform::Sega32x | Platform::Sms => {
             if a > 4.0 / 3.0 * 1.01 {
                 // Around the picture of the mode played: in Integer, the
                 // overscaled picture's own (no frame over the game), or none
@@ -795,8 +810,11 @@ pub fn builtin_bezel_offered(platform: Platform, panel: (u32, u32)) -> bool {
             pic[0] >= ROOM * panel.0 as f32 || panel.1 as f32 - pic[3] >= BAND_ROOM * panel.1 as f32
         }
         Platform::Gba => !screen_fits(platform, panel),
+        // Vertical arcade games leave side bars even on 4:3 panels.
+        Platform::Arcade => true,
         // Beside a 4:3 picture, or under it on a narrower screen.
-        Platform::Nes | Platform::Snes | Platform::Md | Platform::NeoGeo | Platform::Pce => {
+        Platform::Nes | Platform::Snes | Platform::Md | Platform::NeoGeo | Platform::Pce
+        | Platform::Atari2600 | Platform::Sega32x => {
             a > 4.0 / 3.0 * 1.01 || 1.0 - a / (4.0 / 3.0) >= BAND_ROOM
         }
         // Watomsk's beside or under, or slot.'s own.
@@ -1512,6 +1530,28 @@ mod tests {
             Some((Place::Band, [32.0, 0.0, 896.0, 576.0])));
         // Still nothing in Stretch, nor where no picture leaves 8%.
         assert_eq!(own_place(ngp.0, ngp.1, VideoMode::Stretch, rotate, 4.0), None);
+    }
+
+    #[test]
+    fn arcade_starts_at_full_height_aspect() {
+        for panel in [(1280, 960), (960, 640), (1920, 1080), (720, 720)] {
+            assert_eq!(
+                game_default_mode(Platform::Arcade, panel, false, (224, 256)),
+                VideoMode::Aspect,
+                "{panel:?}"
+            );
+            assert_eq!(
+                game_default_mode(Platform::Arcade, panel, false, (384, 224))
+                    .at_launch(Platform::Arcade, panel),
+                VideoMode::Aspect,
+                "{panel:?}"
+            );
+            assert_eq!(
+                default_mode(Platform::Arcade, panel),
+                VideoMode::Aspect,
+                "{panel:?}"
+            );
+        }
     }
 }
 

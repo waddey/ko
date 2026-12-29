@@ -100,7 +100,23 @@ impl Engine {
                         recents_started.elapsed().as_millis()));
                 }
                 Err(error) => {
-                    set_error_message(&format!("Couldn't start {}.", core.text()), &error);
+                    if let Some(code) = error.split("FBNEO_UNLIST:").nth(1) {
+                        let reason = match code.trim() {
+                            "unknown" => "Romset unknown in FBNeo",
+                            "missing" => "Missing ROM files or CRC mismatch for FBNeo",
+                            "driver" => "FBNeo driver failed to initialize",
+                            "not_working" => "Marked not working in FBNeo",
+                            _ => "Incompatible FBNeo romset",
+                        };
+                        let req_uri = self.requested_uri.as_deref().unwrap_or_default();
+                        if !req_uri.is_empty() {
+                            *UNLIST_GAME.lock().unwrap_or_else(|e| e.into_inner()) =
+                                Some(format!("{req_uri}\n{reason}"));
+                        }
+                        set_message(format!("Unlisted: {reason}"));
+                    } else {
+                        set_error_message(&format!("Couldn't start {}.", core.text()), &error);
+                    }
                     self.inserted = false;
                     self.awaiting_game = false;
                     self.direct_play = false;

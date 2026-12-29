@@ -55,6 +55,12 @@ pub struct Settings {
     pub shader_neogeo: Shader,
     #[serde(default = "shader_sms_default")]
     pub shader_pce: Shader,
+    #[serde(default = "shader_sms_default")]
+    pub shader_arcade: Shader,
+    #[serde(default = "shader_sms_default")]
+    pub shader_atari2600: Shader,
+    #[serde(default = "shader_sms_default")]
+    pub shader_sega32x: Shader,
     // Retain legacy field for old RC1 Settings.json and old desktop Link code;
     // the three platform fields below are authoritative after migration.
     pub colour_correction_gba: bool,
@@ -85,6 +91,12 @@ pub struct Settings {
     pub bezel_pce: Bezel,
     #[serde(default="bezel_pico8_default")]
     pub bezel_pico8: Bezel,
+    #[serde(default="bezel_arcade_default")]
+    pub bezel_arcade: Bezel,
+    #[serde(default="bezel_atari2600_default")]
+    pub bezel_atari2600: Bezel,
+    #[serde(default="bezel_sega32x_default")]
+    pub bezel_sega32x: Bezel,
     pub gb_palettes: bool, pub gb_palette: u8, pub rewind: bool,
     // Number of historical rewind snapshots restored per 100 ms of game time.
     // Prior Android builds captured 10/s and replayed 10/s (1x). Original
@@ -368,6 +380,12 @@ pub struct Settings {
     pub blending_neogeo: Blending,
     #[serde(default)]
     pub blending_pce: Blending,
+    #[serde(default)]
+    pub blending_arcade: Blending,
+    #[serde(default)]
+    pub blending_atari2600: Blending,
+    #[serde(default)]
+    pub blending_sega32x: Blending,
     /// LCD Effect of each supported handheld (Systems > [system] > LCD Effect).
     #[serde(default)]
     pub lcd_effect_gba: LcdEffect,
@@ -430,6 +448,7 @@ impl Default for Settings {
             shader_ngp: Shader::Lcd3x, shader_ws: Shader::Lcd3x,
             shader_lynx: Shader::Lcd3x, shader_pokemini: Shader::Off, shader_pico8: Shader::Off,
             shader_neogeo: Shader::ZfastCrt, shader_pce: Shader::ZfastCrt,
+            shader_arcade: Shader::ZfastCrt, shader_atari2600: Shader::ZfastCrt, shader_sega32x: Shader::ZfastCrt,
             colour_correction_gba: false, colour_correction_gb: false,
             colour_correction_gbc: false,
             bezel_gba: Bezel::None, bezel_gbc: Bezel::Default, bezel_gb: Bezel::Default,
@@ -437,6 +456,7 @@ impl Default for Settings {
             bezel_sms: Bezel::WatomskMasterSystem, bezel_gg: Bezel::GameGear, bezel_ngp: Bezel::NgpAuto,
             bezel_ws: Bezel::WsAuto, bezel_lynx: Bezel::Lynx, bezel_pokemini: Bezel::PokemonMini,
             bezel_neogeo: Bezel::NeoGeo, bezel_pce: Bezel::PceAuto, bezel_pico8: Bezel::Pico8Pocket,
+            bezel_arcade: Bezel::Arcade, bezel_atari2600: Bezel::Atari2600, bezel_sega32x: Bezel::Sega32x,
             gb_palettes: false, gb_palette: 1, rewind: true,
             rewind_speed: 2,
             turbo: true, eject_save: true,
@@ -475,6 +495,7 @@ impl Default for Settings {
             blending_lynx: Blending::Off, blending_pokemini: Blending::Off,
             blending_pico8: Blending::Off,
             blending_neogeo: Blending::Off, blending_pce: Blending::Off,
+            blending_arcade: Blending::Off, blending_atari2600: Blending::Off, blending_sega32x: Blending::Off,
             lcd_effect_gba: LcdEffect::Off, lcd_effect_gbc: LcdEffect::Off, lcd_effect_gb: LcdEffect::Off,
             lcd_effect_gg: LcdEffect::Off, lcd_effect_ngp: LcdEffect::Off,
             lcd_effect_ws: LcdEffect::Off, lcd_effect_lynx: LcdEffect::Off,
@@ -637,7 +658,8 @@ impl Settings {
                 if !Shader::DMG.contains(&s.shader_gb) { s.shader_gb = Shader::Off; }
                 if !Shader::GBC.contains(&s.shader_gbc) { s.shader_gbc = Shader::Off; }
                 for shader in [&mut s.shader_nes, &mut s.shader_snes, &mut s.shader_md,
-                    &mut s.shader_sms, &mut s.shader_neogeo, &mut s.shader_pce] {
+                    &mut s.shader_sms, &mut s.shader_neogeo, &mut s.shader_pce,
+                    &mut s.shader_arcade, &mut s.shader_atari2600, &mut s.shader_sega32x] {
                     if !Shader::HOME.contains(shader) { *shader = Shader::ZfastCrt; }
                 }
                 use slot_store::Platform as P;
@@ -881,8 +903,11 @@ impl Settings {
             slot_store::Platform::Lynx=>self.shader_lynx,
             slot_store::Platform::Pokemini=>self.shader_pokemini,
             slot_store::Platform::Pico8=>self.shader_pico8,
-            slot_store::Platform::NeoGeo=>self.shader_neogeo,
-            slot_store::Platform::Pce=>self.shader_pce,
+            slot_store::Platform::NeoGeo => self.shader_neogeo,
+            slot_store::Platform::Arcade => self.shader_arcade,
+            slot_store::Platform::Atari2600 => self.shader_atari2600,
+            slot_store::Platform::Sega32x => self.shader_sega32x,
+            slot_store::Platform::Pce => self.shader_pce,
             // An Android game draws itself: slot. puts no shader on it.
             slot_store::Platform::Android=>Shader::Off,
         }
@@ -902,8 +927,11 @@ impl Settings {
             slot_store::Platform::Lynx=>self.shader_lynx=shader,
             slot_store::Platform::Pokemini=>self.shader_pokemini=shader,
             slot_store::Platform::Pico8=>self.shader_pico8=shader,
-            slot_store::Platform::NeoGeo=>self.shader_neogeo=shader,
-            slot_store::Platform::Pce=>self.shader_pce=shader,
+            slot_store::Platform::NeoGeo => self.shader_neogeo = shader,
+            slot_store::Platform::Arcade => self.shader_arcade = shader,
+            slot_store::Platform::Atari2600 => self.shader_atari2600 = shader,
+            slot_store::Platform::Sega32x => self.shader_sega32x = shader,
+            slot_store::Platform::Pce => self.shader_pce = shader,
             slot_store::Platform::Android=>{}
         }
     }
@@ -991,6 +1019,7 @@ impl Settings {
             Lynx => BLENDING_LYNX_KEY, Pokemini => BLENDING_POKEMINI_KEY,
             Pico8 => BLENDING_PICO8_KEY,
             NeoGeo => BLENDING_NEOGEO_KEY, Pce => BLENDING_PCE_KEY,
+            Arcade | Atari2600 | Sega32x => usize::MAX,
             // No Frame Blending row: a key no row has.
             Android => usize::MAX }
     }
@@ -1009,7 +1038,11 @@ impl Settings {
             Ngp => &mut self.blending_ngp, Ws => &mut self.blending_ws,
             Lynx => &mut self.blending_lynx, Pokemini => &mut self.blending_pokemini,
             Pico8 => &mut self.blending_pico8,
-            NeoGeo => &mut self.blending_neogeo, Pce => &mut self.blending_pce,
+            NeoGeo => &mut self.blending_neogeo,
+            Arcade => &mut self.blending_arcade,
+            Atari2600 => &mut self.blending_atari2600,
+            Sega32x => &mut self.blending_sega32x,
+            Pce => &mut self.blending_pce,
             // Never shown for Android: PICO-8's, which no Android game reads.
             Android => &mut self.blending_pico8,
         }
@@ -1073,7 +1106,11 @@ impl Settings {
             Ngp => self.blending_ngp, Ws => self.blending_ws,
             Lynx => self.blending_lynx, Pokemini => self.blending_pokemini,
             Pico8 => self.blending_pico8,
-            NeoGeo => self.blending_neogeo, Pce => self.blending_pce,
+            NeoGeo => self.blending_neogeo,
+            Arcade => self.blending_arcade,
+            Atari2600 => self.blending_atari2600,
+            Sega32x => self.blending_sega32x,
+            Pce => self.blending_pce,
             Android => Blending::default(),
         }
     }
@@ -1121,6 +1158,9 @@ impl Settings {
             slot_store::Platform::Pico8=>self.bezel_pico8,
             slot_store::Platform::NeoGeo=>self.bezel_neogeo,
             slot_store::Platform::Pce=>self.bezel_pce,
+            slot_store::Platform::Arcade=>self.bezel_arcade,
+            slot_store::Platform::Atari2600=>self.bezel_atari2600,
+            slot_store::Platform::Sega32x=>self.bezel_sega32x,
             slot_store::Platform::Android=>Bezel::None,
         }
     }
@@ -1141,6 +1181,9 @@ impl Settings {
             slot_store::Platform::Pico8=>self.bezel_pico8=value,
             slot_store::Platform::NeoGeo=>self.bezel_neogeo=value,
             slot_store::Platform::Pce=>self.bezel_pce=value,
+            slot_store::Platform::Arcade=>self.bezel_arcade=value,
+            slot_store::Platform::Atari2600=>self.bezel_atari2600=value,
+            slot_store::Platform::Sega32x=>self.bezel_sega32x=value,
             slot_store::Platform::Android=>{}
         }
     }
@@ -1157,6 +1200,7 @@ impl Settings {
             slot_store::Platform::Pico8=>BEZEL_PICO8_KEY,
             slot_store::Platform::NeoGeo=>BEZEL_NEOGEO_KEY,
             slot_store::Platform::Pce=>BEZEL_PCE_KEY,
+            slot_store::Platform::Arcade|slot_store::Platform::Atari2600|slot_store::Platform::Sega32x=>usize::MAX,
             // No Bezel row for Android: a key no row has.
             slot_store::Platform::Android=>usize::MAX,
         }

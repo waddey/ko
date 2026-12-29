@@ -43,6 +43,8 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -143,6 +145,7 @@ open class MainActivity : Activity() {
     external fun nativeFrameWatchFlush()
     external fun nativeJournal(): String
     external fun nativeReloadAll()
+    external fun nativeReloadDisplay()
     /** Only labels, favourites, recents or collections came from the slot.
      *  folder: the shelves take them in place, no rebuild (beta19). */
     external fun nativeRefreshShelf(labels: Boolean)
@@ -198,7 +201,18 @@ open class MainActivity : Activity() {
     external fun nativeGameReady(uri: String, path: String)
     external fun nativeGameError(uri: String, message: String)
     external fun nativeExitGame()
+    external fun nativeGetVideoMode(): Int
+    external fun nativeSetVideoMode(mode: Int)
+    external fun nativeListCheatsJson(): String
+    external fun nativeActiveCheatCount(): Int
+    external fun nativeRefreshCheatsJson(): String
+    external fun nativeScanLibraryCheats(): String
+    external fun nativeMissingCheatsJson(): String
+    external fun nativeTakeUnlistedGame(): String?
+    external fun nativeToggleCheat(desc: String, code: String): Boolean
+    external fun nativeClearCheats()
     external fun nativeSuspend()
+    external fun nativeSetKotlinPause(paused: Boolean)
     external fun nativePresentationResume()
     external fun nativeMenuPalette(): Long
     external fun nativeMenuDarkInk(): Int
@@ -668,6 +682,30 @@ open class MainActivity : Activity() {
             publishAutoLabelsWhenIdle()
             val labelsPlaying = nativeIsPlaying()
             if (modernUiActive && glGameSessionActive) {
+                nativeTakeUnlistedGame()?.let { payload ->
+                    val uri = payload.substringBefore('\n')
+                    if (glLaunchUri != null && uri != glLaunchUri) return@let
+                    val reason = payload.substringAfter('\n', "Incompatible FBNeo romset")
+                    val title = activeGameTitle.ifBlank {
+                        GameKeys.name(uri).substringAfterLast('/').substringBeforeLast('.')
+                    }
+                    clearPendingRelaunch()
+                    returnToConsoleUi()
+                    consoleShell?.unlistGame(uri)
+                    organizerWorker.execute {
+                        val cmd = JSONObject()
+                            .put("action", "hide_game")
+                            .put("key", GameKeys.name(uri))
+                            .put("enabled", true)
+                        runCatching { nativeOrganizerRequest(cmd.toString()) }
+                    }
+                    SlotToast.makeText(
+                        this@MainActivity,
+                        "Unlisted $title: $reason (restore in Settings -> Advanced)",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return
+                }
                 if (labelsPlaying) {
                     glGameHasStarted = true
                     glLaunchStartedAt = 0L
@@ -735,7 +773,7 @@ open class MainActivity : Activity() {
             } else if (audioRunning.get()) {
                 stopAudio()
             }
-            keepScreenOn(playing && nativeGameUnpaused())
+            syncKeepScreenOn(playing && nativeGameUnpaused())
             // Cancel auto-opening if the player starts a game while the
             // completed download is waiting for a foreground handoff.
             if (playing && pendingUpdateInstall.hasPending) {
@@ -973,6 +1011,10 @@ open class MainActivity : Activity() {
     }
 
     internal val scanSerial = AtomicInteger()
+    internal val cheatDownloadRunning = AtomicBoolean(false)
+    internal val cheatWorker = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "ko-cheats").apply { isDaemon = true }
+    }
     internal var lastStatusPoll: Long = -15000L
     // Fixed native shelf states mirror SHELF_STATUS_TEXT in runtime.rs.
     internal val shelfNone = 0
@@ -1000,6 +1042,10 @@ open class MainActivity : Activity() {
     internal var inGameMenu: com.ef50.ko.ui.InGameMenuOverlay? = null
     internal var inGameKeyMapper: com.ef50.ko.input.KeyMapperOverlay? = null
     internal var rootFrame: FrameLayout? = null
+    internal var lastVisibleNavBottom: Int = 0
+    internal val immersiveRehideRun = Runnable {
+        if (!isDestroyed && hasWindowFocus()) immersive()
+    }
     internal var glRenderer: GLSurfaceView.Renderer? = null
     internal var modernUiActive: Boolean = false
     internal var glGameSessionActive: Boolean = false
@@ -1330,6 +1376,23 @@ open class MainActivity : Activity() {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         )
         immersive()
+        window.decorView.setOnApplyWindowInsetsListener { v, insets ->
+            val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            lastVisibleNavBottom = navBottom
+            consoleShell?.applySystemBottomInset(navBottom)
+            inGameMenu?.setPadding(0, 0, 0, navBottom)
+            inGameKeyMapper?.setPadding(0, 0, 0, navBottom)
+            val imeVisible = insets.isVisible(WindowInsets.Type.ime())
+            val barsVisible = insets.isVisible(WindowInsets.Type.navigationBars()) ||
+                insets.isVisible(WindowInsets.Type.statusBars())
+            if (hasWindowFocus() && !imeVisible && barsVisible) {
+                uiHandler.removeCallbacks(immersiveRehideRun)
+                uiHandler.postDelayed(immersiveRehideRun, 2_000L)
+            } else {
+                uiHandler.removeCallbacks(immersiveRehideRun)
+            }
+            v.onApplyWindowInsets(insets)
+        }
         if (!cleanSignOut) {
             uiHandler.postDelayed({
                 SlotToast.makeText(this,
@@ -1483,6 +1546,7 @@ open class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (duplicate) return
         setIntent(intent)
+        if (hasWindowFocus()) immersive()
         // Brought back as the Home app (Home, or the RG Rotate's side
         // button): no transition. Up to Android 13 only: Android 14 can't
         // apply it between apps, and it replaced the full-screen scale-up
@@ -1524,6 +1588,13 @@ open class MainActivity : Activity() {
             lidCover.awake()
             return true
         }
+        if (modernUiActive) {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                if (wakeFromIdleScreen(consumeWake = true)) return true
+            } else if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+                wakeFromIdleScreen(consumeWake = false)
+            }
+        }
         sendTouch(event)
         return super.dispatchTouchEvent(event)
     }
@@ -1551,6 +1622,9 @@ open class MainActivity : Activity() {
                 code == KeyEvent.KEYCODE_VOLUME_DOWN ||
                 code == KeyEvent.KEYCODE_VOLUME_MUTE ||
                 code == KeyEvent.KEYCODE_POWER
+            if (code != KeyEvent.KEYCODE_POWER && event.action == KeyEvent.ACTION_DOWN) {
+                if (wakeFromIdleScreen(consumeWake = true)) return true
+            }
             if (!isSystemKey && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
                 val pressed = event.action == KeyEvent.ACTION_DOWN
                 if (handleModernKey(code, event, pressed)) return true
@@ -1560,7 +1634,20 @@ open class MainActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (!duplicate && modernUiActive && handleModernMotion(event)) return true
+        if (!duplicate && modernUiActive) {
+            if (event.action == MotionEvent.ACTION_MOVE) {
+                val significant = kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_X)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_Y)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_Z)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_RZ)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_HAT_X)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_HAT_Y)) > 0.35f ||
+                    event.getAxisValue(MotionEvent.AXIS_LTRIGGER) > 0.35f ||
+                    event.getAxisValue(MotionEvent.AXIS_RTRIGGER) > 0.35f
+                if (significant && wakeFromIdleScreen(consumeWake = true)) return true
+            }
+            if (handleModernMotion(event)) return true
+        }
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -1568,6 +1655,7 @@ open class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (duplicate) return
         if (hasFocus) {
+            immersive()
             requestUnbufferedJoystick()
             if (pendingUpdateInstall.hasPending) uiHandler.post { maybeOpenUpdateInstaller() }
         }
@@ -1884,12 +1972,16 @@ open class MainActivity : Activity() {
         // A save's copy under way finishes: never cut in the middle.
         saveExports.shutdown()
         romWarmWorker.shutdownNow()
+        cheatWorker.shutdownNow()
         autoLabelsWorker.shutdownNow()
         androidGamesWorker.shutdownNow()
         slotUpdater.onStatusChange = null
         slotUpdater.onProgress = {}
         AutoCartLabelDiagnostics.onProgress = null
         cancelPendingRomWarm()
+        clearPendingRelaunch()
+        uiHandler.removeCallbacks(immersiveRehideRun)
+        cancelIdleScreenTimers()
         uiHandler.removeCallbacks(pulse)
         uiHandler.removeCallbacks(rumblePulse)
         uiHandler.removeCallbacksAndMessages(null)
@@ -1934,6 +2026,8 @@ open class MainActivity : Activity() {
             return
         }
         inFront = false
+        uiHandler.removeCallbacks(immersiveRehideRun)
+        clearIdleScreenStateForPause()
         stopRumble()
         // The same Home after the centre button brought slot. back from an
         // Android game (SlotModeService has it then): the eject goes on.
@@ -2082,15 +2176,20 @@ open class MainActivity : Activity() {
         synchronized(raSmartForeground) { raSmartForeground.notifyAll() }
         carouselDozing = false
         val needActiveLoop = !modernUiActive || glGameSessionActive
+        val pauseOverlayOpen = glGameSessionActive && (inGameMenu != null || inGameKeyMapper != null)
         if (hasView && needActiveLoop) {
-            view.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            view.renderMode = if (pauseOverlayOpen) {
+                GLSurfaceView.RENDERMODE_WHEN_DIRTY
+            } else {
+                GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            }
         }
         uiHandler.removeCallbacks(pulse)
         uiHandler.removeCallbacks(rumblePulse)
         stopRumble()
         if (needActiveLoop) {
             uiHandler.post(pulse)
-            uiHandler.post(rumblePulse)
+            if (!pauseOverlayOpen) uiHandler.post(rumblePulse)
         }
         if (!modernUiActive && ::shelfStatus.isInitialized) shelfStatus.onResume()
         if (::lidCover.isInitialized) lidCover.onResume()
@@ -2109,8 +2208,13 @@ open class MainActivity : Activity() {
         cartSounds.resume()
         if (hasView && needActiveLoop) {
             view.onResume()
-            view.queueEvent { nativePresentationResume() }
-            wakeCarouselRender()
+            if (pauseOverlayOpen) {
+                runCatching { nativeSetKotlinPause(true) }
+                view.requestRender()
+            } else {
+                view.queueEvent { nativePresentationResume() }
+                wakeCarouselRender()
+            }
             updateDisplaySyncMode()
         }
         if (modernUiActive && !glGameSessionActive) {
@@ -2119,18 +2223,16 @@ open class MainActivity : Activity() {
             consoleShell?.refreshState()
         }
         immersive()
+        window.decorView.requestApplyInsets()
+        rescheduleIdleScreenTimers()
         if (pendingUpdateInstall.hasPending) uiHandler.post { maybeOpenUpdateInstaller() }
     }
 
     internal fun immersive() {
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        )
+        window.setDecorFitsSystemWindows(false)
+        window.insetsController?.let { ic ->
+            ic.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            ic.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+        }
     }
 }

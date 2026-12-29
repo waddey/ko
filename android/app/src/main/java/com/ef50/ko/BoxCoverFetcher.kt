@@ -156,6 +156,9 @@ internal object BoxCoverFetcher {
         Systems.POKEMINI to listOf("Nintendo_-_Pokemon_Mini"),
         Systems.PCE to listOf("NEC_-_PC_Engine_-_TurboGrafx_16", "NEC_-_PC_Engine_SuperGrafx"),
         Systems.NEOGEO to listOf("SNK_-_Neo_Geo"),
+        Systems.ARCADE to listOf("FBNeo_-_Arcade_Games", "MAME"),
+        Systems.ATARI2600 to listOf("Atari_-_2600"),
+        Systems.SEGA32X to listOf("Sega_-_32X"),
     )
 
     private val indexCache = ConcurrentHashMap<String, BoxCoverMatcher.IndexedRepo>()

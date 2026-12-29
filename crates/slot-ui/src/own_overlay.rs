@@ -17,6 +17,8 @@ pub enum Design {
     /// (AnotherGlossy's), the colour logo, PICO-8's palette on black. Drawn
     /// from the logo's own pixels (PICO8_CELLS), no picture.
     Pico8Pocket, Pico8Colour, Pico8Palette,
+    /// Procedural console frames for ko. beta systems (zero external PNGs).
+    Arcade, Atari2600, Sega32x,
 }
 
 /// The overlays drawn from a logo picture.
@@ -41,7 +43,7 @@ fn logo_png(design: Design) -> &'static [u8] {
     use Design::*;
     match design {
         // Drawn from PICO8_CELLS (pico8_draw): never asked for a picture.
-        Pico8Pocket | Pico8Colour | Pico8Palette => POWER_PNG,
+        Pico8Pocket | Pico8Colour | Pico8Palette | Arcade | Atari2600 | Sega32x => POWER_PNG,
         MasterSystem => include_bytes!("../../../assets/overlays-3.0/master-system.png"),
         GameGear => include_bytes!("../../../assets/overlays-3.0/game-gear.png"),
         NeoGeoPocket => include_bytes!("../../../assets/overlays-3.0/neo-geo-pocket.png"),
@@ -273,6 +275,9 @@ fn fit(aspect: f32, max_w: f32, max_h: f32) -> (f32, f32) {
 pub fn draw(design: Design, place: Place, out: (u32, u32), pic: [f32; 4]) -> Option<Vec<u8>> {
     if matches!(design, Design::Pico8Pocket | Design::Pico8Colour | Design::Pico8Palette) {
         return pico8_draw(design, place, out, pic);
+    }
+    if matches!(design, Design::Arcade | Design::Atari2600 | Design::Sega32x) {
+        return retro_console_draw(design, place, out, pic);
     }
     let (pw, ph) = (out.0 as f32, out.1 as f32);
     let logo = Image::decode(logo_png(design))?;
@@ -572,6 +577,214 @@ fn pico8_draw(design: Design, place: Place, out: (u32, u32), pic: [f32; 4]) -> O
     Some(c.rgba)
 }
 
+/// 5x7 uppercase pixel glyphs for procedural console frame badges.
+fn badge_glyph(ch: char) -> [&'static str; 7] {
+    match ch {
+        'A' => ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+        'R' => ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+        'C' => ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+        'D' => ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+        'E' => ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+        '2' => ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+        '6' => ["01110", "10000", "10000", "11110", "10001", "10001", "01110"],
+        '0' => ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+        '3' => ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+        'X' => ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+        _ => ["00000"; 7],
+    }
+}
+
+fn draw_badge_horizontal(c: &mut Canvas, text: &str, cx: f32, cy: f32, cell: f32, rgb: [f32; 3], shadow: [f32; 3]) {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.is_empty() { return; }
+    let w_cells = (chars.len() * 6 - 1) as f32;
+    let x0 = cx - (w_cells * cell) / 2.0;
+    let y0 = cy - (7.0 * cell) / 2.0;
+    for (i, ch) in chars.iter().enumerate() {
+        let g = badge_glyph(*ch);
+        let gx = x0 + (i * 6) as f32 * cell;
+        for (r, row) in g.iter().enumerate() {
+            for (col, dot) in row.bytes().enumerate() {
+                if dot == b'1' {
+                    let px = gx + col as f32 * cell;
+                    let py = y0 + r as f32 * cell;
+                    c.fill(px + cell * 0.35, py + cell * 0.35, cell, cell, shadow);
+                    c.fill(px, py, cell, cell, rgb);
+                }
+            }
+        }
+    }
+}
+
+fn draw_badge_vertical_ccw(c: &mut Canvas, text: &str, cx: f32, cy: f32, cell: f32, rgb: [f32; 3], shadow: [f32; 3]) {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.is_empty() { return; }
+    let total_w = (chars.len() * 6 - 1) as i32;
+    let x0 = cx - (7.0 * cell) / 2.0;
+    let y0 = cy - (total_w as f32 * cell) / 2.0;
+    for (i, ch) in chars.iter().enumerate() {
+        let g = badge_glyph(*ch);
+        let ox = (i * 6) as i32;
+        for (r, row) in g.iter().enumerate() {
+            for (col, dot) in row.bytes().enumerate() {
+                if dot == b'1' {
+                    let src_x = ox + col as i32;
+                    let src_y = r as i32;
+                    let px = x0 + src_y as f32 * cell;
+                    let py = y0 + (total_w - 1 - src_x) as f32 * cell;
+                    c.fill(px + cell * 0.35, py + cell * 0.35, cell, cell, shadow);
+                    c.fill(px, py, cell, cell, rgb);
+                }
+            }
+        }
+    }
+}
+
+fn retro_console_draw(design: Design, place: Place, out: (u32, u32), pic: [f32; 4]) -> Option<Vec<u8>> {
+    let (pw, ph) = (out.0 as f32, out.1 as f32);
+    let base = (ph / 1080.0).max(0.5);
+    let mut c = Canvas::new(out.0, out.1);
+
+    let (bg, label, ink, accent1, accent2, use_grid, wood) = match design {
+        Design::Arcade => (
+            [18.0, 20.0, 26.0], "ARCADE", [234.0, 242.0, 255.0],
+            [0.0, 204.0, 255.0], [232.0, 62.0, 148.0], false, false,
+        ),
+        Design::Atari2600 => (
+            [16.0, 15.0, 14.0], "2600", [214.0, 210.0, 204.0],
+            [228.0, 114.0, 38.0], [190.0, 74.0, 26.0], false, true,
+        ),
+        Design::Sega32x => (
+            [16.0, 18.0, 22.0], "32X", [220.0, 224.0, 232.0],
+            [204.0, 36.0, 48.0], [196.0, 202.0, 212.0], true, false,
+        ),
+        _ => return None,
+    };
+
+    // Base chassis fill across the panel.
+    c.fill(0.0, 0.0, pw, ph, bg);
+
+    let left = pic[0].max(0.0);
+    let right0 = (pic[0] + pic[2]).min(pw);
+    let right = (pw - right0).max(0.0);
+    let top_band = (pic[1] + pic[3]).min(ph);
+    let band = (ph - top_band).max(0.0);
+    let stripe = (3.0 * base).round().max(2.0);
+    let inset = (1.0 * base).round().max(1.0);
+
+    // Subtle walnut woodgrain accent bands on Atari 2600.
+    if wood {
+        let wood_w = match place {
+            Place::Side => (left.min(right) * 0.24).max(stripe * 4.0).min(48.0 * base),
+            Place::Band => pw,
+        };
+        let band_h = (band * 0.22).max(stripe * 3.0).min(36.0 * base);
+        let grain = |v: i32| -> [f32; 3] {
+            match (v / 3) % 5 {
+                0 => [98.0, 56.0, 30.0],
+                1 => [84.0, 46.0, 24.0],
+                2 => [74.0, 40.0, 22.0],
+                3 => [92.0, 52.0, 28.0],
+                _ => [68.0, 36.0, 20.0],
+            }
+        };
+        match place {
+            Place::Side => {
+                for x in 0..wood_w.round() as i32 {
+                    let col = grain(x);
+                    c.fill(x as f32, 0.0, 1.0, ph, col);
+                    c.fill(pw - 1.0 - x as f32, 0.0, 1.0, ph, col);
+                }
+            }
+            Place::Band => {
+                let y_start = (ph - band_h).max(top_band);
+                for y in y_start.round() as i32..out.1 as i32 {
+                    c.fill(0.0, y as f32, pw, 1.0, grain(y));
+                }
+            }
+        }
+    }
+
+    match place {
+        Place::Side => {
+            if use_grid && right > stripe * 4.0 {
+                let (gw, gh) = (right * 0.92, (ph * 0.88).min(right * 4.0));
+                c.grid([right0 + (right - gw) / 2.0, (ph - gh) / 2.0, gw, gh]);
+            }
+            // Twin accent pin-stripes along the outer edges.
+            let edge_off = (stripe * 2.5).round();
+            if left > edge_off + stripe * 3.0 {
+                c.fill(edge_off, 0.0, stripe, ph, accent1);
+                c.fill(edge_off + stripe * 2.0, 0.0, (stripe * 0.7).max(1.0), ph, accent2);
+            }
+            if right > edge_off + stripe * 3.0 {
+                c.fill(pw - edge_off - stripe, 0.0, stripe, ph, accent1);
+                c.fill(pw - edge_off - stripe * 2.7, 0.0, (stripe * 0.7).max(1.0), ph, accent2);
+            }
+            // Thin inner bevel right around the game window.
+            c.fill(pic[0] - inset, pic[1] - inset, pic[2] + inset * 2.0, inset, [48.0, 52.0, 62.0]);
+            c.fill(pic[0] - inset, pic[1] + pic[3], pic[2] + inset * 2.0, inset, [48.0, 52.0, 62.0]);
+            c.fill(pic[0] - inset, pic[1], inset, pic[3], [48.0, 52.0, 62.0]);
+            c.fill(pic[0] + pic[2], pic[1], inset, pic[3], [48.0, 52.0, 62.0]);
+
+            // Power / coin-door LED on the left bar.
+            if left >= 24.0 {
+                let r = (ph / 120.0).clamp(4.0, 9.0);
+                let (cx, cy) = (left / 2.0, ph * 0.76);
+                let led = match design {
+                    Design::Arcade => [255.0, 176.0, 48.0],
+                    Design::Atari2600 => [228.0, 114.0, 38.0],
+                    _ => [230.0, 42.0, 54.0],
+                };
+                if design == Design::Sega32x {
+                    c.power_bar(left * 0.85);
+                } else {
+                    c.glow_of(cx, cy, r * 2.8, led, 0.42);
+                    c.disc(cx, cy, r, led, 1.0);
+                    c.disc(cx - r * 0.25, cy - r * 0.25, r * 0.38, [255.0, 236.0, 210.0], 0.9);
+                }
+            }
+
+            // Pixel-art console badge centered vertically on the right bar.
+            if right >= 24.0 {
+                let len_cells = (label.len() * 6 - 1) as f32;
+                let cell = ((right * 0.34 / 7.0).min(ph * 0.38 / len_cells)).floor().max(2.0);
+                draw_badge_vertical_ccw(
+                    &mut c,
+                    label,
+                    right0 + right / 2.0,
+                    ph / 2.0,
+                    cell,
+                    ink,
+                    [0.0, 0.0, 0.0],
+                );
+            }
+        }
+        Place::Band => {
+            if use_grid && band > stripe * 4.0 {
+                let gw = pw * 0.75;
+                c.grid([(pw - gw) / 2.0, top_band + band * 0.08, gw, band * 0.84]);
+            }
+            c.fill(0.0, top_band, pw, stripe, accent1);
+            c.fill(0.0, top_band + stripe * 1.8, pw, (stripe * 0.7).max(1.0), accent2);
+            let len_cells = (label.len() * 6 - 1) as f32;
+            let cell = ((band * 0.38 / 7.0).min(pw * 0.45 / len_cells)).floor().max(2.0);
+            draw_badge_horizontal(
+                &mut c,
+                label,
+                pw / 2.0,
+                top_band + band * 0.54,
+                cell,
+                ink,
+                [0.0, 0.0, 0.0],
+            );
+        }
+    }
+
+    c.window(pic, base);
+    Some(c.rgba)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -671,5 +884,25 @@ mod tests {
         };
         assert!(grey(Design::GameGear));
         assert!(!grey(Design::PokemonMini));
+    }
+
+    #[test]
+    fn procedural_retro_console_frames_work_side_and_band() {
+        // Vertical arcade on 1280x960 4:3 leaves 280px side bars.
+        let v_pic = [280.0, 0.0, 720.0, 960.0];
+        for design in [Design::Arcade, Design::Atari2600, Design::Sega32x] {
+            let side = draw(design, Place::Side, (1280, 960), v_pic).unwrap();
+            assert_eq!(side.len(), 1280 * 960 * 4);
+            assert_eq!(px(&side, 1280, 640, 480)[3], 0, "{design:?}: window see-through");
+            assert_eq!(px(&side, 1280, 10, 10)[3], 255, "{design:?}: opaque bar");
+            let has_badge = (200..760).any(|y| (1010..1270).any(|x| px(&side, 1280, x, y)[0] > 150));
+            assert!(has_badge, "{design:?}: right badge missing");
+
+            let band = draw(design, Place::Band, (720, 900), [0.0, 0.0, 720.0, 540.0]).unwrap();
+            assert_eq!(px(&band, 720, 360, 270)[3], 0, "{design:?}: band window see-through");
+            assert_eq!(px(&band, 720, 360, 700)[3], 255, "{design:?}: band opaque");
+            let has_band_badge = (550..890).any(|y| (100..620).any(|x| px(&band, 720, x, y)[0] > 150));
+            assert!(has_band_badge, "{design:?}: band badge missing");
+        }
     }
 }

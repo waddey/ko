@@ -256,6 +256,185 @@ pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeExitGame(
 ) { push(Input::Exit); }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeGetVideoMode(
+    _env: *mut c_void, _this: *mut c_void,
+) -> jint {
+    i32::from(ACTIVE_VIDEO_MODE.load(Ordering::Acquire))
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeSetVideoMode(
+    _env: *mut c_void, _this: *mut c_void, mode: jint,
+) {
+    let m = mode.clamp(0, 2) as u8;
+    ACTIVE_VIDEO_MODE.store(m, Ordering::Release);
+    push(Input::SetVideoMode(m));
+}
+
+fn build_active_cheats_json() -> String {
+    let ctx = ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    match ctx {
+        Some(ctx) if ctx.takes_cheats => {
+            let has_pack = matches!(
+                ctx.platform,
+                Platform::Gb | Platform::Gbc | Platform::Gba | Platform::Nes | Platform::Snes
+                    | Platform::Md | Platform::Sms | Platform::Gg | Platform::Ws | Platform::Pce
+            );
+            let checksums = if has_pack {
+                std::fs::read(&ctx.rom_path)
+                    .map(|rom| crate::cheats::rom_checksums(ctx.platform, &rom))
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            let mut sources = crate::cheats::lookup(ctx.platform, &checksums, &ctx.rom_stem);
+            if let Some(opt) = ctx.option_cheats {
+                sources.insert(0, opt);
+            }
+            let storage = PATHS.lock().unwrap_or_else(|e| e.into_inner())
+                .as_ref().map(|(root, _)| root.clone());
+            if let Some(storage) = storage {
+                if let Some(Ok(custom)) = crate::cheats::custom(&storage, ctx.platform, &ctx.rom_stem, &ctx.title) {
+                    sources.insert(0, custom);
+                }
+            }
+            let json_sources: Vec<serde_json::Value> = sources.into_iter().map(|src| {
+                let cheats: Vec<serde_json::Value> = src.cheats.into_iter().map(|c| {
+                    let on = ctx.active.iter().any(|a| a.code == c.code);
+                    serde_json::json!({ "desc": c.desc, "code": c.code, "on": on })
+                }).collect();
+                serde_json::json!({ "label": src.label, "cheats": cheats })
+            }).collect();
+            serde_json::json!({ "supported": true, "sources": json_sources }).to_string()
+        }
+        _ => serde_json::json!({ "supported": false, "sources": [] }).to_string(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeActiveCheatCount(
+    _env: *mut c_void, _this: *mut c_void,
+) -> jint {
+    ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map_or(0, |ctx| ctx.active.len() as jint)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeListCheatsJson(
+    env: JNIEnv<'_>, _this: JObject<'_>,
+) -> jstring {
+    let payload = build_active_cheats_json();
+    env.new_string(payload).map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeRefreshCheatsJson(
+    env: JNIEnv<'_>, _this: JObject<'_>,
+) -> jstring {
+    let ctx = ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let storage = PATHS.lock().unwrap_or_else(|e| e.into_inner())
+        .as_ref().map(|(root, _)| root.clone());
+    if let (Some(ctx), Some(storage)) = (ctx, storage) {
+        if matches!(ctx.platform, Platform::NeoGeo | Platform::Arcade) {
+            let bios = storage.join("BIOS");
+            crate::cheats::clear_fbneo_none_markers(&bios, Some(&ctx.rom_stem));
+            let _ = crate::cheats::stage_fbneo(&bios, &ctx.rom_stem);
+        }
+    }
+    let payload = build_active_cheats_json();
+    env.new_string(payload).map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeScanLibraryCheats(
+    env: JNIEnv<'_>, _this: JObject<'_>,
+) -> jstring {
+    let storage = PATHS.lock().unwrap_or_else(|e| e.into_inner())
+        .as_ref().map(|(root, _)| root.clone());
+    let entries = LIBRARY.lock().unwrap_or_else(|e| e.into_inner()).entries.clone();
+    let result = match (storage, entries) {
+        (Some(storage), Some(entries)) => {
+            let (matched, total) = crate::cheats::scan_library_cheat_count(&storage, &entries);
+            format!("{matched}/{total}")
+        }
+        _ => "0/0".to_string(),
+    };
+    env.new_string(result).map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeMissingCheatsJson(
+    env: JNIEnv<'_>, _this: JObject<'_>,
+) -> jstring {
+    let storage = PATHS.lock().unwrap_or_else(|e| e.into_inner())
+        .as_ref().map(|(root, _)| root.clone());
+    let entries = LIBRARY.lock().unwrap_or_else(|e| e.into_inner()).entries.clone();
+    let payload = match (storage, entries) {
+        (Some(storage), Some(entries)) => {
+            let items: Vec<serde_json::Value> = crate::cheats::missing_library_cheats(&storage, &entries)
+                .into_iter()
+                .map(|(p, stem, set)| serde_json::json!({ "p": p, "stem": stem, "set": set }))
+                .collect();
+            serde_json::Value::Array(items).to_string()
+        }
+        _ => "[]".to_string(),
+    };
+    env.new_string(payload).map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeTakeUnlistedGame(
+    env: JNIEnv<'_>, _this: JObject<'_>,
+) -> jstring {
+    let next = UNLIST_GAME.lock().unwrap_or_else(|e| e.into_inner()).take();
+    match next.and_then(|v| env.new_string(v).ok()) {
+        Some(v) => v.into_raw(),
+        None => std::ptr::null_mut(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeToggleCheat(
+    mut env: JNIEnv<'_>, _this: JObject<'_>, desc: JString<'_>, code: JString<'_>,
+) -> jboolean {
+    let (Ok(desc), Ok(code)) = (env.get_string(&desc), env.get_string(&code)) else {
+        return 0;
+    };
+    let desc = desc.to_string_lossy().into_owned();
+    let code = code.to_string_lossy().into_owned();
+    let mut guard = ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(ctx) = guard.as_mut() else { return 0 };
+    if !ctx.takes_cheats { return 0; }
+    let now_on = if let Some(pos) = ctx.active.iter().position(|c| c.code == code) {
+        ctx.active.remove(pos);
+        false
+    } else {
+        if let Some(key) = crate::cheats::option_key(&code) {
+            ctx.active.retain(|c| crate::cheats::option_key(&c.code) != Some(key));
+        }
+        ctx.active.push(crate::cheats::Cheat { desc, code });
+        true
+    };
+    let next = ctx.active.clone();
+    drop(guard);
+    push(Input::SetCheats(next));
+    u8::from(now_on)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeClearCheats(
+    _env: *mut c_void, _this: *mut c_void,
+) {
+    let mut guard = ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(ctx) = guard.as_mut() {
+        ctx.active.clear();
+        drop(guard);
+        push(Input::SetCheats(Vec::new()));
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeLaunchDirect(
     mut env: JNIEnv<'_>, _this: JObject<'_>, uri: JString<'_>, fresh: jboolean,
 ) {

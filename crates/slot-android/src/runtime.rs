@@ -115,6 +115,7 @@ enum Input {
     Exit,
     Suspend,
     ReloadVisuals,
+    ReloadDisplay,
     ReloadCartLabel { uri: String },
     /// Cart Studio's pictures for a cart: the real label and the logo.
     StudioArt { uri: String, real: Option<Vec<u8>>, logo: Option<Vec<u8>>, kind: i32, name: String },
@@ -165,6 +166,10 @@ enum Input {
     ShareSaveChoice(i32),
     /// Direct launch from the Kotlin console UI (skips cartridge animation).
     DirectLaunch { uri: String, fresh: bool },
+    /// Live video mode switch from the Kotlin pause menu (0=Actual, 1=Aspect, 2=Stretch).
+    SetVideoMode(u8),
+    /// Live cheats list update from the Kotlin pause menu.
+    SetCheats(Vec<crate::cheats::Cheat>),
 }
 
 static INPUT: Mutex<VecDeque<Input>> = Mutex::new(VecDeque::new());
@@ -173,6 +178,9 @@ static REQUEST: Mutex<Option<String>> = Mutex::new(None);
 /// Defaults to `true` in production builds and `false` under `#[cfg(test)]`
 /// so headless Classic GL render/menu regression tests exercise the full pipeline.
 pub(crate) static KOTLIN_UI_MODE: AtomicBool = AtomicBool::new(!cfg!(test));
+/// True while the translucent Kotlin pause menu or key mapper is open over a running game.
+/// Keeps the paused frame renderable for live shader/bezel/video-mode previews without stepping the core.
+pub(crate) static KOTLIN_PAUSE_OVERLAY: AtomicBool = AtomicBool::new(false);
 /// Settings > Systems > Android's options as MainAndroidGames reads them
 /// (settings::android_options).
 pub(crate) static ANDROID_OPTIONS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(1);
@@ -184,6 +192,20 @@ pub(crate) static LOW_RAM_OPTIONS: std::sync::atomic::AtomicU32 = std::sync::ato
 /// User emulation preferences synced from Kotlin Settings.
 pub(crate) static USER_SHOW_FPS: AtomicBool = AtomicBool::new(false);
 pub(crate) static USER_FF_SPEED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub(crate) static ACTIVE_VIDEO_MODE: AtomicU8 = AtomicU8::new(0);
+
+#[derive(Clone)]
+pub(crate) struct ActiveCheatsCtx {
+    pub platform: Platform,
+    pub rom_path: PathBuf,
+    pub rom_stem: String,
+    pub title: String,
+    pub takes_cheats: bool,
+    pub option_cheats: Option<crate::cheats::Source>,
+    pub active: Vec<crate::cheats::Cheat>,
+}
+pub(crate) static ACTIVE_CHEATS: Mutex<Option<ActiveCheatsCtx>> = Mutex::new(None);
+pub(crate) static UNLIST_GAME: Mutex<Option<String>> = Mutex::new(None);
 pub(crate) static ANALOG_LEFT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_LEFT_Y: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_RIGHT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
@@ -737,7 +759,7 @@ enum ShelfOverlay {
     Apps,
 }
 
-const MENU_TEXT: [&str; 208] = [
+const MENU_TEXT: [&str; 211] = [
     "MENU",                             // 0
     "Library",                          // 1
     "Cart Studio",                      // 2
@@ -951,21 +973,26 @@ const MENU_TEXT: [&str; 208] = [
     "Extra Keys",                         // 205, Interface: Ayaneo 753/754 mapping
     "Platforms",                          // 206, Library: toggle visible platforms
     "Modern Kotlin UI",                   // 207, Interface: switch back to slot. Lite Kotlin UI
+    "Arcade",                             // 208, Systems (1.4 beta)
+    "Atari 2600",                         // 209, Systems (1.4 beta)
+    "Sega 32X",                           // 210, Systems (1.4 beta)
 ];
 
 /// Settings > Systems, top to bottom: the shelves' own order.
-const SYSTEM_ORDER: [Platform; 16] = crate::organizer::DEFAULT_SYSTEMS;
+const SYSTEM_ORDER: [Platform; 19] = crate::organizer::DEFAULT_SYSTEMS;
 /// Each system's page title, in SYSTEM_ORDER.
-const SYSTEM_TITLES: [usize; 16] = {
-    let mut titles = [0; 16];
+const SYSTEM_TITLES: [usize; 19] = {
+    let mut titles = [0; 19];
     let mut i = 0;
-    while i < 16 {
+    while i < 19 {
         titles[i] = match SYSTEM_ORDER[i] {
             Platform::Gba => 91, Platform::Gbc => 92, Platform::Gb => 93,
             Platform::Nes => 121, Platform::Snes => 122, Platform::Md => 123,
             Platform::Sms => 157, Platform::Gg => 158, Platform::Ngp => 159, Platform::Ws => 160,
             Platform::Lynx => 161, Platform::Pokemini => 162, Platform::Pico8 => 180,
-            Platform::NeoGeo => 182, Platform::Pce => 183, Platform::Android => 194,
+            Platform::NeoGeo => 182, Platform::Pce => 183,
+            Platform::Arcade => 208, Platform::Atari2600 => 209, Platform::Sega32x => 210,
+            Platform::Android => 194,
         };
         i += 1;
     }
@@ -1782,6 +1809,8 @@ fn bezel_value(bezel: crate::settings::Bezel) -> usize {
         TurboGrafx => WATOMSK_3_2_VALUES + 2,
         // PICO-8's: POCKET, COLOR, PALETTE.
         Pico8Pocket => 48, Pico8Colour => 49, Pico8Palette => PICO8_BEZEL_VALUES,
+        // Procedural frames for ko. beta systems (managed in Kotlin Platform Display / Pause Menu).
+        Arcade | Atari2600 | Sega32x => 46,
     }
 }
 
@@ -2638,6 +2667,7 @@ impl Engine {
                 }
             }
             Input::ReloadVisuals => self.on_reload_visuals(),
+            Input::ReloadDisplay => self.on_reload_display(),
             Input::StudioArt { uri, real, logo, kind, name } => self.studio_art(uri, real, logo, kind, name),
             Input::ReloadCartLabel { uri } => if !self.relabel.contains(&uri) { self.relabel.push_back(uri) },
             Input::ShareNetwork(ip, name) => self.share_network(&ip, &name),
@@ -2692,6 +2722,25 @@ impl Engine {
             Input::LidCover(closed, now) => self.on_lid_cover(closed, now),
             Input::LidStep => self.on_lid_step(),
             Input::Exit => self.on_exit_game(),
+            Input::SetVideoMode(mode) => {
+                let vm = match mode {
+                    0 => VideoMode::Actual,
+                    1 => VideoMode::Aspect,
+                    _ => VideoMode::Stretch,
+                };
+                self.set_video_mode_direct(vm);
+            }
+            Input::SetCheats(cheats) => {
+                if let Some(game) = self.game.as_mut() {
+                    if let Err(err) = game.set_cheats(cheats) {
+                        set_error_message("Couldn't change the cheats.", &err);
+                    }
+                    let active = game.cheats().to_vec();
+                    if let Some(ctx) = ACTIVE_CHEATS.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                        ctx.active = active;
+                    }
+                }
+            }
             Input::UpdateProgress(percent) => {
                 if self.update_status == 3 {
                     self.set_download_text(&format!("DOWNLOADING {}%", percent.min(100)));
@@ -2720,6 +2769,7 @@ impl Engine {
                 }
             }
             Input::DirectLaunch { uri, fresh } => {
+                *UNLIST_GAME.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 let mut found = None;
                 for sid in (0..Platform::ALL.len()).chain(std::iter::once(VIDEO_RACK)) {
                     if let Some(shelf) = self.shelves.get(sid) {
@@ -2877,6 +2927,7 @@ impl Engine {
         // A game on screen, no menu or polaroid over it: Android keeps the
         // screen on (MainActivity.keepScreenOn).
         let unpaused = self.game.is_some() && matches!(self.overlay, ShelfOverlay::None)
+            && !KOTLIN_PAUSE_OVERLAY.load(Ordering::Acquire)
             && self.polaroids.is_none() && !self.exiting_screen && !self.lid_covered;
         GAME_UNPAUSED.store(unpaused, Ordering::Release);
         if self.game.is_some() || self.inserted ||
@@ -3183,6 +3234,23 @@ impl Engine {
                     .is_some_and(|game| game.undo_available())
                     .then_some("undo"));
                 p.draw(None, Printed::default(), None, Printed::default(), &mut commands);
+            }
+            self.gpu.fit(self.size);
+            self.gpu.begin_frame();
+            self.gpu.draw_list(&commands);
+            self.gpu.end_frame(self.size);
+            return;
+        }
+        if self.game.is_some() && KOTLIN_PAUSE_OVERLAY.load(Ordering::Acquire) {
+            if let Some(game) = self.game.as_mut() { game.set_link_paused(true); }
+            self.game_accum = 0.0;
+            let bezel = self.game_bezel();
+            let mut commands = vec![Draw::Game];
+            if let Some((tex, [x, y, w, h])) = bezel {
+                commands.push(Draw::Tex { x, y, w, h, tex, alpha: 1.0 });
+            }
+            if let Some(session) = self.game.as_ref().filter(|s| s.core_kind() == Core::PokeDaisy) {
+                self.pokedaisy_hud.draw(self.gpu.game_rect(), session.frame_size(), &mut commands);
             }
             self.gpu.fit(self.size);
             self.gpu.begin_frame();

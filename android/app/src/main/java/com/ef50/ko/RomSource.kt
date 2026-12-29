@@ -32,8 +32,9 @@ internal object RomSource {
     const val MAX_NEOGEO_BYTES: Long = 256L * 1024 * 1024
 
     /** The most a cartridge of this extension may hold. */
-    fun maxRomBytes(ext: String): Long = when (Systems.platformFor(ext)) {
-        Systems.NEOGEO -> MAX_NEOGEO_BYTES
+    fun maxRomBytes(ext: String): Long = when {
+        ext.equals(Systems.NEOGEO_SET, true) || Systems.platformFor(ext) == Systems.NEOGEO ||
+            Systems.platformFor(ext) == Systems.ARCADE -> MAX_NEOGEO_BYTES
         else -> MAX_ROM_BYTES
     }
 
