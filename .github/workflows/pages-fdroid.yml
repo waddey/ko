@@ -97,8 +97,8 @@ jobs:
           YAML
 
           # Fetch latest 2 non-prerelease, non-draft stable release APKs for rollback support
-          RELS_JSON="$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/waddey/ko/releases?per_page=10")"
-          ASSETS="$(printf '%s' "$RELS_JSON" | jq -r '[.[] | select(.draft == false and .prerelease == false)] | .[:2] | .[] | (.assets[] | select(.name | endswith(".apk")) | "\(.name)\t\(.browser_download_url)")' | head -n2)"
+          RELS_JSON="$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/waddey/ko/releases?per_page=100")"
+          ASSETS="$(printf '%s' "$RELS_JSON" | jq -r '[.[] | select(.draft == false and .prerelease == false)] | sort_by(.published_at) | reverse | .[:2] | .[] | (.assets[] | select(.name | endswith(".apk")) | "\(.name)\t\(.browser_download_url)")' | head -n2)"
           if [ -z "$ASSETS" ]; then
             echo "No APK assets found on stable releases" >&2
             exit 1
