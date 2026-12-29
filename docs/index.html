@@ -2097,19 +2097,33 @@
           ctx.fillRect(Math.round(st.x), Math.round(st.y), st.s, st.s);
         }
 
-        // 3. Dual-layer luminous horizon bloom
-        const bloomWide = ctx.createRadialGradient(vpX, horizon, 10, vpX, horizon, Math.max(bw * 0.52, 380));
-        bloomWide.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-        bloomWide.addColorStop(0.42, 'rgba(166, 218, 255, 0.10)');
+        // 3. Smooth unclipped elliptical horizon bloom (no rectangular band edges)
+        ctx.save();
+        ctx.translate(vpX, horizon);
+        ctx.scale(1, 0.36);
+        const rWide = Math.max(bw * 0.56, 420);
+        const bloomWide = ctx.createRadialGradient(0, 0, 8, 0, 0, rWide);
+        bloomWide.addColorStop(0, 'rgba(56, 189, 248, 0.18)');
+        bloomWide.addColorStop(0.28, 'rgba(56, 189, 248, 0.105)');
+        bloomWide.addColorStop(0.55, 'rgba(166, 218, 255, 0.042)');
+        bloomWide.addColorStop(0.8, 'rgba(16, 32, 56, 0.014)');
         bloomWide.addColorStop(1, 'rgba(4, 7, 13, 0)');
         ctx.fillStyle = bloomWide;
-        ctx.fillRect(0, Math.max(0, horizon - 210), bw, 320);
+        ctx.fillRect(-rWide, -rWide, rWide * 2, rWide * 2);
+        ctx.restore();
 
-        const bloomCore = ctx.createRadialGradient(vpX, horizon, 2, vpX, horizon, Math.max(bw * 0.24, 180));
-        bloomCore.addColorStop(0, 'rgba(166, 218, 255, 0.14)');
+        ctx.save();
+        ctx.translate(vpX, horizon);
+        ctx.scale(1, 0.32);
+        const rCore = Math.max(bw * 0.24, 190);
+        const bloomCore = ctx.createRadialGradient(0, 0, 2, 0, 0, rCore);
+        bloomCore.addColorStop(0, 'rgba(166, 218, 255, 0.13)');
+        bloomCore.addColorStop(0.35, 'rgba(56, 189, 248, 0.055)');
+        bloomCore.addColorStop(0.7, 'rgba(56, 189, 248, 0.014)');
         bloomCore.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = bloomCore;
-        ctx.fillRect(0, Math.max(0, horizon - 90), bw, 170);
+        ctx.fillRect(-rCore, -rCore, rCore * 2, rCore * 2);
+        ctx.restore();
 
         // 4. Distant low-poly ridge silhouette along the horizon
         const ridgeShift = -mx * 18;
@@ -2161,8 +2175,9 @@
         ctx.clip();
 
         const floorGrad = ctx.createLinearGradient(0, horizon, 0, bh);
-        floorGrad.addColorStop(0, 'rgba(14, 26, 46, 0.78)');
-        floorGrad.addColorStop(0.32, 'rgba(6, 12, 24, 0.94)');
+        floorGrad.addColorStop(0, 'rgba(10, 20, 38, 0.72)');
+        floorGrad.addColorStop(0.18, 'rgba(8, 15, 28, 0.88)');
+        floorGrad.addColorStop(0.52, 'rgba(5, 10, 20, 0.97)');
         floorGrad.addColorStop(1, 'rgba(4, 7, 13, 1)');
         ctx.fillStyle = floorGrad;
         ctx.fillRect(0, horizon, bw, bh - horizon + 2);
