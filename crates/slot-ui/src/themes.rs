@@ -95,7 +95,7 @@ pub struct ThemeDef {
     pub bars: Bars,
     pub pages: Pages,
     /// Each shelf's Default wallpaper, in mosaic::MOSAIC_KEYS' order.
-    pub shelves: [Mosaic; 19],
+    pub shelves: [Mosaic; MOSAIC_KEYS.len()],
 }
 
 impl ThemeDef {
@@ -320,6 +320,16 @@ pub fn parse(id: &str, text: &str) -> Result<ThemeDef, Vec<String>> {
             raw.shelves.insert("ANDROID".into(), mosaic);
         }
     }
+    // Themes written before Arcade, Atari 2600, and Sega 32X inherit
+    // matching sibling shelf colours so every built-in and user theme
+    // stays complete without breaking older theme files.
+    for (key, fallback) in [("ARCADE", "NEOGEO"), ("ATARI2600", "LYNX"), ("SEGA32X", "MD")] {
+        if !raw.shelves.contains_key(key) {
+            if let Some(mosaic) = raw.shelves.get(fallback).cloned() {
+                raw.shelves.insert(key.into(), mosaic);
+            }
+        }
+    }
     let mut problems = Problems::default();
     if raw.name.trim().is_empty() {
         problems.0.push("name is empty".into());
@@ -404,7 +414,7 @@ pub fn parse(id: &str, text: &str) -> Result<ThemeDef, Vec<String>> {
         light: raw.light,
         bars,
         pages,
-        shelves: shelves.try_into().unwrap_or([none; 19]),
+        shelves: shelves.try_into().unwrap_or([none; MOSAIC_KEYS.len()]),
     })
 }
 

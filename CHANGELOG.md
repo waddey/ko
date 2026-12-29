@@ -2,7 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
-## v1.4.0-beta.1 (29 December 2026, Beta Channel)
+## v1.5.0-beta.1 (29 December 2026, Beta Channel)
+- **Fix:** Resolved the `v1.4.0-beta.1` game launch black screen by updating `crates/slot-ui/src/themes.rs` (`shelves: [Mosaic; MOSAIC_KEYS.len()]` + fallbacks for `ARCADE`, `ATARI2600`, and `SEGA32X`) so all 5 built-in themes parse cleanly.
+- Carries **Arcade (FinalBurn Neo full core)**, **Atari 2600 (Stella 2014)**, and **Sega 32X (PicoDrive)** on top of `v1.4.0` (**Mono** & **Terminal** themes, **Language** switcher, upgraded **Stable / Beta** channel switcher).
+
+## v1.4.0-beta.1 (29 December 2026, Beta Channel, Superseded)
 - Launched the **Beta release channel** (`prerelease: true`) so **Stable** users and F-Droid remain on `v1.3.0`.
 - Upgraded **Settings → System → Update Channel** to a clean **Stable / Beta** choice picker with immediate synchronous switching (`.commit()`), queued re-checks during rapid toggles, and a clear status row showing the latest Stable version when running a Beta build.
 - Added **Arcade (FinalBurn Neo full core)** with CPS1/CPS2/CPS3 and classic arcade board support, plus automatic BIOS `.zip` staging/filtering (`neogeo.zip`, `aes.zip`, `pgm.zip`, `qsound.zip`, `skns.zip`, and more) so BIOS archives never show up as playable games.
