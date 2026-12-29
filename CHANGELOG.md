@@ -2,6 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.12 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.1`) for daily play.
+- **Pause Menu Default Indicators:** **Filter (Shader)** and **Frame (Bezel)** in the In-Game Pause Menu now tag the active platform's default option with `(Default)` in the value pill and display `Default: <name>` in the row hint so you can always spot and return to defaults quickly.
+- **Active Cheat Badge on Pause Menu:** Shows a live `<N> ON` pill right next to the **Cheats** title whenever one or more cheats are enabled, queried immediately on open and updated live after toggling, refreshing, or disabling all cheats.
+
 ## v1.5.0-beta.11 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.1`) for daily play.
 - **Fix Top Bar Icon Clipping:** Moved `scanBadge` ("Scanning X/Y"), `artBadge` ("Covers X/Y"), and the update progress badge out of the top status bar into a compact floating `statusTray` at the bottom-right corner of the game grid (`contentFrame`), and dynamically capped the section title width so Wi-Fi, Bluetooth, Battery, Clock, Search, and Settings icons never clip on any platform tab.

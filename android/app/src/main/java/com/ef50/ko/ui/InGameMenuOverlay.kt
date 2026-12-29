@@ -35,8 +35,11 @@ internal class InGameMenuOverlay(
     initialVideoMode: Int = 0,
     private val shaderOptions: List<String> = emptyList(),
     initialShaderIdx: Int = 0,
+    private val defaultShaderIdx: Int = -1,
     private val bezelOptions: List<String> = emptyList(),
     initialBezelIdx: Int = 0,
+    private val defaultBezelIdx: Int = -1,
+    initialActiveCheatCount: Int = 0,
     private val onResume: () -> Unit,
     private val onRestartGame: (() -> Unit)? = null,
     private val onListSlots: (() -> List<SaveSlotManager.SlotInfo>)? = null,
@@ -59,21 +62,30 @@ internal class InGameMenuOverlay(
     data class CheatEntry(val desc: String, val code: String, var enabled: Boolean)
     data class CheatSource(val label: String, val cheats: List<CheatEntry>)
 
-    private companion object {
-        val BRIGHTNESS_STEPS = floatArrayOf(-1f, 0.10f, 0.25f, 0.40f, 0.55f, 0.70f, 0.85f, 1.0f)
-        val BRIGHTNESS_LABELS = arrayOf("Auto", "10%", "25%", "40%", "55%", "70%", "85%", "100%")
-        val VIDEO_MODE_LABELS = arrayOf("INTEGER", "ORIGINAL", "STRETCH")
+    companion object {
+        private val BRIGHTNESS_STEPS = floatArrayOf(-1f, 0.10f, 0.25f, 0.40f, 0.55f, 0.70f, 0.85f, 1.0f)
+        private val BRIGHTNESS_LABELS = arrayOf("Auto", "10%", "25%", "40%", "55%", "70%", "85%", "100%")
+        private val VIDEO_MODE_LABELS = arrayOf("INTEGER", "ORIGINAL", "STRETCH")
+
+        internal fun formatOptionWithDefault(label: String, index: Int, defaultIndex: Int): String =
+            if (defaultIndex >= 0 && index == defaultIndex) "$label (Default)" else label
+
+        internal fun formatActiveCheatsBadge(count: Int): String? =
+            if (count > 0) "$count ON" else null
     }
 
     private data class Item(
         val icon: Int,
         val label: String,
         val hint: String,
+        val titleBadge: (() -> String?)? = null,
         val valueText: (() -> String)? = null,
         val onAdjust: ((dir: Int) -> Unit)? = null,
         val danger: Boolean = false,
         val run: () -> Unit,
     )
+
+    private var activeCheatCount = initialActiveCheatCount.coerceAtLeast(0)
 
     private var brightnessIdx = findClosestBrightnessIndex(initialBrightness)
     private var videoModeIdx = initialVideoMode.coerceIn(0, VIDEO_MODE_LABELS.lastIndex)
@@ -104,6 +116,7 @@ internal class InGameMenuOverlay(
     private val bodyBox = LinearLayout(context)
     private val hintText = TextView(context)
     private val rowViews = ArrayList<LinearLayout>()
+    private val titleBadgeViews = HashMap<Int, TextView>()
     private val valueViews = HashMap<Int, TextView>()
     private val slotRowViews = ArrayList<LinearLayout>()
     private val slotActionViews = ArrayList<List<TextView>>()
@@ -262,7 +275,12 @@ internal class InGameMenuOverlay(
             })
         }
         if (onLoadCheats != null) {
-            items.add(Item(R.drawable.ic_ui_star, AppStrings.t("pause_cheats"), "Built-in codes & CustomCheats") {
+            items.add(Item(
+                icon = R.drawable.ic_ui_star,
+                label = AppStrings.t("pause_cheats"),
+                hint = "Built-in codes & CustomCheats",
+                titleBadge = { formatActiveCheatsBadge(activeCheatCount) },
+            ) {
                 showingCheats = true
                 showingSlots = false
                 cheatsLoading = true
@@ -274,6 +292,7 @@ internal class InGameMenuOverlay(
                     if (showingCheats) {
                         cheatsLoading = false
                         cheatSources = loaded
+                        syncActiveCheatCountFromSources()
                         cheatSourceIdx = 0
                         cheatSelected = 0
                         renderCheats()
@@ -292,21 +311,31 @@ internal class InGameMenuOverlay(
             ))
         }
         if (onShaderChanged != null && shaderOptions.isNotEmpty()) {
+            val shaderHint = if (defaultShaderIdx in shaderOptions.indices) {
+                "Default: ${shaderOptions[defaultShaderIdx]} · Left / Right to switch"
+            } else {
+                "CRT / LCD filter (Off for sharp pixels)"
+            }
             items.add(Item(
                 icon = R.drawable.ic_ui_sliders,
                 label = AppStrings.t("pause_shader"),
-                hint = "CRT / LCD filter (Off for sharp pixels)",
-                valueText = { shaderOptions[shaderIdx] },
+                hint = shaderHint,
+                valueText = { formatOptionWithDefault(shaderOptions[shaderIdx], shaderIdx, defaultShaderIdx) },
                 onAdjust = { dir -> stepShader(dir) },
                 run = { stepShader(1) },
             ))
         }
         if (onBezelChanged != null && bezelOptions.isNotEmpty()) {
+            val bezelHint = if (defaultBezelIdx in bezelOptions.indices) {
+                "Default: ${bezelOptions[defaultBezelIdx]} · Left / Right to switch"
+            } else {
+                "Console frame around game (Off to hide)"
+            }
             items.add(Item(
                 icon = R.drawable.ic_ui_layers,
                 label = AppStrings.t("pause_bezel"),
-                hint = "Console frame around game (Off to hide)",
-                valueText = { bezelOptions[bezelIdx] },
+                hint = bezelHint,
+                valueText = { formatOptionWithDefault(bezelOptions[bezelIdx], bezelIdx, defaultBezelIdx) },
                 onAdjust = { dir -> stepBezel(dir) },
                 run = { stepBezel(1) },
             ))
@@ -367,6 +396,7 @@ internal class InGameMenuOverlay(
         bodyBox.removeAllViews()
         bodyScroll.scrollTo(0, 0)
         rowViews.clear()
+        titleBadgeViews.clear()
         valueViews.clear()
 
         items.forEachIndexed { idx, item ->
@@ -386,7 +416,26 @@ internal class InGameMenuOverlay(
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(context, 12), 0, dp(context, 8), 0)
             }
-            col.addView(TextView(context).apply { text = item.label; styleBody(13.5f, color, bold = true) })
+            if (item.titleBadge != null) {
+                val titleRow = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                titleRow.addView(TextView(context).apply { text = item.label; styleBody(13.5f, color, bold = true) })
+                val badgeTxt = item.titleBadge.invoke()
+                val badge = TextView(context).apply {
+                    text = badgeTxt.orEmpty()
+                    styleLabel(9.5f, ConsoleTheme.success, tabular = true)
+                    background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.success, 1f)
+                    setPadding(dp(context, 7), dp(context, 2), dp(context, 7), dp(context, 2))
+                    visibility = if (badgeTxt != null) View.VISIBLE else View.GONE
+                }
+                titleBadgeViews[idx] = badge
+                titleRow.addView(badge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 8) })
+                col.addView(titleRow)
+            } else {
+                col.addView(TextView(context).apply { text = item.label; styleBody(13.5f, color, bold = true) })
+            }
             col.addView(TextView(context).apply { text = item.hint; styleLabel(10.5f, ConsoleTheme.inkMuted) })
             row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
             if (item.valueText != null) {
@@ -414,6 +463,23 @@ internal class InGameMenuOverlay(
             tv.text = txt
             tv.setTextColor(if (txt == AppStrings.t("pause_muted").uppercase(Locale.ROOT) || txt == "MUTED") ConsoleTheme.warning else ConsoleTheme.accent)
         }
+    }
+
+    private fun refreshTitleBadges() {
+        titleBadgeViews.forEach { (idx, tv) ->
+            val badge = items.getOrNull(idx)?.titleBadge?.invoke()
+            tv.text = badge.orEmpty()
+            tv.visibility = if (badge != null) View.VISIBLE else View.GONE
+        }
+    }
+
+    fun setActiveCheatCount(count: Int) {
+        activeCheatCount = count.coerceAtLeast(0)
+        if (!showingSlots && !showingCheats) refreshTitleBadges()
+    }
+
+    private fun syncActiveCheatCountFromSources() {
+        activeCheatCount = cheatSources.sumOf { s -> s.cheats.count { it.enabled } }
     }
 
     private fun renderSlots() {
@@ -752,6 +818,7 @@ internal class InGameMenuOverlay(
             }
         }
         entry.enabled = nowOn
+        syncActiveCheatCountFromSources()
         renderCheats()
     }
 
@@ -759,6 +826,7 @@ internal class InGameMenuOverlay(
         if (!showingCheats) return
         cheatsLoading = false
         cheatSources = loaded
+        syncActiveCheatCountFromSources()
         cheatSourceIdx = cheatSourceIdx.coerceIn(0, (loaded.size - 1).coerceAtLeast(0))
         cheatSelected = 0
         renderCheats()
@@ -772,6 +840,7 @@ internal class InGameMenuOverlay(
             if (showingCheats) {
                 cheatsLoading = false
                 cheatSources = loaded
+                syncActiveCheatCountFromSources()
                 cheatSourceIdx = cheatSourceIdx.coerceIn(0, (loaded.size - 1).coerceAtLeast(0))
                 cheatSelected = 0
                 renderCheats()
@@ -782,6 +851,7 @@ internal class InGameMenuOverlay(
     private fun clearAllCheats() {
         onClearCheats?.invoke()
         cheatSources.forEach { src -> src.cheats.forEach { it.enabled = false } }
+        syncActiveCheatCountFromSources()
         cheatSelected = 0
         renderCheats()
     }

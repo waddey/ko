@@ -150,6 +150,8 @@ class V140BetaFeaturesTest {
         assertFalse(SlotUpdatePolicy.canInstallInPlace(24, 23))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.10", "1.5.0-beta.11", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.11-arm64.apk", "1.5.0-beta.11"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.11", "1.5.0-beta.12", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.12-arm64.apk", "1.5.0-beta.12"))
     }
 
     @Test
@@ -305,5 +307,15 @@ class V140BetaFeaturesTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    @Test
+    fun pauseMenuDefaultAndActiveCheatFormatters() {
+        assertEquals("zfast-crt (Default)", com.ef50.ko.ui.InGameMenuOverlay.formatOptionWithDefault("zfast-crt", 1, 1))
+        assertEquals("Off", com.ef50.ko.ui.InGameMenuOverlay.formatOptionWithDefault("Off", 0, 1))
+        assertEquals("Off", com.ef50.ko.ui.InGameMenuOverlay.formatOptionWithDefault("Off", 0, -1))
+        assertEquals(null, com.ef50.ko.ui.InGameMenuOverlay.formatActiveCheatsBadge(0))
+        assertEquals("1 ON", com.ef50.ko.ui.InGameMenuOverlay.formatActiveCheatsBadge(1))
+        assertEquals("3 ON", com.ef50.ko.ui.InGameMenuOverlay.formatActiveCheatsBadge(3))
     }
 }

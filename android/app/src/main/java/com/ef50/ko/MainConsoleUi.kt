@@ -1646,6 +1646,14 @@ internal fun MainActivity.showInGameMenu() {
     val pauseBezelIdx = displayPreset?.let { p ->
         pauseBezels.indexOfFirst { it.id.equals(p.bezel, ignoreCase = true) }.coerceAtLeast(0)
     } ?: 0
+    val defaultShaderId = displayPlatKey?.let { NativeDisplaySettings.defaultShader(it) }
+    val defaultBezelId = displayPlatKey?.let { NativeDisplaySettings.defaultBezel(it) }
+    val pauseDefaultShaderIdx = if (defaultShaderId != null) {
+        pauseShaders.indexOfFirst { it.id.equals(defaultShaderId, ignoreCase = true) }
+    } else -1
+    val pauseDefaultBezelIdx = if (defaultBezelId != null) {
+        pauseBezels.indexOfFirst { it.id.equals(defaultBezelId, ignoreCase = true) }
+    } else -1
     val menu = InGameMenuOverlay(
         context = this,
         gameTitle = activeGameTitle,
@@ -1656,8 +1664,10 @@ internal fun MainActivity.showInGameMenu() {
         initialVideoMode = runCatching { nativeGetVideoMode() }.getOrDefault(0),
         shaderOptions = pauseShaders.map { it.label },
         initialShaderIdx = pauseShaderIdx,
+        defaultShaderIdx = pauseDefaultShaderIdx,
         bezelOptions = pauseBezels.map { it.label },
         initialBezelIdx = pauseBezelIdx,
+        defaultBezelIdx = pauseDefaultBezelIdx,
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
@@ -1866,6 +1876,15 @@ internal fun MainActivity.showInGameMenu() {
     inGameMenu = menu
     menu.setPadding(0, 0, 0, lastVisibleNavBottom)
     frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
+    organizerWorker.execute {
+        val sources = parseCheatsJson(runCatching { nativeListCheatsJson() }.getOrDefault(""))
+        val activeCount = sources.sumOf { s -> s.cheats.count { it.enabled } }
+        runOnUiThread {
+            if (!isDestroyed && inGameMenu === menu) {
+                menu.setActiveCheatCount(activeCount)
+            }
+        }
+    }
 }
 
     private fun parseCheatsJson(raw: String): List<InGameMenuOverlay.CheatSource> = runCatching {
