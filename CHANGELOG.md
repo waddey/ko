@@ -2,6 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.8 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Fix Restart Game (Fresh Boot) & Load Slot:** Replaced the 450 ms `pendingRestartRun` timer (which `returnToConsoleUi()` cancelled as soon as `nativeExitGame()` finished in ~85 ms) with a `PendingRelaunch` handoff directly inside `returnToConsoleUi()` so both **Restart Game** and **Load Slot** relaunch cleanly without flashing or returning to Home.
+- **Fix Load Slot Overwrite & Auto-Resume OFF:** Deferred `SaveSlotManager.stageSlotForLoad()` until **after** `nativeExitGame()` and `drainPendingSaveFlush()` finish so exiting never overwrites the chosen slot, and added `forceLoadState` so explicitly loading a slot works even when Auto Save & Resume State is turned off.
+
 ## v1.5.0-beta.7 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Check & Download Missing Cheats:** Tapping **Settings -> Library -> Check Cheats** now offers **Check & Download Missing** (fetches missing Arcade/Neo Geo `.ini` files from pinned `finalburnneo/FBNeo-cheats` into `BIOS/fbneo/cheats/` and missing console/handheld `.cht` files from `libretro/libretro-database` into `CustomCheats/` with 24h index caching and live progress) alongside **Check Local Only** (offline scan).

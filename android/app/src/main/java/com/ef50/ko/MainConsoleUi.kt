@@ -549,7 +549,14 @@ internal fun MainActivity.ensureGlSurface() {
 
 private var pendingWarmUri: String? = null
 private var warmDebounceRun: Runnable? = null
+private data class PendingRelaunch(
+    val entry: RomLibrary.IndexEntry,
+    val fresh: Boolean,
+    val loadSlot: Pair<RetroArchStorage.Target, Int>? = null,
+)
+
 private var pendingRestartRun: Runnable? = null
+private var pendingRelaunch: PendingRelaunch? = null
 private var modernSelectHeld: Boolean = false
 private var modernStartHeld: Boolean = false
 private var kidSettingsHoldRun: Runnable? = null
@@ -1327,6 +1334,11 @@ internal fun MainActivity.cancelPendingRestart() {
     pendingRestartRun = null
 }
 
+internal fun MainActivity.clearPendingRelaunch() {
+    cancelPendingRestart()
+    pendingRelaunch = null
+}
+
 internal fun MainActivity.resetModernChordState() {
     modernSelectHeld = false
     modernStartHeld = false
@@ -1364,6 +1376,7 @@ internal fun MainActivity.warmRomFromConsoleUi(uri: String) {
 internal fun MainActivity.launchGameFromConsoleUi(
     entry: RomLibrary.IndexEntry,
     fresh: Boolean,
+    forceLoadState: Boolean = false,
 ) {
     val frame = rootFrame ?: return
     cancelPendingRomWarm()
@@ -1381,7 +1394,7 @@ internal fun MainActivity.launchGameFromConsoleUi(
     syncNativeUserPrefs()
     rescheduleSleepTimer()
 
-    val effectiveFresh = fresh || !ConsoleStore.isAutoResumeState(this)
+    val effectiveFresh = if (forceLoadState) false else (fresh || !ConsoleStore.isAutoResumeState(this))
 
     // Release home broadcast receivers & cached thumbnail bitmaps before starting core.
     consoleShell?.pauseSystemMonitors()
@@ -1417,6 +1430,7 @@ internal fun MainActivity.launchGameFromConsoleUi(
 
 internal fun MainActivity.abortGameLaunch(toastMessage: String? = null) {
     if (!glGameSessionActive) return
+    clearPendingRelaunch()
     glLaunchSerial++
     glLaunchStartedAt = 0L
     glLaunchUri = null
@@ -1438,7 +1452,7 @@ internal fun MainActivity.onGameLaunchAborted(rawUri: String, rawMessage: String
 }
 
 internal fun MainActivity.goHomeFromChord() {
-    cancelPendingRestart()
+    clearPendingRelaunch()
     resetModernChordState()
     if (glGameSessionActive) {
         inGameKeyMapper?.let { rootFrame?.removeView(it) }
@@ -1461,6 +1475,8 @@ internal fun MainActivity.goHomeFromChord() {
 }
 
 internal fun MainActivity.returnToConsoleUi() {
+    val relaunch = pendingRelaunch
+    pendingRelaunch = null
     cancelPendingRestart()
     cancelSleepTimerCallbacks()
     sleepDeadlineMs = 0L
@@ -1499,7 +1515,6 @@ internal fun MainActivity.returnToConsoleUi() {
     activeGameEntry = null
     activeGamePlatform = null
     activeGameTitle = ""
-    rootFrame?.setBackgroundColor(ConsoleTheme.bg)
 
     uiHandler.removeCallbacks(pulse)
     uiHandler.removeCallbacks(rumblePulse)
@@ -1510,6 +1525,39 @@ internal fun MainActivity.returnToConsoleUi() {
         view.onPause()
         view.surfaceView.visibility = View.GONE
     }
+    if (relaunch != null) {
+        // Keep pure black background and hide home screen during seamless relaunch/slot load.
+        rootFrame?.setBackgroundColor(0xFF000000.toInt())
+        if (relaunch.loadSlot != null) {
+            val (target, slotIdx) = relaunch.loadSlot
+            organizerWorker.execute {
+                val staged = SaveSlotManager.stageSlotForLoad(filesDir, target, slotIdx)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    if (staged) {
+                        launchGameFromConsoleUi(relaunch.entry, fresh = false, forceLoadState = true)
+                    } else {
+                        SlotToast.makeText(this, "Slot $slotIdx is empty.", Toast.LENGTH_SHORT).show()
+                        rootFrame?.setBackgroundColor(ConsoleTheme.bg)
+                        consoleShell?.apply {
+                            refreshState()
+                            visibility = View.VISIBLE
+                            if (resumed) resumeSystemMonitors()
+                            requestFocus()
+                        }
+                        rescheduleIdleScreenTimers()
+                        immersive()
+                    }
+                }
+            }
+        } else {
+            uiHandler.post {
+                if (!isDestroyed) launchGameFromConsoleUi(relaunch.entry, fresh = relaunch.fresh)
+            }
+        }
+        return
+    }
+    rootFrame?.setBackgroundColor(ConsoleTheme.bg)
     consoleShell?.apply {
         refreshState()
         visibility = View.VISIBLE
@@ -1570,20 +1618,19 @@ internal fun MainActivity.showInGameMenu() {
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
-                val expectedSerial = glLaunchSerial
                 cancelPendingRestart()
+                pendingRelaunch = PendingRelaunch(restartEntry, fresh = true, loadSlot = null)
                 hideInGameMenu(resumeGame = true)
                 nativeExitGame()
                 wakeCarouselRender()
-                val restartRun = Runnable {
+                val fallback = Runnable {
                     pendingRestartRun = null
-                    if (!isDestroyed && modernUiActive && glGameSessionActive && glLaunchSerial == expectedSerial) {
+                    if (!isDestroyed && modernUiActive && pendingRelaunch != null) {
                         returnToConsoleUi()
-                        launchGameFromConsoleUi(restartEntry, fresh = true)
                     }
                 }
-                pendingRestartRun = restartRun
-                uiHandler.postDelayed(restartRun, 450L)
+                pendingRestartRun = fallback
+                uiHandler.postDelayed(fallback, 900L)
             }
         } else null,
         onListSlots = if (slotDigest != null && slotCoreLower != null) {
@@ -1607,28 +1654,27 @@ internal fun MainActivity.showInGameMenu() {
         } else null,
         onLoadSlot = if (restartEntry != null && activeTarget != null) {
             { slotIdx ->
-                val expectedSerial = glLaunchSerial
                 SlotToast.makeText(this, "Loading Slot $slotIdx…", Toast.LENGTH_SHORT).show()
                 organizerWorker.execute {
-                    val staged = SaveSlotManager.stageSlotForLoad(filesDir, activeTarget, slotIdx)
+                    val exists = SaveSlotManager.hasSlot(filesDir, activeTarget, slotIdx)
                     runOnUiThread {
-                        if (isDestroyed || !staged) {
+                        if (isDestroyed || !exists) {
                             if (!isDestroyed) SlotToast.makeText(this, "Slot $slotIdx is empty.", Toast.LENGTH_SHORT).show()
                             return@runOnUiThread
                         }
                         cancelPendingRestart()
+                        pendingRelaunch = PendingRelaunch(restartEntry, fresh = false, loadSlot = activeTarget to slotIdx)
                         hideInGameMenu(resumeGame = true)
                         nativeExitGame()
                         wakeCarouselRender()
-                        val loadRun = Runnable {
+                        val fallback = Runnable {
                             pendingRestartRun = null
-                            if (!isDestroyed && modernUiActive && glGameSessionActive && glLaunchSerial == expectedSerial) {
+                            if (!isDestroyed && modernUiActive && pendingRelaunch != null) {
                                 returnToConsoleUi()
-                                launchGameFromConsoleUi(restartEntry, fresh = false)
                             }
                         }
-                        pendingRestartRun = loadRun
-                        uiHandler.postDelayed(loadRun, 450L)
+                        pendingRestartRun = fallback
+                        uiHandler.postDelayed(fallback, 900L)
                     }
                 }
             }

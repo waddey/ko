@@ -138,6 +138,8 @@ class V140BetaFeaturesTest {
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.6-arm64.apk", "1.5.0-beta.6"))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.6", "1.5.0-beta.7", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.7-arm64.apk", "1.5.0-beta.7"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.7", "1.5.0-beta.8", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.8-arm64.apk", "1.5.0-beta.8"))
     }
 
     @Test
@@ -221,5 +223,28 @@ class V140BetaFeaturesTest {
         )
         assertEquals("Doom (USA) (Action Replay).cht", CheatDownloader.matchLibretroFile("Doom (USA)", remote))
         assertEquals("Doom (USA) (Action Replay).cht", CheatDownloader.matchLibretroFile("Doom", remote))
+    }
+
+    @Test
+    fun saveSlotHasSlotAndStageAfterExit() {
+        val dir = kotlin.io.path.createTempDirectory("ko-slot-test").toFile()
+        try {
+            val digest = "deadbeef1234"
+            val core = "mgba"
+            assertFalse(SaveSlotManager.hasSlot(dir, digest, core, 1))
+            val src = java.io.File(dir, "src.state").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
+            assertTrue(SaveSlotManager.saveSlot(dir, digest, core, src, 1))
+            assertTrue(SaveSlotManager.hasSlot(dir, digest, core, 1))
+
+            // Simulate nativeExitGame() overwriting the active auto-state before staging
+            val autoState = java.io.File(dir, "Saves/$digest.$core.state").apply {
+                parentFile?.mkdirs()
+                writeBytes(byteArrayOf(9, 9, 9))
+            }
+            assertTrue(SaveSlotManager.stageSlotForLoad(dir, digest, core, 1))
+            assertTrue(autoState.readBytes().contentEquals(byteArrayOf(1, 2, 3, 4, 5)))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

@@ -686,6 +686,7 @@ open class MainActivity : Activity() {
                     val title = activeGameTitle.ifBlank {
                         GameKeys.name(uri).substringAfterLast('/').substringBeforeLast('.')
                     }
+                    clearPendingRelaunch()
                     returnToConsoleUi()
                     consoleShell?.unlistGame(uri)
                     organizerWorker.execute {
@@ -1975,6 +1976,7 @@ open class MainActivity : Activity() {
         slotUpdater.onProgress = {}
         AutoCartLabelDiagnostics.onProgress = null
         cancelPendingRomWarm()
+        clearPendingRelaunch()
         uiHandler.removeCallbacks(immersiveRehideRun)
         cancelIdleScreenTimers()
         uiHandler.removeCallbacks(pulse)
