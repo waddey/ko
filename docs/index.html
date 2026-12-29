@@ -362,6 +362,102 @@
     }
     .cta-meta { font-size: 12.5px; color: var(--ink-muted); }
 
+    /* Beta channel strip & badge */
+    .beta-strip {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      margin: 0 auto 16px;
+      padding: 10px 16px;
+      max-width: 780px;
+      border-radius: 14px;
+      background: rgba(16, 19, 28, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font-size: 13px;
+      color: var(--ink-secondary, #b8c7d9);
+      transition: border-color 0.2s ease, transform 0.2s var(--spring);
+    }
+    .beta-strip:hover {
+      border-color: rgba(251, 191, 36, 0.62);
+      transform: translateY(-1px);
+    }
+    .beta-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fbbf24;
+      font-family: 'Silkscreen', monospace;
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .beta-tag::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #fbbf24;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+    }
+    .beta-info {
+      color: #d8e7f2;
+      line-height: 1.35;
+    }
+    .beta-info strong { color: #fff; font-weight: 600; }
+    .beta-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .beta-dl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+      color: #fde68a;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s var(--spring);
+    }
+    .beta-dl:hover {
+      background: rgba(251, 191, 36, 0.24);
+      border-color: rgba(251, 191, 36, 0.78);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .beta-notes {
+      font-size: 12px;
+      color: var(--accent);
+      text-decoration: none;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .beta-notes:hover { text-decoration: underline; }
+    .btn-beta {
+      border-color: rgba(251, 191, 36, 0.46);
+      color: #fde68a;
+      gap: 8px;
+    }
+    .btn-beta:hover {
+      border-color: rgba(251, 191, 36, 0.8);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fff;
+    }
+
     /* Interactive glass cards with HUD corners */
     .glass-card {
       position: relative;
@@ -1355,7 +1451,18 @@
         <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D">Obtainium</a>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases">Releases</a>
       </div>
-      <div class="cta-meta">GPL-3.0 open source · ~89.6 MB ARM64 APK · OTA, F-Droid &amp; Obtainium updates · Keeps settings on upgrade</div>
+      <div class="beta-strip" id="beta-strip" role="region" aria-label="Beta release channel">
+        <span class="beta-tag">Beta</span>
+        <span class="beta-info"><strong id="beta-version-label">v1.4.0-beta.1</strong>: Arcade (FBNeo), Atari 2600, Sega 32X, Mono &amp; Terminal themes, 10 languages</span>
+        <span class="beta-actions">
+          <a class="beta-dl" id="beta-download" href="https://github.com/waddey/ko/releases/download/v1.4.0-beta.1/ko-1.4.0-beta.1-arm64.apk">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Download Beta
+          </a>
+          <a class="beta-notes" id="beta-notes-link" href="https://github.com/waddey/ko/releases/tag/v1.4.0-beta.1">Notes</a>
+        </span>
+      </div>
+      <div class="cta-meta">GPL-3.0 open source · ~89.6 MB Stable APK (~104.6 MB Beta w/ full FBNeo) · Switch Stable/Beta in Settings &rarr; System &rarr; Update Channel</div>
     </section>
 
     <section id="screenshots" class="gallery" data-reveal>
@@ -1776,6 +1883,10 @@
       <p>Install ko. in seconds, point it at your games folder, and save your RAM and battery for actual gaming.</p>
       <div class="cta-row" style="margin-bottom:0;">
         <a class="btn btn-primary" id="cta-download" href="https://github.com/waddey/ko/releases/download/v1.3.0/ko-1.3.0-arm64.apk">Download APK (v1.3.0)</a>
+        <a class="btn btn-secondary btn-beta" id="cta-beta-download" href="https://github.com/waddey/ko/releases/download/v1.4.0-beta.1/ko-1.4.0-beta.1-arm64.apk">
+          <span class="beta-tag">Beta</span>
+          <span id="cta-beta-label">Try v1.4.0-beta.1</span>
+        </a>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko">View Source on GitHub</a>
       </div>
     </section>
@@ -2393,22 +2504,77 @@
       });
     });
 
-    // Keep download buttons synced to the newest stable GitHub release
-    fetch('https://api.github.com/repos/waddey/ko/releases/latest')
+    // Keep download buttons synced to the newest stable and beta GitHub releases
+    function parseVer(tag) {
+      const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z0-9.-]+))?$/.exec((tag || '').trim());
+      if (!m) return null;
+      return { maj: +m[1], min: +m[2], pat: +m[3], pre: m[4] || '' };
+    }
+    function isNewerVer(a, b) {
+      if (!a || !b) return Boolean(a);
+      if (a.maj !== b.maj) return a.maj > b.maj;
+      if (a.min !== b.min) return a.min > b.min;
+      if (a.pat !== b.pat) return a.pat > b.pat;
+      if (!a.pre && b.pre) return true;
+      if (a.pre && !b.pre) return false;
+      const split = s => s.split(/[.-]/).flatMap(p => p.split(/(?<=\D)(?=\d)|(?<=\d)(?=\D)/));
+      const lp = split(a.pre), rp = split(b.pre);
+      for (let i = 0; i < Math.max(lp.length, rp.length); i++) {
+        if (lp[i] === undefined) return false;
+        if (rp[i] === undefined) return true;
+        const ln = /^\d+$/.test(lp[i]) ? +lp[i] : null;
+        const rn = /^\d+$/.test(rp[i]) ? +rp[i] : null;
+        if (ln !== null && rn !== null && ln !== rn) return ln > rn;
+        if (lp[i] !== rp[i]) return lp[i].localeCompare(rp[i]) > 0;
+      }
+      return false;
+    }
+    fetch('https://api.github.com/repos/waddey/ko/releases?per_page=10')
       .then(r => r.ok ? r.json() : null)
-      .then(rel => {
-        if (!rel || !Array.isArray(rel.assets)) return;
-        const apk = rel.assets.find(a => a.name && a.name.endsWith('.apk'));
-        if (!apk || !apk.browser_download_url) return;
-        document.getElementById('nav-download').href = apk.browser_download_url;
-        document.getElementById('hero-download').href = apk.browser_download_url;
-        document.getElementById('cta-download').href = apk.browser_download_url;
-        document.getElementById('cta-download').textContent = `Download APK (${rel.tag_name})`;
-        document.getElementById('hero-download-label').textContent = `Download APK (${rel.tag_name})`;
-        const badge = document.querySelector('#version-badge span:last-child');
-        if (badge) badge.textContent = `P1 READY · ${rel.tag_name} · ARM64`;
-        const verInput = document.getElementById('issue-version');
-        if (verInput) verInput.value = rel.tag_name;
+      .then(list => {
+        if (!Array.isArray(list)) return;
+        let stable = null, beta = null;
+        for (const rel of list) {
+          if (!rel || rel.draft || !Array.isArray(rel.assets)) continue;
+          const apk = rel.assets.find(a => a.name && a.name.endsWith('.apk'));
+          if (!apk || !apk.browser_download_url) continue;
+          const ver = parseVer(rel.tag_name);
+          if (!ver) continue;
+          const item = { rel, apk, ver };
+          if (rel.prerelease || ver.pre) {
+            if (!beta || isNewerVer(ver, beta.ver)) beta = item;
+          } else {
+            if (!stable || isNewerVer(ver, stable.ver)) stable = item;
+          }
+        }
+        if (stable) {
+          document.getElementById('nav-download').href = stable.apk.browser_download_url;
+          document.getElementById('hero-download').href = stable.apk.browser_download_url;
+          document.getElementById('cta-download').href = stable.apk.browser_download_url;
+          document.getElementById('cta-download').textContent = `Download APK (${stable.rel.tag_name})`;
+          document.getElementById('hero-download-label').textContent = `Download APK (${stable.rel.tag_name})`;
+          const badge = document.querySelector('#version-badge span:last-child');
+          if (badge) badge.textContent = `P1 READY · ${stable.rel.tag_name} · ARM64`;
+          const verInput = document.getElementById('issue-version');
+          if (verInput) verInput.value = stable.rel.tag_name;
+        }
+        const betaStrip = document.getElementById('beta-strip');
+        const ctaBeta = document.getElementById('cta-beta-download');
+        if (beta && (!stable || isNewerVer(beta.ver, stable.ver))) {
+          document.getElementById('beta-download').href = beta.apk.browser_download_url;
+          document.getElementById('beta-notes-link').href = beta.rel.html_url;
+          document.getElementById('beta-version-label').textContent = beta.rel.tag_name;
+          if (ctaBeta) {
+            ctaBeta.href = beta.apk.browser_download_url;
+            ctaBeta.hidden = false;
+          }
+          const ctaBetaLabel = document.getElementById('cta-beta-label');
+          if (ctaBetaLabel) ctaBetaLabel.textContent = `Try ${beta.rel.tag_name}`;
+          if (betaStrip) betaStrip.hidden = false;
+        } else if (stable) {
+          if (betaStrip) betaStrip.hidden = true;
+          if (ctaBeta) ctaBeta.hidden = true;
+        }
       })
       .catch(() => {});
 
