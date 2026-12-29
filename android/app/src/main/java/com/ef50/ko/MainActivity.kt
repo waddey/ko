@@ -678,6 +678,7 @@ open class MainActivity : Activity() {
             if (modernUiActive && glGameSessionActive) {
                 nativeTakeUnlistedGame()?.let { payload ->
                     val uri = payload.substringBefore('\n')
+                    if (glLaunchUri != null && uri != glLaunchUri) return@let
                     val reason = payload.substringAfter('\n', "Incompatible FBNeo romset")
                     val title = activeGameTitle.ifBlank {
                         GameKeys.name(uri).substringAfterLast('/').substringBeforeLast('.')

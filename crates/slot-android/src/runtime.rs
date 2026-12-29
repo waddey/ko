@@ -2762,6 +2762,7 @@ impl Engine {
                 }
             }
             Input::DirectLaunch { uri, fresh } => {
+                *UNLIST_GAME.lock().unwrap_or_else(|e| e.into_inner()) = None;
                 let mut found = None;
                 for sid in (0..Platform::ALL.len()).chain(std::iter::once(VIDEO_RACK)) {
                     if let Some(shelf) = self.shelves.get(sid) {

@@ -81,8 +81,7 @@ struct Host {
     pd: PdHost,
     /// The core ended the game (SHUTDOWN).
     shut_down: bool,
-    /// FBNeo load status tracking (driver started vs error logged).
-    fbneo_driver_started: bool,
+    /// FBNeo load error tracking (from SET_MESSAGE / SET_MESSAGE_EXT / log callbacks).
     fbneo_load_error: Option<&'static str>,
 }
 
@@ -190,9 +189,7 @@ unsafe extern "C" fn log_core(level: c_uint, fmt: *const c_char) {
     static LINES: AtomicU32 = AtomicU32::new(0);
     if !fmt.is_null() {
         let raw = std::ffi::CStr::from_ptr(fmt).to_string_lossy();
-        if raw.contains("[FBNeo] Driver successfully started") {
-            with_host(|h| h.fbneo_driver_started = true);
-        } else if let Some(err) = classify_fbneo_message(&raw) {
+        if let Some(err) = classify_fbneo_message(&raw) {
             with_host(|h| {
                 if h.fbneo_load_error.is_none() {
                     h.fbneo_load_error = Some(err);
@@ -1103,7 +1100,6 @@ impl LibretroCore {
             username: CString::new("ko.").unwrap(),
             pointer: (0, 0, false),
             shut_down: false,
-            fbneo_driver_started: false,
             fbneo_load_error: None,
             memory: Vec::new(),
             system_dir: cdir(system_dir)?,
@@ -1493,13 +1489,19 @@ impl RetroCore for LibretroCore {
             size: self.rom.len(),
             meta: ptr::null(),
         };
-        self.host.fbneo_driver_started = false;
         self.host.fbneo_load_error = None;
         let ok = {
             let _a = Active::bind(&mut self.host);
             unsafe { (self.api.load_game)(&info) }
         };
-        if self.is_fbneo && (!ok || self.host.fbneo_load_error.is_some() || !self.host.fbneo_driver_started) {
+        let fbneo_failed = self.is_fbneo
+            && (!ok
+                || self.host.fbneo_load_error.is_some()
+                || {
+                    let _a = Active::bind(&mut self.host);
+                    unsafe { (self.api.serialize_size)() == 0 }
+                });
+        if fbneo_failed {
             if ok {
                 let _a = Active::bind(&mut self.host);
                 unsafe { (self.api.unload_game)() };
@@ -1971,7 +1973,6 @@ mod tests {
             username: CString::new("ko.").unwrap(),
             pointer: (0, 0, false),
             shut_down: false,
-            fbneo_driver_started: false,
             fbneo_load_error: None,
             memory: Vec::new(),
             system_dir: CString::new(".").unwrap(),

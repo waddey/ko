@@ -2,6 +2,12 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.5 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Fix All Arcade Games Getting Unlisted:** Fixed a bug in `v1.5.0-beta.4` where FinalBurn Neo passed `"%s"` as its `log_cb` format string, preventing the driver-started log check from matching and causing every Arcade game to be mistakenly unlisted.
+- **Reliable Driver Verification:** Replaced the log-string heuristic with FBNeo's authoritative `retro_serialize_size() == 0` check (which returns `0` whenever `nBurnDrvActive == -1` on any unknown romset, missing ROM/CRC mismatch, failed driver init, or not-working driver failure, and `> 0` for every working driver).
+- **Guard Stale Unlist Signals:** Cleared pending `UNLIST_GAME` signals on `DirectLaunch` and verified the payload URI matches `glLaunchUri` before hiding any game in Kotlin.
+
 ## v1.5.0-beta.4 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Fix Language Row Truncation:** Shortened `System Default (English)` to `System (EN)` and capped Settings value pill width (`155 dp`, single-line ellipsized) so **Language** never collapses to `Lan...`.
