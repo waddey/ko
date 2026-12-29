@@ -249,6 +249,108 @@ pub fn stage_fbneo(system_dir: &Path, set: &str) -> std::io::Result<bool> {
     Ok(true)
 }
 
+/// Remove cached FBNeo `.none-*` markers so newly added/updated ROMs or
+/// cheat packs are checked again.
+pub fn clear_fbneo_none_markers(system_dir: &Path, set: Option<&str>) {
+    let dir = system_dir.join("fbneo").join("cheats");
+    let Ok(rd) = std::fs::read_dir(&dir) else { return };
+    let needle = set.map(|s| format!(".{}.none-", s.to_ascii_lowercase()));
+    for entry in rd.flatten() {
+        let fname = entry.file_name();
+        let Some(name) = fname.to_str() else { continue };
+        let matches = match &needle {
+            Some(prefix) => name.starts_with(prefix),
+            None => name.starts_with('.') && name.contains(".none-"),
+        };
+        if matches {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Fast library-wide cheat availability check without reading ROM files.
+/// Decompresses each built-in `.cht.z` pack and the FBNeo pack at most once
+/// and clears stale FBNeo `.none-*` markers.
+pub fn scan_library_cheat_count(
+    storage: &Path,
+    entries: &[crate::library::RomEntry],
+) -> (usize, usize) {
+    use std::collections::{HashMap, HashSet};
+    clear_fbneo_none_markers(&storage.join("BIOS"), None);
+
+    let mut pack_cache: HashMap<usize, (HashSet<String>, HashSet<String>)> = HashMap::new();
+    let mut fbneo_sets: Option<HashSet<String>> = None;
+    fn get_fbneo_sets<'a>(cache: &'a mut Option<HashSet<String>>) -> &'a HashSet<String> {
+        cache.get_or_insert_with(|| {
+            let mut text = String::new();
+            let mut set = HashSet::new();
+            if flate2::read::ZlibDecoder::new(FBNEO_PACK).read_to_string(&mut text).is_ok() {
+                for line in text.lines() {
+                    if let Some(name) = line.strip_prefix("S ") {
+                        set.insert(name.to_ascii_lowercase());
+                    }
+                }
+            }
+            set
+        })
+    }
+
+    let mut matched = 0usize;
+    let mut total = 0usize;
+    for entry in entries {
+        let Some(platform) = Platform::parse(&entry.platform) else { continue };
+        if platform == Platform::Android { continue; }
+        total += 1;
+        let stem = entry.title.trim();
+        let has_custom = {
+            let dir = storage.join("CustomCheats").join(platform.dir_name());
+            [stem, entry.display_title.trim()]
+                .into_iter()
+                .filter(|n| !n.is_empty())
+                .flat_map(|n| [n.to_owned(), file_safe(n)])
+                .any(|n| dir.join(format!("{n}.cht")).is_file())
+        };
+        if has_custom {
+            matched += 1;
+            continue;
+        }
+        if matches!(platform, Platform::NeoGeo | Platform::Arcade) {
+            let set_name = if !entry.neo_set.trim().is_empty() {
+                entry.neo_set.trim().to_ascii_lowercase()
+            } else {
+                stem.to_ascii_lowercase()
+            };
+            if get_fbneo_sets(&mut fbneo_sets).contains(&set_name) {
+                matched += 1;
+            }
+            continue;
+        }
+        let bytes = pack(platform);
+        if bytes.is_empty() { continue; }
+        let (stems, titles) = pack_cache.entry(platform as usize).or_insert_with(|| {
+            let mut text = String::new();
+            let mut sset = HashSet::new();
+            let mut tset = HashSet::new();
+            if flate2::read::ZlibDecoder::new(bytes).read_to_string(&mut text).is_ok() {
+                for line in text.lines() {
+                    if let Some(name) = line.strip_prefix("F ") {
+                        sset.insert(strip_devices(name).to_owned());
+                        let bare = title(name);
+                        if !bare.is_empty() { tset.insert(bare); }
+                    }
+                }
+            }
+            (sset, tset)
+        });
+        let safe = file_safe(stem);
+        let bare = title(stem);
+        if stems.contains(&safe) || (!bare.is_empty() && titles.contains(&bare)) {
+            matched += 1;
+        }
+    }
+    (matched, total)
+}
+
 /// The player's own cheat file for a game (slot. 2.5): put in the slot.
 /// folder's CustomCheats/<system>/<game>.cht, it reaches slot.'s files with
 /// the folder. Named like the ROM, as RetroArch's; else like the game's

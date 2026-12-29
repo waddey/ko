@@ -81,6 +81,7 @@ internal class ConsoleShellView(
     private val onExportBackup: () -> Unit = {},
     private val onImportBackup: () -> Unit = {},
     private val onFetchCovers: () -> Unit = {},
+    private val onCheckCheats: ((onDone: (String) -> Unit) -> Unit) = { _ -> },
     private val onResetPlaytime: () -> Unit = {},
     private val onManageCollections: (uri: String, title: String, onDone: () -> Unit) -> Unit = { _, _, done -> done() },
     private val onCreateCollection: (onDone: () -> Unit) -> Unit = { done -> done() },
@@ -973,6 +974,12 @@ internal class ConsoleShellView(
         }, "slot-ui-apps").start()
     }
 
+    fun unlistGame(uri: String) {
+        allRoms = allRoms.filterNot { it.uri == uri }
+        romsByUri = allRoms.associateBy { it.uri }
+        applyFilter()
+    }
+
     fun refreshState() {
         favorites = ConsoleStore.loadFavorites(context.filesDir)
         recents = ConsoleStore.loadRecents(context.filesDir)
@@ -1789,6 +1796,7 @@ internal class ConsoleShellView(
             onExportBackup = onExportBackup,
             onImportBackup = onImportBackup,
             onFetchCovers = onFetchCovers,
+            onCheckCheats = onCheckCheats,
             onResetPlaytime = {
                 onResetPlaytime()
                 playtime = emptyMap()

@@ -10,6 +10,7 @@ pub const API_VERSION: c_uint = 1;
 pub const SET_ROTATION: c_uint = 1;
 
 pub const GET_CAN_DUPE: c_uint = 3;
+pub const SET_MESSAGE: c_uint = 6;
 /// The game ended itself (a Quit or Shutdown in its own menu).
 pub const SHUTDOWN: c_uint = 7;
 pub const GET_SYSTEM_DIRECTORY: c_uint = 9;
@@ -26,6 +27,7 @@ pub const SET_GEOMETRY: c_uint = 37;
 pub const GET_USERNAME: c_uint = 38;
 pub const GET_LANGUAGE: c_uint = 39;
 pub const GET_CORE_OPTIONS_VERSION: c_uint = 52;
+pub const SET_MESSAGE_EXT: c_uint = 60;
 // Libretro memory descriptors are borrowed pointers owned by the native core.
 pub const SET_MEMORY_MAPS: c_uint = 36 | 0x10000;
 

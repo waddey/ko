@@ -81,6 +81,9 @@ struct Host {
     pd: PdHost,
     /// The core ended the game (SHUTDOWN).
     shut_down: bool,
+    /// FBNeo load status tracking (driver started vs error logged).
+    fbneo_driver_started: bool,
+    fbneo_load_error: Option<&'static str>,
 }
 
 /// What PokeDaisy and slot. say to each other (cores/pokedaisy).
@@ -160,12 +163,43 @@ unsafe fn with_host<R>(f: impl FnOnce(&mut Host) -> R) -> Option<R> {
 /// arguments, so the message is its format string (`Unsupported mapper %d`),
 /// which says enough. Never more than a few lines a second: some cores warn
 /// on every frame. Debug and info messages stay quiet, as before.
+fn classify_fbneo_message(text: &str) -> Option<&'static str> {
+    if text.contains("Romset is unknown") {
+        Some("unknown")
+    } else if text.contains("ROM at index")
+        || text.contains("missing files")
+        || text.contains("is missing")
+        || text.contains("None of those archives")
+        || text.contains("Failed to open archive")
+    {
+        Some("missing")
+    } else if text.contains("Failed initializing driver") {
+        Some("driver")
+    } else if text.contains("marked as not working") {
+        Some("not_working")
+    } else {
+        None
+    }
+}
+
 unsafe extern "C" fn log_core(level: c_uint, fmt: *const c_char) {
     use std::sync::atomic::{AtomicU32, AtomicU64};
     const WARN: c_uint = 2;
     const PER_SECOND: u32 = 8;
     static SECOND: AtomicU64 = AtomicU64::new(0);
     static LINES: AtomicU32 = AtomicU32::new(0);
+    if !fmt.is_null() {
+        let raw = std::ffi::CStr::from_ptr(fmt).to_string_lossy();
+        if raw.contains("[FBNeo] Driver successfully started") {
+            with_host(|h| h.fbneo_driver_started = true);
+        } else if let Some(err) = classify_fbneo_message(&raw) {
+            with_host(|h| {
+                if h.fbneo_load_error.is_none() {
+                    h.fbneo_load_error = Some(err);
+                }
+            });
+        }
+    }
     if level < WARN || fmt.is_null() { return; }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
         .map(|t| t.as_secs()).unwrap_or(0);
@@ -281,6 +315,22 @@ unsafe extern "C" fn environment(cmd: c_uint, data: *mut c_void) -> bool {
             true
         }).unwrap_or(false),
         SHUTDOWN => with_host(|h| h.shut_down = true).is_some(),
+        SET_MESSAGE | SET_MESSAGE_EXT => {
+            if !data.is_null() {
+                let msg = *(data as *const *const c_char);
+                if !msg.is_null() {
+                    let raw = std::ffi::CStr::from_ptr(msg).to_string_lossy();
+                    if let Some(err) = classify_fbneo_message(&raw) {
+                        with_host(|h| {
+                            if h.fbneo_load_error.is_none() {
+                                h.fbneo_load_error = Some(err);
+                            }
+                        });
+                    }
+                }
+            }
+            false
+        }
         GET_CAN_DUPE => {
             if data.is_null() {
                 return false;
@@ -1053,6 +1103,8 @@ impl LibretroCore {
             username: CString::new("ko.").unwrap(),
             pointer: (0, 0, false),
             shut_down: false,
+            fbneo_driver_started: false,
+            fbneo_load_error: None,
             memory: Vec::new(),
             system_dir: cdir(system_dir)?,
             save_dir: cdir(save_dir)?,
@@ -1441,10 +1493,22 @@ impl RetroCore for LibretroCore {
             size: self.rom.len(),
             meta: ptr::null(),
         };
+        self.host.fbneo_driver_started = false;
+        self.host.fbneo_load_error = None;
         let ok = {
             let _a = Active::bind(&mut self.host);
             unsafe { (self.api.load_game)(&info) }
         };
+        if self.is_fbneo && (!ok || self.host.fbneo_load_error.is_some() || !self.host.fbneo_driver_started) {
+            if ok {
+                let _a = Active::bind(&mut self.host);
+                unsafe { (self.api.unload_game)() };
+            }
+            self.rom = Vec::new();
+            self.rom_path = None;
+            let code = self.host.fbneo_load_error.unwrap_or("unknown");
+            return Err(CoreError::Load(format!("FBNEO_UNLIST:{code}")));
+        }
         if !ok {
             self.rom = Vec::new();
             self.rom_path = None;
@@ -1907,6 +1971,8 @@ mod tests {
             username: CString::new("ko.").unwrap(),
             pointer: (0, 0, false),
             shut_down: false,
+            fbneo_driver_started: false,
+            fbneo_load_error: None,
             memory: Vec::new(),
             system_dir: CString::new(".").unwrap(),
             save_dir: CString::new(".").unwrap(),

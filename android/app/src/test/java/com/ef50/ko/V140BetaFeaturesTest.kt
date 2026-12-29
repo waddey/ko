@@ -127,6 +127,8 @@ class V140BetaFeaturesTest {
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.2-arm64.apk", "1.5.0-beta.2"))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.2", "1.5.0-beta.3", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.3-arm64.apk", "1.5.0-beta.3"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.3", "1.5.0-beta.4", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.4-arm64.apk", "1.5.0-beta.4"))
     }
 
     @Test
@@ -136,7 +138,14 @@ class V140BetaFeaturesTest {
             assertTrue("Missing pause_screen_size for $lang", label.isNotBlank() && label != "pause_screen_size")
             val cheatsLabel = AppStrings.t("pause_cheats", lang)
             assertTrue("Missing pause_cheats for $lang", cheatsLabel.isNotBlank() && cheatsLabel != "pause_cheats")
+            val checkCheats = AppStrings.t("set_check_cheats", lang)
+            assertTrue("Missing set_check_cheats for $lang", checkCheats.isNotBlank() && checkCheats != "set_check_cheats")
+            val refreshCheats = AppStrings.t("pause_refresh_cheats", lang)
+            assertTrue("Missing pause_refresh_cheats for $lang", refreshCheats.isNotBlank() && refreshCheats != "pause_refresh_cheats")
         }
+        val sysLang = AppStrings.languageDisplayValue(AppLanguage.SYSTEM, "en-US")
+        assertEquals("System (EN)", sysLang)
+        assertTrue("Language value should stay concise: $sysLang", sysLang.length <= 14)
         val fakeZip = ByteArray(32).also {
             it[0] = 'P'.code.toByte()
             it[1] = 'K'.code.toByte()

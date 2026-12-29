@@ -2,6 +2,12 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.4 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Fix Language Row Truncation:** Shortened `System Default (English)` to `System (EN)` and capped Settings value pill width (`155 dp`, single-line ellipsized) so **Language** never collapses to `Lan...`.
+- **Check & Refresh Cheats:** Added **Check Cheats** in **Settings -> Library** (clears stale FBNeo `.none-*` markers and scans your entire library against built-in packs, FBNeo `.ini` cheats, and `CustomCheats/` without reading ROM files) plus **Refresh Cheats** (`X` button or row) inside the Pause Menu Cheats view.
+- **Auto-Unlist Broken FBNeo Arcade Sets:** Detects FBNeo load errors (`Romset is unknown`, missing ROM files/CRC mismatch, `Failed initializing driver`, `marked as not working`), aborts cleanly instead of hanging or showing a black screen, hides/unlists the broken entry from the shelf immediately, and persists the hide (restorable anytime in **Settings -> Advanced -> Restore Hidden Games**).
+
 ## v1.5.0-beta.3 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Fix Save State Slot 1 Clipping:** Reset scroll position to the top when entering Pause Menu sub-views and scroll only when a focused row leaves the visible viewport, keeping **Slot 1** fully visible.

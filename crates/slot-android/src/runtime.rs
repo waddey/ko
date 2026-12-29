@@ -201,6 +201,7 @@ pub(crate) struct ActiveCheatsCtx {
     pub active: Vec<crate::cheats::Cheat>,
 }
 pub(crate) static ACTIVE_CHEATS: Mutex<Option<ActiveCheatsCtx>> = Mutex::new(None);
+pub(crate) static UNLIST_GAME: Mutex<Option<String>> = Mutex::new(None);
 pub(crate) static ANALOG_LEFT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_LEFT_Y: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_RIGHT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);

@@ -40,6 +40,7 @@ internal class InGameMenuOverlay(
     private val onLoadSlot: ((slotIndex: Int) -> Unit)? = null,
     private val onDeleteSlot: ((slotIndex: Int, onDone: (List<SaveSlotManager.SlotInfo>) -> Unit) -> Unit)? = null,
     private val onLoadCheats: ((onDone: (List<CheatSource>) -> Unit) -> Unit)? = null,
+    private val onRefreshCheats: ((onDone: (List<CheatSource>) -> Unit) -> Unit)? = null,
     private val onToggleCheat: ((desc: String, code: String) -> Boolean)? = null,
     private val onClearCheats: (() -> Unit)? = null,
     private val onVideoModeChanged: ((mode: Int) -> Unit)? = null,
@@ -464,6 +465,26 @@ internal class InGameMenuOverlay(
             bodyBox.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 6) })
         }
 
+        if (onRefreshCheats != null) {
+            val refreshRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9))
+                tag = "refresh_cheats"
+                setOnClickListener {
+                    refreshCheatsList()
+                }
+            }
+            refreshRow.addView(ConsoleTheme.iconView(context, R.drawable.ic_ui_refresh, 16, ConsoleTheme.accent))
+            refreshRow.addView(TextView(context).apply {
+                text = AppStrings.t("pause_refresh_cheats")
+                styleBody(12.5f, ConsoleTheme.accent, bold = true)
+                setPadding(dp(context, 8), 0, 0, 0)
+            })
+            cheatRowViews.add(refreshRow)
+            bodyBox.addView(refreshRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 4); bottomMargin = dp(context, 2) })
+        }
+
         val backRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -516,8 +537,8 @@ internal class InGameMenuOverlay(
         }
         hintText.text = when {
             cheatsLoading -> "Loading cheats..."
-            cheatSources.size > 1 -> "L1/R1: File  ·  Y: All Off"
-            else -> "A: Toggle  ·  Y: All Off"
+            cheatSources.size > 1 -> "L1/R1: File  ·  X: Refresh  ·  Y: All Off"
+            else -> "A: Toggle  ·  X: Refresh  ·  Y: All Off"
         }
         bodyBox.removeAllViews()
         bodyScroll.scrollTo(0, 0)
@@ -632,6 +653,26 @@ internal class InGameMenuOverlay(
             bodyBox.addView(clearRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 4); bottomMargin = dp(context, 2) })
         }
 
+        if (onRefreshCheats != null) {
+            val refreshRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(context, 12), dp(context, 9), dp(context, 12), dp(context, 9))
+                tag = "refresh_cheats"
+                setOnClickListener {
+                    refreshCheatsList()
+                }
+            }
+            refreshRow.addView(ConsoleTheme.iconView(context, R.drawable.ic_ui_refresh, 16, ConsoleTheme.accent))
+            refreshRow.addView(TextView(context).apply {
+                text = AppStrings.t("pause_refresh_cheats")
+                styleBody(12.5f, ConsoleTheme.accent, bold = true)
+                setPadding(dp(context, 8), 0, 0, 0)
+            })
+            cheatRowViews.add(refreshRow)
+            bodyBox.addView(refreshRow, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(context, 4); bottomMargin = dp(context, 2) })
+        }
+
         val backRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -670,6 +711,21 @@ internal class InGameMenuOverlay(
         }
         entry.enabled = nowOn
         renderCheats()
+    }
+
+    private fun refreshCheatsList() {
+        val loader = onRefreshCheats ?: onLoadCheats ?: return
+        cheatsLoading = true
+        renderCheats()
+        loader.invoke { loaded ->
+            if (showingCheats) {
+                cheatsLoading = false
+                cheatSources = loaded
+                cheatSourceIdx = cheatSourceIdx.coerceIn(0, (loaded.size - 1).coerceAtLeast(0))
+                cheatSelected = 0
+                renderCheats()
+            }
+        }
     }
 
     private fun clearAllCheats() {
@@ -780,6 +836,13 @@ internal class InGameMenuOverlay(
                     }
                     return true
                 }
+                KeyEvent.KEYCODE_BUTTON_X -> {
+                    if (onRefreshCheats != null) {
+                        ConsoleTheme.hapticTick(this)
+                        refreshCheatsList()
+                    }
+                    return true
+                }
                 KeyEvent.KEYCODE_BUTTON_Y -> {
                     if (onClearCheats != null && cheatSources.any { s -> s.cheats.any { it.enabled } }) {
                         ConsoleTheme.hapticTick(this)
@@ -795,6 +858,7 @@ internal class InGameMenuOverlay(
                             renderMain()
                         }
                         "clear_all" -> clearAllCheats()
+                        "refresh_cheats" -> refreshCheatsList()
                         else -> toggleCheatEntry(cheatSelected)
                     }
                     return true

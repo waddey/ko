@@ -62,6 +62,7 @@ internal class ConsoleSettingsOverlay(
     private val onExportBackup: () -> Unit = {},
     private val onImportBackup: () -> Unit = {},
     private val onFetchCovers: () -> Unit = {},
+    private val onCheckCheats: ((onDone: (String) -> Unit) -> Unit) = { _ -> },
     private val onResetPlaytime: () -> Unit = {},
     private val onCreateCollection: () -> Unit = {},
     private val onManageAllCollections: () -> Unit = {},
@@ -143,6 +144,7 @@ internal class ConsoleSettingsOverlay(
     private var updateProgressTrack: FrameLayout? = null
     private var updateProgressFill: View? = null
     private var artworkStatus: String = ""
+    private var cheatsStatus: String = ""
     private var artworkSubView: TextView? = null
     private var artworkValView: TextView? = null
     private var noteClearRun: Runnable? = null
@@ -630,6 +632,9 @@ internal class ConsoleSettingsOverlay(
                 val valTv = TextView(context).apply {
                     text = row.value
                     styleLabel(11.5f, row.valueColor, tabular = true)
+                    maxWidth = dp(context, 155)
+                    maxLines = 1
+                    ellipsize = TextUtils.TruncateAt.END
                     setPadding(dp(context, 12), 0, 0, 0)
                 }
                 v.addView(valTv)
@@ -665,6 +670,19 @@ internal class ConsoleSettingsOverlay(
                 ) {
                     onFetchCovers()
                     note("Cover lookup started…")
+                })
+                rightRows.add(SettingRow(
+                    title = AppStrings.t("set_check_cheats"),
+                    subtitle = cheatsStatus.ifEmpty { "Re-scan cheats after updating ROMs or CustomCheats" },
+                    value = if (cheatsStatus.isNotEmpty()) "DONE" else "CHECK",
+                    valueColor = if (cheatsStatus.isNotEmpty()) ConsoleTheme.success else ConsoleTheme.accent,
+                ) {
+                    note("Checking cheats...")
+                    onCheckCheats { msg ->
+                        cheatsStatus = msg
+                        note(msg)
+                        rebuildRight()
+                    }
                 })
                 rightRows.add(SettingRow("New Custom Collection", "Create a playlist tab (Kids Picks, RPGs, Multiplayer…)", "CREATE", ConsoleTheme.accent) {
                     onCreateCollection()

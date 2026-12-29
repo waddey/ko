@@ -37,7 +37,7 @@ import java.util.concurrent.Executors
 
 /* Zero-GL Minimal Flat Dark Kotlin console UI lifecycle, lazy GL core launcher, and key routing. */
 
-private val organizerWorker = Executors.newSingleThreadExecutor { r ->
+internal val organizerWorker = Executors.newSingleThreadExecutor { r ->
     Thread(r, "ko-organizer").apply { isDaemon = true }
 }
 
@@ -196,6 +196,18 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onFetchCovers = {
             requestArtworkRefresh()
             SlotToast.makeText(this, "Fetching missing cover art in background…", Toast.LENGTH_SHORT).show()
+        },
+        onCheckCheats = { onDone ->
+            organizerWorker.execute {
+                val res = runCatching { nativeScanLibraryCheats() }.getOrDefault("0/0")
+                val parts = res.split('/')
+                val matched = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                val msg = "$matched of $total games have cheats ready"
+                runOnUiThread {
+                    if (!isDestroyed) onDone(msg)
+                }
+            }
         },
         onResetPlaytime = {
             runCatching {
@@ -1441,28 +1453,15 @@ internal fun MainActivity.showInGameMenu() {
         } else null,
         onLoadCheats = { onDone ->
             organizerWorker.execute {
-                val sources = runCatching {
-                    val raw = nativeListCheatsJson()
-                    val obj = JSONObject(raw)
-                    val arr = obj.optJSONArray("sources") ?: org.json.JSONArray()
-                    val out = ArrayList<InGameMenuOverlay.CheatSource>()
-                    for (i in 0 until arr.length()) {
-                        val s = arr.optJSONObject(i) ?: continue
-                        val label = s.optString("label", "Cheats")
-                        val cArr = s.optJSONArray("cheats") ?: continue
-                        val list = ArrayList<InGameMenuOverlay.CheatEntry>(cArr.length())
-                        for (j in 0 until cArr.length()) {
-                            val c = cArr.optJSONObject(j) ?: continue
-                            val desc = c.optString("desc")
-                            val code = c.optString("code")
-                            if (desc.isNotBlank() && code.isNotBlank()) {
-                                list.add(InGameMenuOverlay.CheatEntry(desc, code, c.optBoolean("on", false)))
-                            }
-                        }
-                        if (list.isNotEmpty()) out.add(InGameMenuOverlay.CheatSource(label, list))
-                    }
-                    out
-                }.getOrDefault(emptyList())
+                val sources = parseCheatsJson(runCatching { nativeListCheatsJson() }.getOrDefault(""))
+                runOnUiThread {
+                    if (!isDestroyed) onDone(sources)
+                }
+            }
+        },
+        onRefreshCheats = { onDone ->
+            organizerWorker.execute {
+                val sources = parseCheatsJson(runCatching { nativeRefreshCheatsJson() }.getOrDefault(""))
                 runOnUiThread {
                     if (!isDestroyed) onDone(sources)
                 }
@@ -1525,6 +1524,28 @@ internal fun MainActivity.showInGameMenu() {
     inGameMenu = menu
     frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
 }
+
+    private fun parseCheatsJson(raw: String): List<InGameMenuOverlay.CheatSource> = runCatching {
+        val obj = JSONObject(raw)
+        val arr = obj.optJSONArray("sources") ?: org.json.JSONArray()
+        val out = ArrayList<InGameMenuOverlay.CheatSource>()
+        for (i in 0 until arr.length()) {
+            val s = arr.optJSONObject(i) ?: continue
+            val label = s.optString("label", "Cheats")
+            val cArr = s.optJSONArray("cheats") ?: continue
+            val list = ArrayList<InGameMenuOverlay.CheatEntry>(cArr.length())
+            for (j in 0 until cArr.length()) {
+                val c = cArr.optJSONObject(j) ?: continue
+                val desc = c.optString("desc")
+                val code = c.optString("code")
+                if (desc.isNotBlank() && code.isNotBlank()) {
+                    list.add(InGameMenuOverlay.CheatEntry(desc, code, c.optBoolean("on", false)))
+                }
+            }
+            if (list.isNotEmpty()) out.add(InGameMenuOverlay.CheatSource(label, list))
+        }
+        out
+    }.getOrDefault(emptyList())
 
 internal fun MainActivity.hideInGameMenu(resumeGame: Boolean = true) {
     inGameMenu?.let { rootFrame?.removeView(it) }

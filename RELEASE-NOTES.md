@@ -1,21 +1,17 @@
-## ko. v1.5.0-beta.3 (Beta, `com.ef50.ko`)
+## ko. v1.5.0-beta.4 (Beta, `com.ef50.ko`)
 
 > **Beta Notice:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use the **Stable** channel (`v1.4.0`) for reliable daily play.
 
-Fixes **Save State Slot 1** clipping in the pause menu and restores live **Cheats** inside the modern in-game pause menu.
+Fixes the **Language** row truncation in Settings, adds **Check Cheats** / **Refresh Cheats** controls, and automatically unlists broken Arcade (FBNeo) romsets on launch failure.
 
 ### What's New
-- **Fixed Save State Slot 1 Clipping:** The pause menu `ScrollView` now resets to the top when opening Save States, Cheats, or the main pause menu, and only scrolls when the focused row leaves view. Slot 1 is always visible.
-- **Live Pause Menu Cheats:** Added **Cheats** right below **Save States** in the modern in-game pause menu, wired to the native Rust cheat engine via JNI (`nativeListCheatsJson`, `nativeToggleCheat`, `nativeClearCheats`).
-  - Supports built-in libretro-database `.cht.z` packs, FinalBurn Neo `.ini` option cheats, and user `CustomCheats/<system>/*.cht` files.
-  - Switch cheat files with `L1`/`R1` (or tap), jump 6 rows with `L2`/`R2`, toggle with `A`/tap, and turn all cheats off with `Y` or **Disable All Cheats**.
-  - Added `pause_cheats` translations across all 10 supported languages.
-- **Includes All `v1.5.0-beta.2` Features:** Live pause menu **Screen Size** (`INTEGER` / `ORIGINAL` / `STRETCH`), scrollable pause menu, lowercase FBNeo ROM aliases, expanded Arcade BIOS staging, and clearer Beta channel warnings.
-
-### Arcade (FBNeo) Missing Files Note
-If FBNeo shows `"This game is known but one of your romsets is missing files for THIS VERSION of FBNeo"`:
-- Place required BIOS archives in your ROM folder (most commonly `qsound_hle.zip` for CPS1/CPS2 games like Street Fighter / Marvel vs Capcom / Cadillacs & Dinosaurs, and `neogeo.zip` for Neo Geo), then run **Settings -> Library -> Refresh Library** so they are staged into `BIOS/`.
-- Use **FBNeo v1.0.0.3 Non-Merged** romsets rather than older MAME 2003 / FBA / Split sets.
+- **Fixed Language Row Truncation:** Changed the System default value label from `System Default (English)` to `System (EN)` and capped Settings row value labels to `155 dp` (single-line ellipsized) so row titles never collapse to `Lan...`.
+- **Check Cheats (Library) & Refresh Cheats (Pause Menu):**
+  - Added **Check Cheats** in **Settings -> Library** to clear stale FBNeo `.none-*` markers and check how many games have cheats available (built-in packs, FBNeo `.ini`, and `CustomCheats/`) without reading ROM bytes.
+  - Added **Refresh Cheats** (row and `X` button shortcut) inside the in-game Pause Menu Cheats screen to re-stage FBNeo cheats and re-read `CustomCheats/` after updating ROMs.
+  - Added `set_check_cheats` and `pause_refresh_cheats` across all 10 supported languages.
+- **Auto-Unlist Incompatible FBNeo Arcade Romsets:** When FinalBurn Neo reports `Romset is unknown`, missing ROM files/CRC mismatch, `Failed initializing driver`, or `marked as not working` (or fails to start its driver), `ko.` cleanly aborts launch, removes the broken duplicate/bad entry from the shelf automatically, persists it as hidden, and shows a toast explaining why. Restore anytime from **Settings -> Advanced -> Restore Hidden Games**.
+- **Includes All `v1.5.0-beta.3` Features:** Fixed Save State Slot 1 clipping, live Pause Menu Cheats, Screen Size (`INTEGER` / `ORIGINAL` / `STRETCH`), and expanded Arcade BIOS staging.
 
 ### Credits
 Built by **waddey** (GPL-3.0-or-later). Credits to **Baggio94** (`slot-for-android`), **Brandon Kowalski** (original `slot.`), **Markus (MarkusMaribu)** (original artwork), **Libretro Team**, **FinalBurn Neo**, **Stella 2014**, **PicoDrive**, **Libretro Thumbnails**, **RetroAchievements / rcheevos**, and **Kotlin / AOSP**.

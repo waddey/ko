@@ -201,6 +201,9 @@ open class MainActivity : Activity() {
     external fun nativeGetVideoMode(): Int
     external fun nativeSetVideoMode(mode: Int)
     external fun nativeListCheatsJson(): String
+    external fun nativeRefreshCheatsJson(): String
+    external fun nativeScanLibraryCheats(): String
+    external fun nativeTakeUnlistedGame(): String?
     external fun nativeToggleCheat(desc: String, code: String): Boolean
     external fun nativeClearCheats()
     external fun nativeSuspend()
@@ -673,6 +676,28 @@ open class MainActivity : Activity() {
             publishAutoLabelsWhenIdle()
             val labelsPlaying = nativeIsPlaying()
             if (modernUiActive && glGameSessionActive) {
+                nativeTakeUnlistedGame()?.let { payload ->
+                    val uri = payload.substringBefore('\n')
+                    val reason = payload.substringAfter('\n', "Incompatible FBNeo romset")
+                    val title = activeGameTitle.ifBlank {
+                        GameKeys.name(uri).substringAfterLast('/').substringBeforeLast('.')
+                    }
+                    returnToConsoleUi()
+                    consoleShell?.unlistGame(uri)
+                    organizerWorker.execute {
+                        val cmd = JSONObject()
+                            .put("action", "hide_game")
+                            .put("key", GameKeys.name(uri))
+                            .put("enabled", true)
+                        runCatching { nativeOrganizerRequest(cmd.toString()) }
+                    }
+                    SlotToast.makeText(
+                        this@MainActivity,
+                        "Unlisted $title: $reason (restore in Settings -> Advanced)",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return
+                }
                 if (labelsPlaying) {
                     glGameHasStarted = true
                     glLaunchStartedAt = 0L
