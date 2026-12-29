@@ -2051,7 +2051,6 @@ internal class ConsoleShellView(
             // BOX_COVERS: anchored so NES, GG, MD stay pixel-identical to portraitH (sdp(126))
             when (sectionKey.lowercase(Locale.ROOT)) {
                 "snes" -> 0.72f
-                "arcade", "atari2600", "sega32x" -> 1.38f
                 "gb", "gbc", "gba", "pce", "ngp", "pokemini" -> 1.00f
                 "pico8" -> 1.28f
                 else -> 1.38f // nes, gg, md, sms, lynx, ws, neogeo

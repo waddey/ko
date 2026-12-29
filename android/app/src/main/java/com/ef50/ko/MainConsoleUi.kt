@@ -166,8 +166,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                         "• Genesis Plus GX, PicoDrive, Gearsystem (MD / SMS / GG)\n" +
                         "• Beetle PCE / PCE Fast, Beetle NGP, RACE (PCE / NGP)\n" +
                         "• Beetle WonderSwan, Handy, Beetle Lynx (WS / Lynx)\n" +
-                        "• FinalBurn Neo (Arcade / Neo Geo), Geolith, PokeMini, Fake-08\n" +
-                        "• Stella 2014 (Atari 2600), PicoDrive (MD / Sega 32X)\n\n" +
+                        "• FinalBurn Neo, Geolith, PokeMini, Fake-08\n\n" +
                         "ANDROID & KOTLIN LIBRARIES\n" +
                         "• Kotlin Standard Library & Android Open Source Project (AOSP)\n" +
                         "• AndroidX Core (androidx.core)\n" +

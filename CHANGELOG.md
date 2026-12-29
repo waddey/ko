@@ -2,16 +2,12 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
-## v1.4.0-beta.1 (29 December 2026, Beta Channel)
-- Launched the **Beta release channel** (`prerelease: true`) so **Stable** users and F-Droid remain on `v1.3.0`.
-- Upgraded **Settings → System → Update Channel** to a clean **Stable / Beta** choice picker with immediate synchronous switching (`.commit()`), queued re-checks during rapid toggles, and a clear status row showing the latest Stable version when running a Beta build.
-- Added **Arcade (FinalBurn Neo full core)** with CPS1/CPS2/CPS3 and classic arcade board support, plus automatic BIOS `.zip` staging/filtering (`neogeo.zip`, `aes.zip`, `pgm.zip`, `qsound.zip`, `skns.zip`, and more) so BIOS archives never show up as playable games.
-- Added **Atari 2600 (`Stella 2014`)** supporting `.a26` and Atari 2600 `.bin` files inside `atari2600` / `2600` folders (leaving Mega Drive `.bin` detection unchanged).
-- Added **Sega 32X (`PicoDrive`)** supporting `.32x` ROMs using the already-bundled PicoDrive core.
-- Preserved `0 FPS` idle / `0 KB` GLES home screen, lazy `dlopen` core loading on launch, and zero startup DAT/XML parsing.
-- Added Libretro Thumbnails box cover mappings (`FBNeo_-_Arcade_Games`, `Atari_-_2600`, `Sega_-_32X`), custom SVG platform icons, and per-platform aspect scaling for all three new systems.
-- Added **Mono** (high-contrast grayscale monochrome) and **Terminal** (phosphor green CRT terminal) themes in **Settings → Display & UI**.
-- Added **Language** switching in **Settings → Display & UI** with live refresh (no restart required), **System Default** detection, English fallback for unsupported locales, and translations for English, Español, Français, Deutsch, Português, Italiano, 日本語, 한국어, 中文 (简体), and Русский.
+## v1.4.0 (29 December 2026, Stable)
+- Ships the proven `v1.3.0` native runtime and 15 classic platforms (byte-for-byte identical `libslot_android.so` and `libfbneo_libretro.so`) for rock-solid game launching and clean OTA recovery from `v1.4.0-beta.1`.
+- Added **Mono** (high-contrast grayscale) and **Terminal** (phosphor green CRT) themes in **Settings → Display & UI**.
+- Added **Language** switching in **Settings → Display & UI** with live refresh (no restart required), **System Default** detection, English fallback for unsupported locales, and 10 languages (EN, ES, FR, DE, PT, IT, JA, KO, ZH, RU).
+- Upgraded **Settings → System → Update Channel** to a clean **Stable / Beta** picker with immediate synchronous switching (`.commit()`), queued re-checks, and a clear status row when running a Beta build on the Stable channel.
+- Note: **Arcade (FBNeo full)**, **Atari 2600 (Stella 2014)**, and **Sega 32X (PicoDrive)** continue on the **Beta** channel starting with `v1.5.0-beta.1` (with the `themes.rs` black-screen fix).
 
 ## v1.3.0 (28 December 2026)
 - Added **Clean Game Titles** toggle (default ON in **Settings → Display & UI**) to hide noisy ROM dump tags like `(USA)`, `(Europe)`, `(Rev 1)`, and `[!]` while keeping search matching against raw titles and filenames.

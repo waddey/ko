@@ -43,21 +43,19 @@ pub enum Core {
     BeetlePceFast,
     /// Beetle PCE (Mednafen's pce): the SuperGrafx too.
     BeetlePce,
-    /// Stella 2014: Atari 2600.
-    Stella2014,
     /// An Android game's own app (3.5.0): not a libretro core, never
     /// loaded; it only names the Android shelf's board.
     Android,
 }
 
 impl Core {
-    pub const ALL: [Core; 25] = [
+    pub const ALL: [Core; 24] = [
         Core::Mgba, Core::Gpsp, Core::Gambatte,
         Core::Fceumm, Core::Nestopia, Core::Snes9x, Core::Bsnes,
         Core::GenesisPlusGx, Core::Picodrive,
         Core::Neopop, Core::Race, Core::Gearsystem, Core::Handy, Core::BeetleLynx,
         Core::BeetleCygne, Core::PokeMini, Core::PokeDaisy, Core::Fake08, Core::Pico8,
-        Core::FbNeo, Core::Geolith, Core::BeetlePceFast, Core::BeetlePce, Core::Stella2014,
+        Core::FbNeo, Core::Geolith, Core::BeetlePceFast, Core::BeetlePce,
         Core::Android,
     ];
 
@@ -88,7 +86,6 @@ impl Core {
             Core::Geolith => "geolith",
             Core::BeetlePceFast => "mednafen_pce_fast",
             Core::BeetlePce => "mednafen_pce",
-            Core::Stella2014 => "stella2014",
             Core::Android => "android",
         }
     }
@@ -106,8 +103,7 @@ impl Core {
             // 3.2.2: the Neo Geo's FinalBurn Neo (made for netplay) and the
             // PC Engine's two Beetle cores. 3.2.3: Geolith, whose libretro
             // core plays RetroArch's netplay too (docs.libretro.com).
-            | Core::FbNeo | Core::Geolith | Core::BeetlePceFast | Core::BeetlePce
-            | Core::Stella2014)
+            | Core::FbNeo | Core::Geolith | Core::BeetlePceFast | Core::BeetlePce)
     }
 
     /// The name RetroArch gives the core, also its save folder name.
@@ -138,7 +134,6 @@ impl Core {
             Core::Geolith => "Geolith",
             Core::BeetlePceFast => "Beetle PCE Fast",
             Core::BeetlePce => "Beetle PCE",
-            Core::Stella2014 => "Stella 2014",
             Core::Android => "Android",
         }
     }
@@ -190,7 +185,7 @@ impl Core {
         match self {
             Core::Mgba | Core::Fceumm | Core::Snes9x | Core::GenesisPlusGx
             | Core::Neopop | Core::Handy | Core::BeetleCygne | Core::PokeMini | Core::Fake08
-            | Core::FbNeo | Core::BeetlePceFast | Core::Stella2014 | Core::Android => 0,
+            | Core::FbNeo | Core::BeetlePceFast | Core::Android => 0,
             Core::Gpsp | Core::Gambatte | Core::Nestopia | Core::Bsnes | Core::Picodrive
             | Core::Race | Core::Gearsystem | Core::BeetleLynx | Core::Pico8
             | Core::Geolith | Core::BeetlePce => 1,
@@ -210,7 +205,6 @@ impl Core {
         let ext = ext.to_ascii_lowercase();
         match (platform, ext.as_str()) {
             (Platform::NeoGeo, "zip") => Some(Core::FbNeo),
-            (Platform::Arcade, "zip") => Some(Core::FbNeo),
             (Platform::NeoGeo, "neo") => Some(Core::Geolith),
             (Platform::Pce, "sgx") => Some(Core::BeetlePce),
             _ => None,

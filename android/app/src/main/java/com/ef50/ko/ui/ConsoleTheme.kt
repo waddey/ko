@@ -489,9 +489,6 @@ internal object ConsoleTheme {
         key == Systems.PICO8 -> "PICO-8"
         key == Systems.NEOGEO -> "Neo Geo"
         key == Systems.PCE -> "PC Engine"
-        key == Systems.ARCADE -> "Arcade"
-        key == Systems.ATARI2600 -> "Atari 2600"
-        key == Systems.SEGA32X -> "Sega 32X"
         else -> key
     }
 
@@ -509,9 +506,6 @@ internal object ConsoleTheme {
         key == Systems.POKEMINI -> "Mini"
         key == Systems.NEOGEO -> "Neo Geo"
         key == Systems.PCE -> "PCE"
-        key == Systems.ARCADE -> "Arcade"
-        key == Systems.ATARI2600 -> "2600"
-        key == Systems.SEGA32X -> "32X"
         else -> platformDisplayName(key)
     }
 
@@ -529,9 +523,6 @@ internal object ConsoleTheme {
         key == Systems.NEOGEO -> R.drawable.ic_plat_neogeo
         key == Systems.PCE -> R.drawable.ic_plat_pce
         key == Systems.PICO8 -> R.drawable.ic_plat_pico8
-        key == Systems.ARCADE -> R.drawable.ic_plat_arcade
-        key == Systems.ATARI2600 -> R.drawable.ic_plat_atari
-        key == Systems.SEGA32X -> R.drawable.ic_plat_32x
         else -> R.drawable.ic_plat_generic
     }
 
@@ -549,9 +540,6 @@ internal object ConsoleTheme {
             key == Systems.NEOGEO -> if (light) Color.rgb(0xEA, 0x58, 0x0C) else Color.rgb(0xFB, 0x92, 0x3C)
             key == Systems.PCE -> if (light) Color.rgb(0xDB, 0x27, 0x77) else Color.rgb(0xF4, 0x72, 0xB6)
             key == Systems.PICO8 -> if (light) Color.rgb(0xE1, 0x1D, 0x48) else Color.rgb(0xFB, 0x71, 0x85)
-            key == Systems.ARCADE -> if (light) Color.rgb(0xD9, 0x77, 0x06) else Color.rgb(0xF5, 0x9E, 0x0B)
-            key == Systems.ATARI2600 -> if (light) Color.rgb(0x92, 0x40, 0x0E) else Color.rgb(0xF5, 0xA6, 0x6A)
-            key == Systems.SEGA32X -> if (light) Color.rgb(0x43, 0x38, 0xCA) else Color.rgb(0x81, 0x8C, 0xF8)
             key == SECTION_FAVORITES -> if (light) Color.rgb(0xD9, 0x77, 0x06) else Color.rgb(0xFB, 0xBF, 0x24)
             key == SECTION_APPS -> if (light) Color.rgb(0x05, 0x96, 0x69) else Color.rgb(0x34, 0xD3, 0x99)
             else -> accent

@@ -30,36 +30,27 @@ pub enum Platform {
     NeoGeo,
     /// PC Engine, TurboGrafx-16 and SuperGrafx HuCards: one shelf.
     Pce,
-    /// Arcade (FinalBurn Neo .zip sets).
-    Arcade,
-    /// Atari 2600 (.a26 / .bin).
-    Atari2600,
-    /// Sega 32X (.32x).
-    Sega32x,
     /// The Android games installed on the device (3.5.0): no ROM, no core
     /// of slot.'s; a cart starts the game's own app.
     Android,
 }
 
 impl Platform {
-    pub const ALL: [Platform; 19] = [
+    pub const ALL: [Platform; 16] = [
         Platform::Gba, Platform::Gb, Platform::Gbc,
         Platform::Nes, Platform::Snes, Platform::Md,
         Platform::Sms, Platform::Gg, Platform::Ngp, Platform::Ws,
         Platform::Lynx, Platform::Pokemini, Platform::Pico8,
-        Platform::NeoGeo, Platform::Pce,
-        Platform::Arcade, Platform::Atari2600, Platform::Sega32x,
-        Platform::Android,
+        Platform::NeoGeo, Platform::Pce, Platform::Android,
     ];
 
     /// The systems slot. emulates: every one but Android's games.
-    pub const EMULATED: [Platform; 18] = [
+    pub const EMULATED: [Platform; 15] = [
         Platform::Gba, Platform::Gb, Platform::Gbc,
         Platform::Nes, Platform::Snes, Platform::Md,
         Platform::Sms, Platform::Gg, Platform::Ngp, Platform::Ws,
         Platform::Lynx, Platform::Pokemini, Platform::Pico8,
         Platform::NeoGeo, Platform::Pce,
-        Platform::Arcade, Platform::Atari2600, Platform::Sega32x,
     ];
 
     /// An Android game: its cart starts an installed app, not a ROM.
@@ -104,10 +95,6 @@ impl Platform {
         if self == Platform::NeoGeo && neogeo_bios_name(path) {
             return false;
         }
-        // Arcade BIOS sets sit beside the games: never a cart.
-        if self == Platform::Arcade && arcade_bios_name(path) {
-            return false;
-        }
         path.extension()
             .and_then(|e| e.to_str())
             .is_some_and(|ext| {
@@ -131,23 +118,10 @@ fn pico8_name(path: &Path) -> bool {
 /// and the Neo Geo CD's, which slot. doesn't play yet.
 pub const NEOGEO_BIOS_SETS: [&str; 4] = ["neogeo", "aes", "neocdz", "neocd"];
 
-pub const ARCADE_BIOS_SETS: [&str; 21] = [
-    "neogeo", "aes", "neocdz", "neocd",
-    "pgm", "qsound", "qsound_hle", "skns", "decocass", "isgsm",
-    "midssio", "namcoc69", "namcoc70", "namcoc75", "ym2608",
-    "bubsys", "cchip", "taitofx1", "hng64", "konamigx", "bsmt2000",
-];
-
 pub fn neogeo_bios_name(path: &Path) -> bool {
     path.file_stem()
         .and_then(|n| n.to_str())
         .is_some_and(|n| NEOGEO_BIOS_SETS.iter().any(|b| n.eq_ignore_ascii_case(b)))
-}
-
-pub fn arcade_bios_name(path: &Path) -> bool {
-    path.file_stem()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| ARCADE_BIOS_SETS.iter().any(|b| n.eq_ignore_ascii_case(b)))
 }
 
 /// A cart's name without its extension: "Celeste.p8.png" is "Celeste", as

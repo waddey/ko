@@ -76,7 +76,7 @@ internal object RomLibrary {
      *  Geo sets FinalBurn Neo knows are carts (NeoGeoSets). */
     private data class Directory(val id: String, val depth: Int, val folder: String,
                                  val neoGeo: Boolean = false, val arcade: Boolean = false,
-                                 val superGrafx: Boolean = false, val atari2600: Boolean = false)
+                                 val superGrafx: Boolean = false)
     /** A cart file listed in the first pass, read in the second. */
     private data class Candidate(val id: String, val name: String, val extension: String,
                                  val size: Long, val modified: Long, val dir: Directory)
@@ -113,7 +113,7 @@ internal object RomLibrary {
         // The ROM folder may be the Neo Geo's own ("primary:ROMs/neogeo").
         val rootName = rootId.substringAfterLast(':').substringAfterLast('/')
         pending.add(Directory(rootId, 0, "", neoGeoFolder(rootName) || arcadeFolder(rootName),
-            arcadeFolder(rootName), superGrafxFolder(rootName), atari2600Folder(rootName)))
+            arcadeFolder(rootName), superGrafxFolder(rootName)))
         android.util.Log.i("Slot", "ROM scan scope: selected tree without other systems' folders")
         val games = JSONArray()
         var directories = 0
@@ -155,24 +155,23 @@ internal object RomLibrary {
                     if (name.startsWith(".")) continue
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                         val arcade = dir.arcade || arcadeFolder(name)
-                        if (dir.depth < MAX_DEPTH && (arcadeFolder(name) || atari2600Folder(name) || !ignoredDirectory(name))) {
+                        if (dir.depth < MAX_DEPTH && (arcadeFolder(name) || !ignoredDirectory(name))) {
                             pending.add(Directory(id, dir.depth + 1, name,
                                 dir.neoGeo || neoGeoFolder(name) || arcade, arcade,
-                                dir.superGrafx || superGrafxFolder(name),
-                                dir.atari2600 || atari2600Folder(name)))
+                                dir.superGrafx || superGrafxFolder(name)))
                         }
                         continue
                     }
 
                     val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
                     if (!isSupportedRomExtension(extension) || !Systems.acceptsName(name)) continue
-                    // neogeo.zip / aes.zip and common arcade BIOS zips: staged into BIOS/, never games.
-                    if (Systems.isNeoGeoBios(name) || (dir.arcade && Systems.isArcadeBios(name))) {
+                    // neogeo.zip / aes.zip next to the games: the Neo Geo's BIOS.
+                    if (Systems.isNeoGeoBios(name)) {
                         neoGeoBios += DocumentsContract.buildDocumentUriUsingTree(treeUri, id) to name
                         continue
                     }
-                    // In arcade folders, keep .neo (Neo Geo) and .zip (Neo Geo if in neogeo-sets.tsv, else Arcade FBNeo).
-                    if (dir.arcade && extension !in NEOGEO_FILES) continue
+                    // An arcade folder's other games (CPS, MAME...) are no Neo Geo carts.
+                    if (dir.arcade && (extension !in NEOGEO_FILES || !NeoGeoSets.isSet(context, name))) continue
                     if (found.size >= MAX_CANDIDATES) {
                         truncated = true
                         break
@@ -212,7 +211,7 @@ internal object RomLibrary {
                         val (id, name, extension, size, modified, dir) = found[i]
                         val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
                         readEntry(context, uri, name, extension, size, modified,
-                            dir.folder, previous[uri.toString()], dir.neoGeo, dir.arcade, dir.superGrafx, dir.atari2600)
+                            dir.folder, previous[uri.toString()], dir.neoGeo, dir.arcade, dir.superGrafx)
                     }
                 }
                 for (job in jobs) {
@@ -295,11 +294,10 @@ internal object RomLibrary {
                           size: Long, modified: Long, folder: String,
                           old: JSONObject?, neoGeo: Boolean = false,
                           arcade: Boolean = false,
-                          superGrafx: Boolean = superGrafxFolder(folder),
-                          atari2600: Boolean = atari2600Folder(folder)): ReadEntry? {
+                          superGrafx: Boolean = superGrafxFolder(folder)): ReadEntry? {
         val resolver = context.contentResolver
-        // neogeo.zip, aes.zip, and arcade BIOS zips (BiosLibrary), not games.
-        if (Systems.isNeoGeoBios(name) || (arcade && Systems.isArcadeBios(name))) return null
+        // neogeo.zip and aes.zip are the Neo Geo's BIOS (BiosLibrary), not games.
+        if (Systems.isNeoGeoBios(name)) return null
         // Keep the shelf title identical to the RetroArch save basename.
         val title = Systems.titleOf(name).trim().take(200)
         if (title.isEmpty()) return null
@@ -378,15 +376,11 @@ internal object RomLibrary {
         } else {
             val header = zipHeader?.bytes
                 ?: cartridgeHeader(context, fileUri, Systems.headerBytes(embeddedExtension))
-            val isAtari2600Bin = atari2600 && embeddedExtension == "bin" &&
-                size <= 1_048_576L && header.size >= Systems.minRomBytes("bin") &&
-                !Systems.acceptsHeader("bin", header)
-            // A .bin is a Mega Drive cart only with a SEGA header, unless inside an Atari 2600 folder.
-            if (!isAtari2600Bin && !Systems.acceptsHeader(embeddedExtension, header)) return null
-            val isArcadeZip = arcade && embeddedExtension == Systems.NEOGEO_SET && !NeoGeoSets.isSet(context, name)
-            if (home && !isAtari2600Bin && !isArcadeZip) homeHeader = Systems.homeHeader(embeddedExtension, header, name)
+            // A .bin is a Mega Drive cart only with a SEGA header.
+            if (!Systems.acceptsHeader(embeddedExtension, header)) return null
+            if (home) homeHeader = Systems.homeHeader(embeddedExtension, header, name)
             // The WonderSwan's save type is in the footer, at the ROM's end.
-            if (!isAtari2600Bin && !isArcadeZip && Systems.platformFor(embeddedExtension) == Systems.WS) {
+            if (Systems.platformFor(embeddedExtension) == Systems.WS) {
                 homeHeader = homeHeader.copy(battery = zipHeader?.battery ?: wsBattery(context, fileUri, name))
             } else if (gba) {
                 homeHeader = Systems.HomeHeader("", "", zipHeader?.battery ?: try {
@@ -418,8 +412,6 @@ internal object RomLibrary {
             val gbColor = !gba && !home && (embeddedExtension == "gbc" || colorOnly ||
                 container == "gbc" || container == "game boy color")
             platform = when {
-                isAtari2600Bin -> Systems.ATARI2600
-                isArcadeZip -> Systems.ARCADE
                 home -> Systems.platformFor(embeddedExtension)!!
                 gba -> "GBA"
                 gbColor -> "GBC"
@@ -550,16 +542,12 @@ internal object RomLibrary {
     private fun neoGeoFolder(name: String): Boolean =
         Systems.row(Systems.NEOGEO)?.folders?.contains(name.lowercase(Locale.ROOT)) == true
 
-    /** ES-DE's arcade folders, searched for Neo Geo & FinalBurn Neo Arcade sets. */
-    internal val NEOGEO_ARCADE_DIRECTORIES = setOf("arcade", "fbneo", "fba", "mame", "cps", "cps1", "cps2", "cps3")
+    /** ES-DE's arcade folders, searched for Neo Geo sets (Siham 2026-11-28). */
+    internal val NEOGEO_ARCADE_DIRECTORIES = setOf("arcade", "fbneo", "fba", "mame")
     private val NEOGEO_FILES = setOf("zip", "neo")
 
     /** ES-DE's SuperGrafx folder (RomM's SuperGrafx games go there). */
     private fun superGrafxFolder(name: String): Boolean = name.equals("supergrafx", ignoreCase = true)
-
-    /** ES-DE's Atari 2600 folder names. */
-    private fun atari2600Folder(name: String): Boolean =
-        name.equals("atari2600", ignoreCase = true) || name == "2600"
 
     /** The cart's extension as the shelf keeps it: a .pce in a SuperGrafx
      *  folder is a SuperGrafx game. */
@@ -592,22 +580,22 @@ internal object RomLibrary {
      */
     internal val OTHER_SYSTEM_DIRECTORIES = setOf(
         "3do", "adam", "ags", "amiga", "amiga1200", "amiga600", "amigacd32", "amstradcpc",
-        "android", "apple2", "apple2gs", "arcadia", "archimedes", "arduboy",
-        "astrocde", "atari5200", "atari7800", "atari800", "atarijaguar",
+        "android", "apple2", "apple2gs", "arcade", "arcadia", "archimedes", "arduboy",
+        "astrocde", "atari2600", "atari5200", "atari7800", "atari800", "atarijaguar",
         "atarijaguarcd", "atarist", "atarixe", "atomiswave", "bbcmicro", "c64",
         "cdimono1", "cdtv", "chailove", "channelf", "coco", "colecovision", "consolearcade",
-        "crvision", "daphne", "desktop", "doom", "dos",
-        "dragon32", "dreamcast", "easyrpg", "electron", "emulators", "epic",
+        "cps", "cps1", "cps2", "cps3", "crvision", "daphne", "desktop", "doom", "dos",
+        "dragon32", "dreamcast", "easyrpg", "electron", "emulators", "epic", "fba", "fbneo",
         "fds", "flash", "fm7", "fmtowns", "fpinball", "gamate", "gameandwatch", "gamecom",
         "gc", "gmaster", "gx4000", "intellivision", "j2me", "kodi", "laserdisc",
-        "lcdgames", "lowresnx", "lutro", "macintosh", "mame-advmame",
+        "lcdgames", "lowresnx", "lutro", "macintosh", "mame", "mame-advmame",
         "megacd", "megacdjp", "megaduck", "mess", "model2", "model3", "moto", "msx", "msx1",
         "msx2", "msxturbor", "mugen", "multivision", "n3ds", "n64", "n64dd", "naomi",
         "naomi2", "naomigd", "nds", "neogeocd", "neogeocdjp", "ngage",
         "odyssey2", "openbor", "oric", "palm", "pc", "pc88", "pc98", "pcarcade",
         "pcenginecd", "pcfx", "plus4", "ports", "ps2", "ps3",
         "ps4", "psvita", "psx", "pv1000", "quake", "samcoupe", "saturn", "saturnjp",
-        "scummvm", "scv", "segacd", "sg-1000",
+        "scummvm", "scv", "sega32x", "sega32xjp", "sega32xna", "segacd", "sg-1000",
         "solarus", "spectravideo", "steam", "stv", "supervision", "supracan",
         "switch", "symbian", "tanodragon", "tg-cd", "ti99", "tic80", "to8", "trs-80",
         "uzebox", "vectrex", "vic20", "videopac", "virtualboy", "vpinball", "vsmile",

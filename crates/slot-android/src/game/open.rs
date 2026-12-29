@@ -418,9 +418,8 @@ impl GameSession {
                 core.set_option("genesis_plus_gx_bios", "disabled");
             }
             // fake-08 needs no options: its defaults are PICO-8's.
-            // Stella 2014 runs Atari 2600 on its own defaults.
             // An Android game never opens here: Android starts it.
-            Core::Picodrive | Core::Fake08 | Core::Stella2014 | Core::Android => {}
+            Core::Picodrive | Core::Fake08 | Core::Android => {}
             // Splore fetches through slot. (cores/pico8real has no HTTP of its own).
             Core::Pico8 => {
                 crate::pico8::install_http();

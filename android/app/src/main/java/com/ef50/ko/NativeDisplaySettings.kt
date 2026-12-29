@@ -24,7 +24,6 @@ internal object NativeDisplaySettings {
     val PLATFORMS: List<String> = listOf(
         "gba", "gb", "gbc", "nes", "snes", "md", "sms", "gg",
         "ngp", "ws", "lynx", "pokemini", "pico8", "neogeo", "pce",
-        "arcade", "atari2600", "sega32x",
     )
 
     private val SHADER_HOME = listOf(

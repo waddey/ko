@@ -45,7 +45,7 @@ fn pack(platform: Platform) -> &'static [u8] {
         Platform::Pce => include_bytes!("../cheats/pce.cht.z"),
         // FinalBurn Neo and Geolith apply no libretro cheats (FinalBurn Neo
         // reads its own cheat files as core options).
-        Platform::NeoGeo | Platform::Arcade | Platform::Atari2600 | Platform::Sega32x => &[],
+        Platform::NeoGeo => &[],
         // An Android game is its own app: slot. has no cheats for it.
         Platform::Android => &[],
     }
