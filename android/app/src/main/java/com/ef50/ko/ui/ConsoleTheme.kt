@@ -164,9 +164,49 @@ internal object ConsoleTheme {
                 warning = rgb(0xFF, 0xD1, 0x66)
                 danger = rgb(0xFF, 0x6B, 0x8B)
             }
+            ThemeMode.MONO -> {
+                bg = rgb(0x0B, 0x0B, 0x0B)
+                bgOverlay = argb(0xE0, 0x08, 0x08, 0x08)
+                surface = rgb(0x15, 0x15, 0x15)
+                surfaceElevated = rgb(0x1F, 0x1F, 0x1F)
+                surfaceHover = rgb(0x29, 0x29, 0x29)
+                border = rgb(0x2E, 0x2E, 0x2E)
+                borderStrong = rgb(0x4A, 0x4A, 0x4A)
+                focusFill = rgb(0x24, 0x24, 0x24)
+                focusRing = rgb(0xFF, 0xFF, 0xFF)
+                accent = rgb(0xE8, 0xE8, 0xE8)
+                accentDim = rgb(0x26, 0x26, 0x26)
+                ink = rgb(0xF8, 0xF8, 0xF8)
+                cardTitleUnfocused = rgb(0xD0, 0xD0, 0xD0)
+                inkSecondary = rgb(0x96, 0x96, 0x96)
+                inkMuted = rgb(0x66, 0x66, 0x66)
+                success = rgb(0xE0, 0xE0, 0xE0)
+                warning = rgb(0xBD, 0xBD, 0xBD)
+                danger = rgb(0xFF, 0xFF, 0xFF)
+            }
+            ThemeMode.TERMINAL -> {
+                bg = rgb(0x04, 0x0A, 0x05)
+                bgOverlay = argb(0xE2, 0x02, 0x06, 0x03)
+                surface = rgb(0x09, 0x14, 0x0C)
+                surfaceElevated = rgb(0x0F, 0x22, 0x14)
+                surfaceHover = rgb(0x15, 0x30, 0x1C)
+                border = rgb(0x1B, 0x3D, 0x24)
+                borderStrong = rgb(0x2C, 0x66, 0x3B)
+                focusFill = rgb(0x12, 0x2B, 0x18)
+                focusRing = rgb(0x33, 0xFF, 0x66)
+                accent = rgb(0x33, 0xFF, 0x66)
+                accentDim = rgb(0x0C, 0x29, 0x14)
+                ink = rgb(0xDC, 0xFF, 0xE6)
+                cardTitleUnfocused = rgb(0xA8, 0xE6, 0xB8)
+                inkSecondary = rgb(0x6C, 0xBF, 0x82)
+                inkMuted = rgb(0x3E, 0x78, 0x4D)
+                success = rgb(0x33, 0xFF, 0x66)
+                warning = rgb(0xB8, 0xFF, 0x4D)
+                danger = rgb(0xFF, 0x5C, 0x5C)
+            }
         }
         val light = isLightMode(mode)
-        when (accentPreset) {
+        if (mode != ThemeMode.MONO && mode != ThemeMode.TERMINAL) when (accentPreset) {
             AccentPreset.SKY -> Unit
             AccentPreset.EMERALD -> {
                 accent = if (light) rgb(0x05, 0x96, 0x69) else rgb(0x34, 0xD3, 0x99)
@@ -202,12 +242,14 @@ internal object ConsoleTheme {
         ThemeMode.RETRO -> if (focused) 0x5C2B2014 else 0x2E2B2014
         ThemeMode.AMOLED -> if (focused) (accent and 0x00FFFFFF) or 0xAA000000.toInt() else 0x00000000
         ThemeMode.PLAYFUL -> if (focused) 0xCCFF5EA8.toInt() else 0xAA08061A.toInt()
+        ThemeMode.MONO -> if (focused) 0x99FFFFFF.toInt() else 0xCC000000.toInt()
+        ThemeMode.TERMINAL -> if (focused) 0x7733FF66 else 0xAA010502.toInt()
         ThemeMode.DARK -> if (focused) 0xFF000000.toInt() else 0xCC000000.toInt()
     }
 
     fun pillInactiveBg(context: Context): GradientDrawable = when (currentTheme) {
         ThemeMode.AMOLED -> pillBg(context, 0xFF141822.toInt(), Color.TRANSPARENT, 0f)
-        ThemeMode.LIGHT, ThemeMode.RETRO, ThemeMode.PLAYFUL, ThemeMode.DARK ->
+        ThemeMode.LIGHT, ThemeMode.RETRO, ThemeMode.PLAYFUL, ThemeMode.MONO, ThemeMode.TERMINAL, ThemeMode.DARK ->
             pillBg(context, surfaceElevated, Color.TRANSPARENT, 0f)
     }
 
@@ -217,6 +259,8 @@ internal object ConsoleTheme {
             ThemeMode.RETRO -> 0x28261E14
             ThemeMode.AMOLED -> 0xB8000000.toInt()
             ThemeMode.PLAYFUL -> 0x7809071C
+            ThemeMode.MONO -> 0x90000000.toInt()
+            ThemeMode.TERMINAL -> 0x8A020804.toInt()
             ThemeMode.DARK -> 0x6E000000
         }
         val orientation = if (topToBottom) {
@@ -426,10 +470,10 @@ internal object ConsoleTheme {
 
     fun platformDisplayName(key: String): String = when {
         key.startsWith(SECTION_COLLECTION_PREFIX) -> key.removePrefix(SECTION_COLLECTION_PREFIX)
-        key == SECTION_RECENTS -> "Recents"
-        key == SECTION_FAVORITES -> "Favorites"
-        key == SECTION_ALL -> "All Games"
-        key == SECTION_APPS -> "Android"
+        key == SECTION_RECENTS -> AppStrings.t("sec_recents")
+        key == SECTION_FAVORITES -> AppStrings.t("sec_favorites")
+        key == SECTION_ALL -> AppStrings.t("sec_all_games")
+        key == SECTION_APPS -> AppStrings.t("sec_apps_title")
         key == Systems.GBA -> "GBA"
         key == Systems.GB -> "Game Boy"
         key == Systems.GBC -> "GB Color"
@@ -445,15 +489,18 @@ internal object ConsoleTheme {
         key == Systems.PICO8 -> "PICO-8"
         key == Systems.NEOGEO -> "Neo Geo"
         key == Systems.PCE -> "PC Engine"
+        key == Systems.ARCADE -> "Arcade"
+        key == Systems.ATARI2600 -> "Atari 2600"
+        key == Systems.SEGA32X -> "Sega 32X"
         else -> key
     }
 
     fun platformShortName(key: String): String = when {
         key.startsWith(SECTION_COLLECTION_PREFIX) -> key.removePrefix(SECTION_COLLECTION_PREFIX)
-        key == SECTION_RECENTS -> "Recents"
-        key == SECTION_FAVORITES -> "Favorites"
-        key == SECTION_ALL -> "All"
-        key == SECTION_APPS -> "Apps"
+        key == SECTION_RECENTS -> AppStrings.t("sec_recents")
+        key == SECTION_FAVORITES -> AppStrings.t("sec_favorites")
+        key == SECTION_ALL -> AppStrings.t("sec_all")
+        key == SECTION_APPS -> AppStrings.t("sec_apps")
         key == Systems.MD -> "MD"
         key == Systems.SMS -> "SMS"
         key == Systems.GG -> "GG"
@@ -462,6 +509,9 @@ internal object ConsoleTheme {
         key == Systems.POKEMINI -> "Mini"
         key == Systems.NEOGEO -> "Neo Geo"
         key == Systems.PCE -> "PCE"
+        key == Systems.ARCADE -> "Arcade"
+        key == Systems.ATARI2600 -> "2600"
+        key == Systems.SEGA32X -> "32X"
         else -> platformDisplayName(key)
     }
 
@@ -479,10 +529,14 @@ internal object ConsoleTheme {
         key == Systems.NEOGEO -> R.drawable.ic_plat_neogeo
         key == Systems.PCE -> R.drawable.ic_plat_pce
         key == Systems.PICO8 -> R.drawable.ic_plat_pico8
+        key == Systems.ARCADE -> R.drawable.ic_plat_arcade
+        key == Systems.ATARI2600 -> R.drawable.ic_plat_atari
+        key == Systems.SEGA32X -> R.drawable.ic_plat_32x
         else -> R.drawable.ic_plat_generic
     }
 
     fun platformAccent(key: String): Int {
+        if (currentTheme == ThemeMode.MONO || currentTheme == ThemeMode.TERMINAL) return accent
         val light = isLightMode()
         return when {
             key == Systems.GBA -> if (light) Color.rgb(0x4F, 0x46, 0xE5) else Color.rgb(0x81, 0x8C, 0xF8)
@@ -495,6 +549,9 @@ internal object ConsoleTheme {
             key == Systems.NEOGEO -> if (light) Color.rgb(0xEA, 0x58, 0x0C) else Color.rgb(0xFB, 0x92, 0x3C)
             key == Systems.PCE -> if (light) Color.rgb(0xDB, 0x27, 0x77) else Color.rgb(0xF4, 0x72, 0xB6)
             key == Systems.PICO8 -> if (light) Color.rgb(0xE1, 0x1D, 0x48) else Color.rgb(0xFB, 0x71, 0x85)
+            key == Systems.ARCADE -> if (light) Color.rgb(0xD9, 0x77, 0x06) else Color.rgb(0xF5, 0x9E, 0x0B)
+            key == Systems.ATARI2600 -> if (light) Color.rgb(0x92, 0x40, 0x0E) else Color.rgb(0xF5, 0xA6, 0x6A)
+            key == Systems.SEGA32X -> if (light) Color.rgb(0x43, 0x38, 0xCA) else Color.rgb(0x81, 0x8C, 0xF8)
             key == SECTION_FAVORITES -> if (light) Color.rgb(0xD9, 0x77, 0x06) else Color.rgb(0xFB, 0xBF, 0x24)
             key == SECTION_APPS -> if (light) Color.rgb(0x05, 0x96, 0x69) else Color.rgb(0x34, 0xD3, 0x99)
             else -> accent

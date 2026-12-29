@@ -13,6 +13,22 @@ internal enum class ThemeMode(val label: String) {
     LIGHT("Light"),
     RETRO("Retro"),
     PLAYFUL("Playful"),
+    MONO("Mono"),
+    TERMINAL("Terminal"),
+}
+
+internal enum class AppLanguage(val code: String, val nativeLabel: String) {
+    SYSTEM("system", "System Default"),
+    EN("en", "English"),
+    ES("es", "Español"),
+    FR("fr", "Français"),
+    DE("de", "Deutsch"),
+    PT("pt", "Português"),
+    IT("it", "Italiano"),
+    JA("ja", "日本語"),
+    KO("ko", "한국어"),
+    ZH("zh", "中文 (简体)"),
+    RU("ru", "Русский"),
 }
 
 internal enum class UiAnimationSpeed(val label: String, val scale: Float) {
@@ -98,6 +114,7 @@ internal object ConsoleStore {
     private const val KEY_SPACE_KEY_TRIGGER = "space_key_trigger"
     private const val KEY_EXTRA_KEY_TRIGGERS = "extra_key_triggers"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_APP_LANGUAGE = "app_language"
     private const val KEY_UI_ANIM_SPEED = "ui_animation_speed"
     private const val KEY_COVER_ART_STYLE = "cover_art_style"
     private const val KEY_KID_SAFE_MODE = "kid_safe_mode"
@@ -261,6 +278,17 @@ internal object ConsoleStore {
             .putString(KEY_THEME_MODE, mode.name).apply()
     }
 
+    fun appLanguage(context: Context): AppLanguage {
+        val raw = context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
+            .getString(KEY_APP_LANGUAGE, AppLanguage.SYSTEM.name)
+        return AppLanguage.entries.firstOrNull { it.name == raw } ?: AppLanguage.SYSTEM
+    }
+
+    fun setAppLanguage(context: Context, lang: AppLanguage) {
+        context.getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY_APP_LANGUAGE, lang.name).commit()
+    }
+
     fun uiAnimationSpeed(context: Context): UiAnimationSpeed {
         val raw = prefs(context).getString(KEY_UI_ANIM_SPEED, UiAnimationSpeed.SMOOTH.name)
         return UiAnimationSpeed.entries.firstOrNull { it.name == raw } ?: UiAnimationSpeed.SMOOTH
@@ -380,7 +408,7 @@ internal object ConsoleStore {
     }
 
     fun setUpdateChannel(context: Context, channel: UpdateChannel) =
-        prefs(context).edit().putString(KEY_UPDATE_CHANNEL, channel.name).apply()
+        prefs(context).edit().putString(KEY_UPDATE_CHANNEL, channel.name).commit()
 
     fun hiddenSystems(context: Context): LinkedHashSet<String> {
         val out = LinkedHashSet<String>()

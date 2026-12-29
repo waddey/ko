@@ -644,8 +644,8 @@ pub fn six_button_slot(system: &str, name: &str) -> Option<u16> {
 
 /// Systems, by the names slot. files their controls under.
 #[cfg(test)]
-pub const SYSTEMS: [&str; 17] = ["gba", "gbc", "gb", "nes", "snes", "md", "sms", "gg", "ngp", "ws", "wsv",
-    "lynx", "pokemini", "pico8", "neogeo", "pce", "pce6"];
+pub const SYSTEMS: [&str; 20] = ["gba", "gbc", "gb", "nes", "snes", "md", "sms", "gg", "ngp", "ws", "wsv",
+    "lynx", "pokemini", "pico8", "neogeo", "pce", "pce6", "arcade", "atari2600", "sega32x"];
 
 /// Controls of a WonderSwan game made to be held upright.
 pub const WS_UPRIGHT_SYSTEM: &str = "wsv";
@@ -664,6 +664,8 @@ pub fn console_buttons(system: &str) -> &'static [ConsoleButton] {
         "pokemini" => &POKEMINI,
         "pico8" => &PICO8,
         "neogeo" => &NEOGEO,
+        "arcade" => &NEOGEO,
+        "sega32x" => &MD,
         "pce" => &PCE,
         "pce6" => &PCE6,
         _ => &TWO_BUTTONS,
@@ -684,7 +686,9 @@ pub fn role_label(system: &str, label: &'static str) -> &'static str {
 
 /// Only NES, SNES, Mega Drive, Master System, Neo Geo and PC Engine take a
 /// second player.
-pub fn takes_port2(system: &str) -> bool { matches!(system, "nes" | "snes" | "md" | "sms" | "neogeo" | "pce" | "pce6") }
+pub fn takes_port2(system: &str) -> bool {
+    matches!(system, "nes" | "snes" | "md" | "sms" | "neogeo" | "arcade" | "atari2600" | "sega32x" | "pce" | "pce6")
+}
 
 /// What X and Y do on a console without them (Game Boys, NES).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

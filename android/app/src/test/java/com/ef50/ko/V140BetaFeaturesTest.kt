@@ -1,0 +1,124 @@
+package com.ef50.ko
+
+import com.ef50.ko.ui.AppLanguage
+import com.ef50.ko.ui.AppStrings
+import com.ef50.ko.ui.ConsoleTheme
+import com.ef50.ko.ui.ThemeMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class V140BetaFeaturesTest {
+    @Test
+    fun newPlatformsRegisteredInSystemsTable() {
+        val arcade = Systems.row(Systems.ARCADE)
+        val atari = Systems.row(Systems.ATARI2600)
+        val sega32x = Systems.row(Systems.SEGA32X)
+        assertNotNull(arcade)
+        assertNotNull(atari)
+        assertNotNull(sega32x)
+
+        assertEquals(listOf("fbneo", "fbneo"), arcade!!.cores)
+        assertEquals(listOf("stella2014", "stella2014"), atari!!.cores)
+        assertEquals(listOf("picodrive", "picodrive"), sega32x!!.cores)
+
+        assertEquals(Systems.ATARI2600, Systems.platformFor("a26"))
+        assertEquals(Systems.SEGA32X, Systems.platformFor("32x"))
+        // Mega Drive .bin default stays unchanged
+        assertEquals(Systems.MD, Systems.platformFor("bin"))
+
+        // Core folder resolution keeps Atari 2600 .bin and Mega Drive .bin separate
+        assertEquals("Stella 2014", Systems.coreFolder("stella2014", "bin"))
+        assertEquals("Stella 2014", Systems.coreFolder("stella2014", "a26"))
+        assertEquals("Genesis Plus GX", Systems.coreFolder("genesis_plus_gx", "bin"))
+        assertEquals("PicoDrive", Systems.coreFolder("picodrive", "32x"))
+        assertEquals("FinalBurn Neo", Systems.coreFolder("fbneo", "zip"))
+    }
+
+    @Test
+    fun arcadeBiosZipsFilteredOut() {
+        for (bios in listOf("neogeo.zip", "aes.zip", "pgm.zip", "qsound.zip", "qsound_hle.zip", "skns.zip")) {
+            assertTrue("Expected BIOS to be filtered: $bios", Systems.isArcadeBios(bios))
+        }
+        for (game in listOf("sf2.zip", "ffight.zip", "dino.zip", "mvsc.zip", "mslug.zip")) {
+            assertFalse("Expected game NOT to be filtered: $game", Systems.isArcadeBios(game))
+        }
+    }
+
+    @Test
+    fun romLibraryAllowsNewPlatformDirectories() {
+        val allowed = listOf("arcade", "fbneo", "fba", "mame", "cps", "cps1", "cps2", "cps3", "atari2600", "sega32x", "sega32xjp", "sega32xna")
+        for (dir in allowed) {
+            assertFalse("Folder should NOT be ignored: $dir", dir in RomLibrary.OTHER_SYSTEM_DIRECTORIES)
+        }
+    }
+
+    @Test
+    fun monoAndTerminalThemesApplyCleanly() {
+        ConsoleTheme.applyTheme(ThemeMode.MONO)
+        assertEquals(ThemeMode.MONO, ConsoleTheme.currentTheme)
+        assertEquals(ConsoleTheme.accent, ConsoleTheme.platformAccent(Systems.NES))
+        assertEquals(ConsoleTheme.accent, ConsoleTheme.platformAccent(Systems.ARCADE))
+        val monoBg = ConsoleTheme.bg
+        val r = (monoBg shr 16) and 0xFF
+        val g = (monoBg shr 8) and 0xFF
+        val b = monoBg and 0xFF
+        assertTrue("Mono bg must be neutral grayscale", r == g && g == b)
+
+        ConsoleTheme.applyTheme(ThemeMode.TERMINAL)
+        assertEquals(ThemeMode.TERMINAL, ConsoleTheme.currentTheme)
+        assertEquals(ConsoleTheme.accent, ConsoleTheme.platformAccent(Systems.ATARI2600))
+        val termAccent = ConsoleTheme.accent
+        val tr = (termAccent shr 16) and 0xFF
+        val tg = (termAccent shr 8) and 0xFF
+        val tb = termAccent and 0xFF
+        assertTrue("Terminal accent must be phosphor green", tg > tr && tg > tb)
+        assertNotEquals(monoBg, ConsoleTheme.bg)
+
+        // Restore default theme for subsequent tests
+        ConsoleTheme.applyTheme(ThemeMode.DARK)
+    }
+
+    @Test
+    fun appStringsLocaleResolutionAndCompleteness() {
+        assertEquals(AppLanguage.EN, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "en-US"))
+        assertEquals(AppLanguage.ES, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "es-MX"))
+        assertEquals(AppLanguage.FR, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "fr_FR"))
+        assertEquals(AppLanguage.DE, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "de-DE"))
+        assertEquals(AppLanguage.PT, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "pt-BR"))
+        assertEquals(AppLanguage.IT, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "it-IT"))
+        assertEquals(AppLanguage.JA, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "ja-JP"))
+        assertEquals(AppLanguage.KO, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "ko-KR"))
+        assertEquals(AppLanguage.ZH, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "zh-Hans"))
+        assertEquals(AppLanguage.RU, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "ru-RU"))
+        // Unsupported system locales fall back to English
+        assertEquals(AppLanguage.EN, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "ar-EG"))
+        assertEquals(AppLanguage.EN, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "th-TH"))
+        assertEquals(AppLanguage.EN, AppStrings.resolveLanguage(AppLanguage.SYSTEM, "xx-ZZ"))
+        // Explicit override always wins
+        assertEquals(AppLanguage.JA, AppStrings.resolveLanguage(AppLanguage.JA, "en-US"))
+
+        // Every supported language returns non-empty values for every key
+        val keys = AppStrings.allKeys()
+        assertTrue(keys.isNotEmpty())
+        for (lang in AppLanguage.entries.filter { it != AppLanguage.SYSTEM }) {
+            for (k in keys) {
+                val v = AppStrings.t(k, lang)
+                assertTrue("Empty translation for $lang.$k", v.isNotBlank() && v != k)
+            }
+        }
+    }
+
+    @Test
+    fun betaChannelUpdatePolicy() {
+        assertTrue(SlotUpdatePolicy.eligible("1.3.0", "1.4.0-beta.1", prerelease = true, allowBeta = true))
+        assertFalse(SlotUpdatePolicy.eligible("1.3.0", "1.4.0-beta.1", prerelease = true, allowBeta = false))
+        assertTrue(SlotUpdatePolicy.eligible("1.4.0-beta.1", "1.4.0-beta.2", prerelease = true, allowBeta = true))
+        assertTrue(SlotUpdatePolicy.eligible("1.4.0-beta.1", "1.4.0", prerelease = false, allowBeta = false))
+        assertFalse(SlotUpdatePolicy.eligible("1.4.0-beta.1", "1.3.0", prerelease = false, allowBeta = false))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.4.0-beta.1-arm64.apk", "1.4.0-beta.1"))
+    }
+}

@@ -107,13 +107,13 @@ internal class GameActionSheet(
         }
         hints.addView(ConsoleTheme.iconView(context, ConsoleTheme.buttonIcon(context, ConsoleTheme.ButtonRole.CONFIRM), 16, ConsoleTheme.inkSecondary))
         hints.addView(TextView(context).apply {
-            text = "Select"
+            text = AppStrings.t("select")
             styleLabel(10.5f, ConsoleTheme.inkSecondary)
             setPadding(dp(context, 5), 0, dp(context, 14), 0)
         })
         hints.addView(ConsoleTheme.iconView(context, ConsoleTheme.buttonIcon(context, ConsoleTheme.ButtonRole.BACK), 16, ConsoleTheme.inkSecondary))
         hints.addView(TextView(context).apply {
-            text = "Close"
+            text = AppStrings.t("close")
             styleLabel(10.5f, ConsoleTheme.inkSecondary)
             setPadding(dp(context, 5), 0, 0, 0)
         })
@@ -138,19 +138,19 @@ internal class GameActionSheet(
         rowViews.clear()
         listBox.removeAllViews()
 
-        items.add(ActionItem(R.drawable.ic_ui_play, "Play", "Resume") {
+        items.add(ActionItem(R.drawable.ic_ui_play, AppStrings.t("act_play"), AppStrings.t("act_resume")) {
             onClose()
             onPlay(false)
         })
         if (platform != ConsoleTheme.SECTION_APPS) {
-            items.add(ActionItem(R.drawable.ic_ui_refresh, "Play from Start", "Fresh boot") {
+            items.add(ActionItem(R.drawable.ic_ui_refresh, AppStrings.t("act_play_fresh"), AppStrings.t("act_fresh_boot")) {
                 onClose()
                 onPlay(true)
             })
         }
         items.add(ActionItem(
             if (isFavorite) R.drawable.ic_ui_star else R.drawable.ic_ui_star_outline,
-            if (isFavorite) "Remove Favorite" else "Add to Favorites",
+            if (isFavorite) AppStrings.t("act_fav_remove") else AppStrings.t("act_fav_add"),
         ) {
             isFavorite = onToggleFavorite()
             rebuild()
@@ -158,7 +158,7 @@ internal class GameActionSheet(
         if (isRecent && onRemoveFromRecents != null) {
             items.add(ActionItem(
                 R.drawable.ic_ui_close,
-                "Remove from Recents",
+                AppStrings.t("act_recents_remove"),
                 "Clear from recent list",
             ) {
                 onClose()
@@ -168,7 +168,7 @@ internal class GameActionSheet(
         if (onManageCollections != null) {
             items.add(ActionItem(
                 R.drawable.ic_ui_layers,
-                "Collections",
+                AppStrings.t("act_collections"),
                 if (collectionCount > 0) "$collectionCount LIST${if (collectionCount == 1) "" else "S"}" else "ADD",
             ) {
                 onClose()
@@ -178,7 +178,7 @@ internal class GameActionSheet(
         if (!kidSafe && onPickCustomCover != null) {
             items.add(ActionItem(
                 R.drawable.ic_ui_folder,
-                "Set Custom Cover",
+                AppStrings.t("act_custom_cover"),
                 "Pick image",
             ) {
                 onClose()
@@ -188,7 +188,7 @@ internal class GameActionSheet(
         if (!kidSafe && onResetCustomCover != null) {
             items.add(ActionItem(
                 R.drawable.ic_ui_refresh,
-                "Reset Cover Art",
+                AppStrings.t("act_reset_cover"),
                 "Re-fetch default",
             ) {
                 onClose()
@@ -198,7 +198,7 @@ internal class GameActionSheet(
         val cores = Systems.row(platform)?.cores?.distinct().orEmpty()
         if (!kidSafe && cores.size > 1 && onSelectCore != null) {
             val cur = activeCore ?: cores.first()
-            items.add(ActionItem(R.drawable.ic_ui_sliders, "Emulator Core", cur.uppercase()) {
+            items.add(ActionItem(R.drawable.ic_ui_sliders, AppStrings.t("act_core"), cur.uppercase()) {
                 val nextIdx = (cores.indexOf(cur) + 1) % cores.size
                 val next = cores[nextIdx]
                 activeCore = next
@@ -207,7 +207,7 @@ internal class GameActionSheet(
             })
         }
         if (!kidSafe && onHide != null) {
-            items.add(ActionItem(R.drawable.ic_ui_close, "Hide Game", "", danger = true) {
+            items.add(ActionItem(R.drawable.ic_ui_close, AppStrings.t("act_hide"), "", danger = true) {
                 onClose()
                 onHide.invoke()
             })

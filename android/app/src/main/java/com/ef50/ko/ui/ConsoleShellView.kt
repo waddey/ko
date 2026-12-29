@@ -75,6 +75,7 @@ internal class ConsoleShellView(
     private val onCheckUpdates: () -> Unit,
     private val onInstallUpdate: () -> Unit = {},
     private val onUpdateChannelChanged: () -> Unit = {},
+    private val onOpenChannelRelease: () -> Unit = {},
     private val onOpenRa: () -> Unit,
     private val onShowCredits: () -> Unit = {},
     private val onExportBackup: () -> Unit = {},
@@ -174,6 +175,7 @@ internal class ConsoleShellView(
     private var lastStripTheme: ThemeMode? = null
     private var lastStripAccent: AccentPreset? = null
     private var lastStripScale: Float = -1f
+    private var lastStripLang: AppLanguage? = null
     private val stripDivider = View(context)
     private val gridTopShadow = View(context)
     private val gridBottomShadow = View(context)
@@ -516,7 +518,7 @@ internal class ConsoleShellView(
         emptyIcon = ConsoleTheme.iconView(context, R.drawable.ic_ui_folder, 38, ConsoleTheme.accent)
         emptyBox.addView(emptyIcon)
         emptyTitle.apply {
-            text = "No games here yet"
+            text = AppStrings.t("no_games")
             styleTitle(17f)
             setPadding(0, dp(context, 12), 0, dp(context, 4))
         }
@@ -528,7 +530,7 @@ internal class ConsoleShellView(
         }
         emptyBox.addView(emptySubtitle)
         emptyBtn.apply {
-            text = "Choose ROM Folder"
+            text = AppStrings.t("choose_rom_folder")
             styleBody(13f, ConsoleTheme.bg, bold = true)
             background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing)
             setPadding(dp(context, 18), dp(context, 9), dp(context, 18), dp(context, 9))
@@ -596,14 +598,14 @@ internal class ConsoleShellView(
                 setPadding(dp(context, 5), 0, dp(context, 14), 0)
             })
         }
-        addHint(ButtonRole.CONFIRM, "Play")
-        addHint(ButtonRole.OPTIONS, "Options")
-        addHint(ButtonRole.FAVORITE, "Favorite")
+        addHint(ButtonRole.CONFIRM, AppStrings.t("act_play"))
+        addHint(ButtonRole.OPTIONS, AppStrings.t("options"))
+        addHint(ButtonRole.FAVORITE, AppStrings.t("favorite"))
         addHint(ButtonRole.L1, "Platform")
-        addHint(ButtonRole.L2, "Search")
+        addHint(ButtonRole.L2, AppStrings.t("search"))
         addHint(ButtonRole.R2, "A–Z")
         legend.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        addHint(ButtonRole.START, "Menu")
+        addHint(ButtonRole.START, AppStrings.t("settings"))
     }
 
     fun onControllersChanged() {
@@ -661,15 +663,19 @@ internal class ConsoleShellView(
         searchScopePill.setTextColor(ConsoleTheme.accent)
         searchScopePill.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
         searchCloseBtn.imageTintList = secTint
+        searchInput.hint = AppStrings.t("search_games_hint")
         searchInput.setTextColor(ConsoleTheme.ink)
         searchInput.setHintTextColor(ConsoleTheme.inkMuted)
         rebuildSearchHistoryChips()
         emptyBox.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 16f, ConsoleTheme.border, 1f)
         emptyIcon.imageTintList = accentTint
+        emptyTitle.text = AppStrings.t("no_games")
         emptyTitle.setTextColor(ConsoleTheme.ink)
         emptySubtitle.setTextColor(ConsoleTheme.inkSecondary)
+        emptyBtn.text = AppStrings.t("choose_rom_folder")
         emptyBtn.setTextColor(ConsoleTheme.bg)
         emptyBtn.background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing)
+        sections.getOrNull(activeSection)?.let { sectionTitle.text = ConsoleTheme.platformDisplayName(it) }
         letterHud.background = ConsoleTheme.flatBox(context, ConsoleTheme.bgOverlay, 20f, ConsoleTheme.accent, 1.5f)
         letterHudChar.setTextColor(ConsoleTheme.accent)
         letterHudMeta.setTextColor(ConsoleTheme.inkSecondary)
@@ -1157,11 +1163,13 @@ internal class ConsoleShellView(
         val curTheme = ConsoleTheme.currentTheme
         val curAccent = ConsoleTheme.currentAccentPreset
         val curScale = ConsoleTheme.uiScale
+        val curLang = AppStrings.activeLanguage()
         val sameLayout = sections == lastStripSections &&
             stripPills.size == sections.size &&
             lastStripTheme == curTheme &&
             lastStripAccent == curAccent &&
-            lastStripScale == curScale
+            lastStripScale == curScale &&
+            lastStripLang == curLang
         if (sameLayout) {
             updateStripSelection(animate = false)
             return
@@ -1170,6 +1178,7 @@ internal class ConsoleShellView(
         lastStripTheme = curTheme
         lastStripAccent = curAccent
         lastStripScale = curScale
+        lastStripLang = curLang
         stripIndicator.background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing, ConsoleTheme.focusRing, 1f)
         stripRow.removeAllViews()
         stripPills.clear()
@@ -1760,6 +1769,9 @@ internal class ConsoleShellView(
             onUiPrefsChanged = {
                 cols = computeCols()
                 grid.numColumns = cols
+                searchInput.hint = AppStrings.t("search_games_hint")
+                emptyTitle.text = AppStrings.t("no_games")
+                emptyBtn.text = AppStrings.t("choose_rom_folder")
                 rebuildLegend()
                 applyStatusBarPrefs()
                 updateClockAndWifi()
@@ -1771,6 +1783,7 @@ internal class ConsoleShellView(
             onCheckUpdates = onCheckUpdates,
             onInstallUpdate = onInstallUpdate,
             onUpdateChannelChanged = onUpdateChannelChanged,
+            onOpenChannelRelease = onOpenChannelRelease,
             onOpenRa = onOpenRa,
             onShowCredits = onShowCredits,
             onExportBackup = onExportBackup,
@@ -2038,6 +2051,7 @@ internal class ConsoleShellView(
             // BOX_COVERS: anchored so NES, GG, MD stay pixel-identical to portraitH (sdp(126))
             when (sectionKey.lowercase(Locale.ROOT)) {
                 "snes" -> 0.72f
+                "arcade", "atari2600", "sega32x" -> 1.38f
                 "gb", "gbc", "gba", "pce", "ngp", "pokemini" -> 1.00f
                 "pico8" -> 1.28f
                 else -> 1.38f // nes, gg, md, sms, lynx, ws, neogeo

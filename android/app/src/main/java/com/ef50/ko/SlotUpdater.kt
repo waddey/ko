@@ -33,11 +33,12 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
         const val DOWNLOADING = 3
         const val FAILED = 4
         const val READY = 5
+        const val ON_NEWER_BETA = 6
         private const val TAG = "SlotUpdater"
 
         private const val API = "https://api.github.com/repos/waddey/ko/releases?per_page=20"
         private const val RELEASES = "https://github.com/waddey/ko/releases/"
-        private const val MAX_APK = 150L * 1024 * 1024
+        private const val MAX_APK = 200L * 1024 * 1024
         private val worker = Executors.newSingleThreadExecutor { task ->
             Thread(task, "slot-updater").apply { priority = Thread.MIN_PRIORITY }
         }
@@ -85,12 +86,14 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
     }
 
     private data class Release(val version: String, val page: String, val apk: String, val sha: String)
+    private data class ChannelCheckResult(val eligible: Release?, val channelLatest: Release?)
     private val prefs = context.getSharedPreferences("slot-updater-v1", Context.MODE_PRIVATE)
-    /** The download's progress, 0 to 100, on the main thread (Siham
-     *  2026-11-15: 45 MB with only "DOWNLOADING..." felt stuck). */
+    /** The download's progress, 0 to 100, on the main thread. */
     var onProgress: (Int) -> Unit = {}
     private val running = AtomicBoolean(false)
+    private val pendingRecheck = AtomicBoolean(false)
     @Volatile private var latest: Release? = null
+    @Volatile private var channelLatest: Release? = null
     @Volatile private var verified: Release? = null
 
     private fun updateFile() = File(context.cacheDir, "slot-updates").resolve("slot-update.apk")
@@ -149,7 +152,9 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
 
     fun clearCacheAndCheck() {
         latest = null
+        channelLatest = null
         verified = null
+        runCatching { updateFile().delete() }
         prefs.edit()
             .remove("latest")
             .remove("page")
@@ -158,17 +163,33 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
             .remove("success")
             .remove("failure")
             .apply()
-        check(true)
+        if (running.get()) {
+            pendingRecheck.set(true)
+        } else {
+            check(true)
+        }
+    }
+
+    fun openChannelLatestPage() {
+        val url = channelLatest?.page ?: latest?.page ?: RELEASES
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
     }
 
     fun refreshVisibleStatus() {
         if (running.get()) return
         val release = latest
+        val allowBeta = com.ef50.ko.ui.ConsoleStore.updateChannel(context) ==
+            com.ef50.ko.ui.UpdateChannel.BETA
+        val currentIsPre = SlotUpdatePolicy.parse(version())?.pre != null
+        val chLatest = channelLatest
         publish(when {
             ready(release) -> READY
             release != null -> AVAILABLE
+            !allowBeta && currentIsPre && chLatest != null -> ON_NEWER_BETA
             else -> CURRENT
-        }, release?.version ?: version())
+        }, release?.version ?: if (!allowBeta && currentIsPre && chLatest != null) chLatest.version else version())
     }
 
     /**
@@ -176,7 +197,7 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
      * marked a freshly-connected Wi-Fi as VALIDATED. Do the brief readiness
      * wait/retries on the existing low-priority worker, never on the UI thread.
      */
-    private fun findReleaseWithRetry(): Release? {
+    private fun findChannelReleasesWithRetry(): ChannelCheckResult {
         for (attempt in 1..3) {
             if (!network()) {
                 if (attempt == 3) throw IOException("Android Internet network not yet validated")
@@ -185,7 +206,7 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
                 continue
             }
             try {
-                return findRelease()
+                return findChannelReleases()
             } catch (error: IOException) {
                 if (attempt == 3) throw error
                 Log.w(TAG, "Transient GitHub update check failure; retry $attempt/2", error)
@@ -203,14 +224,23 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
         val now = System.currentTimeMillis()
         if (!manual && !SlotUpdatePolicy.due(now, prefs.getLong("success", 0L),
                 prefs.getLong("failure", 0L))) return
-        if (!running.compareAndSet(false, true)) return
+        if (!running.compareAndSet(false, true)) {
+            if (manual) pendingRecheck.set(true)
+            return
+        }
         publish(CHECKING)
         worker.execute {
             try {
-                val found = findReleaseWithRetry()
+                val result = findChannelReleasesWithRetry()
+                val found = result.eligible
+                val chLatest = result.channelLatest
+                channelLatest = chLatest
                 prefs.edit().putLong("success", System.currentTimeMillis())
                     .remove("failure").apply()
                 latest = found
+                val allowBeta = com.ef50.ko.ui.ConsoleStore.updateChannel(context) ==
+                    com.ef50.ko.ui.UpdateChannel.BETA
+                val currentIsPre = SlotUpdatePolicy.parse(version())?.pre != null
                 if (found != null) {
                     prefs.edit().putString("installed", version())
                         .putString("latest", found.version).putString("page", found.page)
@@ -219,7 +249,11 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
                 } else {
                     prefs.edit().remove("latest").remove("page").remove("apk")
                         .remove("sha").apply()
-                    publish(CURRENT, version())
+                    if (!allowBeta && currentIsPre && chLatest != null) {
+                        publish(ON_NEWER_BETA, chLatest.version)
+                    } else {
+                        publish(CURRENT, version())
+                    }
                 }
             } catch (error: Exception) {
                 Log.w(TAG, "Update check failed after readiness/retry checks", error)
@@ -230,23 +264,30 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
                     cached != null -> AVAILABLE
                     else -> FAILED
                 }, cached?.version.orEmpty())
-            } finally { running.set(false) }
+            } finally {
+                running.set(false)
+                if (pendingRecheck.compareAndSet(true, false)) {
+                    Handler(Looper.getMainLooper()).post { check(true) }
+                }
+            }
         }
     }
 
-    private fun findRelease(): Release? {
+    private fun findRelease(): Release? = findChannelReleases().eligible
+
+    private fun findChannelReleases(): ChannelCheckResult {
         val all = JSONArray(String(bytes(API, 768 * 1024)))
-        var best: Release? = null
+        val allowBeta = com.ef50.ko.ui.ConsoleStore.updateChannel(context) ==
+            com.ef50.ko.ui.UpdateChannel.BETA
+        var bestEligible: Release? = null
+        var bestOnChannel: Release? = null
         for (i in 0 until all.length()) {
             val release = all.optJSONObject(i) ?: continue
             if (release.optBoolean("draft")) continue
             val tag = release.optString("tag_name")
             val next = SlotUpdatePolicy.tagVersion(tag) ?: continue
-            val allowBeta = com.ef50.ko.ui.ConsoleStore.updateChannel(context) ==
-                com.ef50.ko.ui.UpdateChannel.BETA
-            if (!SlotUpdatePolicy.eligible(version(), next,
-                    release.optBoolean("prerelease"), allowBeta)) continue
-            if (best != null && !SlotUpdatePolicy.newer(next, best.version)) continue
+            val isPre = release.optBoolean("prerelease") || SlotUpdatePolicy.parse(next)?.pre != null
+            if (isPre && !allowBeta) continue
             val page = release.optString("html_url")
             if (!SlotUpdatePolicy.releasePage(page)) continue
             val assets = release.optJSONArray("assets") ?: continue
@@ -280,9 +321,17 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
                 }.firstOrNull()
             }
             if (sha == null) continue
-            best = Release(next, page, apk, sha)
+            val candidate = Release(next, page, apk, sha)
+            if (bestOnChannel == null || SlotUpdatePolicy.newer(next, bestOnChannel.version)) {
+                bestOnChannel = candidate
+            }
+            if (SlotUpdatePolicy.eligible(version(), next, isPre, allowBeta)) {
+                if (bestEligible == null || SlotUpdatePolicy.newer(next, bestEligible.version)) {
+                    bestEligible = candidate
+                }
+            }
         }
-        return best
+        return ChannelCheckResult(bestEligible, bestOnChannel)
     }
 
     fun openNotes() {

@@ -56,6 +56,7 @@ internal class ConsoleSettingsOverlay(
     private val onCheckUpdates: () -> Unit,
     private val onInstallUpdate: () -> Unit = {},
     private val onUpdateChannelChanged: () -> Unit = {},
+    private val onOpenChannelRelease: () -> Unit = {},
     private val onOpenRa: () -> Unit,
     private val onShowCredits: () -> Unit = {},
     private val onExportBackup: () -> Unit = {},
@@ -75,14 +76,16 @@ internal class ConsoleSettingsOverlay(
     private val onClose: () -> Unit,
 ) : FrameLayout(context) {
 
-    private enum class Cat(val label: String, val icon: Int) {
-        LIBRARY("Library", R.drawable.ic_ui_folder),
-        PLATFORMS("Platforms", R.drawable.ic_ui_layers),
-        EMULATION("Emulation", R.drawable.ic_ui_play),
-        CONTROLS("Controls & Keys", R.drawable.ic_ui_gamepad),
-        DISPLAY("Display & UI", R.drawable.ic_ui_bolt),
-        ADVANCED("Advanced", R.drawable.ic_ui_sliders),
-        SYSTEM("System", R.drawable.ic_ui_settings),
+    private enum class Cat(val strKey: String, val fallbackLabel: String, val icon: Int) {
+        LIBRARY("cat_library", "Library", R.drawable.ic_ui_folder),
+        PLATFORMS("cat_platforms", "Platforms", R.drawable.ic_ui_layers),
+        EMULATION("cat_emulation", "Emulation", R.drawable.ic_ui_play),
+        CONTROLS("cat_controls", "Controls & Keys", R.drawable.ic_ui_gamepad),
+        DISPLAY("cat_display", "Display & UI", R.drawable.ic_ui_bolt),
+        ADVANCED("cat_advanced", "Advanced", R.drawable.ic_ui_sliders),
+        SYSTEM("cat_system", "System", R.drawable.ic_ui_settings);
+
+        val label: String get() = AppStrings.t(strKey)
     }
 
     private data class SettingRow(
@@ -230,7 +233,7 @@ internal class ConsoleSettingsOverlay(
         headerIcon = ConsoleTheme.iconView(context, R.drawable.ic_ui_settings, 21, ConsoleTheme.accent)
         header.addView(headerIcon)
         headerTitle = TextView(context).apply {
-            text = "Settings"
+            text = AppStrings.t("settings")
             styleTitle(19f)
             setPadding(dp(context, 10), 0, 0, 0)
         }
@@ -387,17 +390,22 @@ internal class ConsoleSettingsOverlay(
     fun applyTheme() {
         setBackgroundColor(ConsoleTheme.bg)
         headerIcon.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.accent)
+        headerTitle.text = AppStrings.t("settings")
         headerTitle.setTextColor(ConsoleTheme.ink)
         statusNote.setTextColor(ConsoleTheme.success)
         searchBtn.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
         searchBar.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 10f, ConsoleTheme.borderStrong, 1f)
         searchBarIcon.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.accent)
         searchCloseBtn.imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+        searchInput.hint = AppStrings.t("search_settings_hint")
         searchInput.setTextColor(ConsoleTheme.ink)
         searchInput.setHintTextColor(ConsoleTheme.inkMuted)
         railScroll.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 12f, ConsoleTheme.border, 1f)
         rightPane.background = ConsoleTheme.flatBox(context, ConsoleTheme.surface, 12f, ConsoleTheme.border, 1f)
         rightHeading.setTextColor(ConsoleTheme.ink)
+        catViews.forEachIndexed { idx, v ->
+            (v.getChildAt(1) as? TextView)?.text = Cat.entries[idx].label
+        }
         rebuildRail()
         rebuildRight()
         rebuildFooter()
@@ -1005,10 +1013,39 @@ internal class ConsoleSettingsOverlay(
                         }
                     }
                 )
+                val selectedLang = ConsoleStore.appLanguage(context)
                 rightRows.add(
                     SettingRow(
-                        title = "Theme",
-                        subtitle = "Choose Dark, AMOLED, Light, Retro, or Playful theme",
+                        title = AppStrings.t("set_language"),
+                        subtitle = AppStrings.t("set_language_sub"),
+                        value = AppStrings.languageDisplayValue(selectedLang),
+                        valueColor = ConsoleTheme.accent,
+                    ) {
+                        val langs = AppLanguage.entries
+                        val opts = langs.map { lang ->
+                            PickerOption(
+                                label = lang.nativeLabel,
+                                detail = if (lang == AppLanguage.SYSTEM) {
+                                    "Detected: ${AppStrings.resolveLanguage(AppLanguage.SYSTEM).nativeLabel}"
+                                } else {
+                                    lang.code.uppercase(Locale.ROOT)
+                                },
+                            )
+                        }
+                        openChoicePicker(AppStrings.t("set_language"), AppStrings.t("set_language_sub"), opts, langs.indexOf(selectedLang)) { idx ->
+                            val next = langs[idx]
+                            ConsoleStore.setAppLanguage(context, next)
+                            AppStrings.sync(context)
+                            onUiPrefsChanged()
+                            applyTheme()
+                            note("${AppStrings.t("set_language")}: ${AppStrings.languageDisplayValue(next)}")
+                        }
+                    }
+                )
+                rightRows.add(
+                    SettingRow(
+                        title = AppStrings.t("set_theme"),
+                        subtitle = AppStrings.t("set_theme_sub"),
                         value = themeMode.label,
                         valueColor = ConsoleTheme.accent,
                     ) {
@@ -1022,10 +1059,12 @@ internal class ConsoleSettingsOverlay(
                                     ThemeMode.LIGHT -> "Crisp bright daylight theme"
                                     ThemeMode.RETRO -> "Warm classic handheld cream & burgundy"
                                     ThemeMode.PLAYFUL -> "Vibrant indigo with colorful highlights"
+                                    ThemeMode.MONO -> "High-contrast grayscale monochrome"
+                                    ThemeMode.TERMINAL -> "Phosphor green CRT terminal palette"
                                 },
                             )
                         }
-                        openChoicePicker("Theme", "Select interface appearance", opts, modes.indexOf(themeMode)) { idx ->
+                        openChoicePicker(AppStrings.t("set_theme"), "Select interface appearance", opts, modes.indexOf(themeMode)) { idx ->
                             val next = modes[idx]
                             ConsoleStore.setThemeMode(context, next)
                             ConsoleTheme.syncTheme(context)
@@ -1423,10 +1462,16 @@ internal class ConsoleSettingsOverlay(
                         if (updateProgress in 0..100) "$updateProgress%" else "…",
                         ConsoleTheme.accent,
                     )
-                    com.ef50.ko.SlotUpdater.READY -> listOf("Install Update v$updateAvailable", "Downloaded & verified — select to install", "INSTALL", ConsoleTheme.success)
+                    com.ef50.ko.SlotUpdater.ON_NEWER_BETA -> listOf(
+                        "Latest Stable: v$updateAvailable",
+                        "You are on beta v$versionName · Auto-updates on next Stable, or press A to view v$updateAvailable",
+                        "STABLE",
+                        ConsoleTheme.warning,
+                    )
+                    com.ef50.ko.SlotUpdater.READY -> listOf("Install Update v$updateAvailable", "Downloaded & verified · select to install", "INSTALL", ConsoleTheme.success)
                     com.ef50.ko.SlotUpdater.AVAILABLE -> listOf("Update Available: v$updateAvailable", "Select to download and install", "UPDATE", ConsoleTheme.accent)
                     com.ef50.ko.SlotUpdater.FAILED -> listOf("Update Check Failed", "Select to try again", "RETRY", ConsoleTheme.danger)
-                    else -> listOf("Check for Updates", "You are on the latest version", "CHECK", ConsoleTheme.accent)
+                    else -> listOf(AppStrings.t("set_check_updates"), "You are on the latest version", "CHECK", ConsoleTheme.accent)
                 }
                 rightRows.add(SettingRow(
                     title = updTitle as String,
@@ -1434,28 +1479,42 @@ internal class ConsoleSettingsOverlay(
                     value = updVal as String,
                     valueColor = updColor as Int,
                 ) {
-                    if (updateCode == com.ef50.ko.SlotUpdater.AVAILABLE || updateCode == com.ef50.ko.SlotUpdater.READY) {
-                        onInstallUpdate()
-                    } else if (!isDownloading) {
-                        onCheckUpdates()
-                        note("Checking for updates…")
+                    when (updateCode) {
+                        com.ef50.ko.SlotUpdater.AVAILABLE, com.ef50.ko.SlotUpdater.READY -> onInstallUpdate()
+                        com.ef50.ko.SlotUpdater.ON_NEWER_BETA -> onOpenChannelRelease()
+                        else -> if (!isDownloading) {
+                            onCheckUpdates()
+                            note("Checking for updates…")
+                        }
                     }
                 })
                 val channel = ConsoleStore.updateChannel(context)
                 rightRows.add(SettingRow(
-                    title = "Update Channel",
+                    title = AppStrings.t("set_update_channel"),
                     subtitle = if (channel == UpdateChannel.BETA)
-                        "Receives beta pre-releases and stable releases"
+                        "Receives beta pre-releases and latest stable releases"
                     else
-                        "Receives stable releases only",
+                        "Receives tested stable releases only",
                     value = channel.label.uppercase(Locale.ROOT),
                     valueColor = if (channel == UpdateChannel.BETA) ConsoleTheme.warning else ConsoleTheme.success,
                 ) {
-                    val next = if (channel == UpdateChannel.BETA) UpdateChannel.STABLE else UpdateChannel.BETA
-                    ConsoleStore.setUpdateChannel(context, next)
-                    note("Update channel: ${next.label} — checking…")
-                    onUpdateChannelChanged()
-                    rebuildRight()
+                    val channels = UpdateChannel.entries
+                    val opts = listOf(
+                        PickerOption("Stable", "Tested public releases only"),
+                        PickerOption("Beta", "Early beta pre-releases + latest stable"),
+                    )
+                    openChoicePicker(AppStrings.t("set_update_channel"), "Choose release track", opts, channels.indexOf(channel)) { idx ->
+                        val next = channels[idx]
+                        if (next != channel) {
+                            ConsoleStore.setUpdateChannel(context, next)
+                            note("Switched to ${next.label} channel · checking…")
+                            onUpdateChannelChanged()
+                            rebuildRight()
+                        } else {
+                            onUpdateChannelChanged()
+                            note("Checking ${next.label} channel…")
+                        }
+                    }
                 })
                 val kidSafe = ConsoleStore.isKidSafeMode(context)
                 val sleepMins = ConsoleStore.sleepTimerMinutes(context)

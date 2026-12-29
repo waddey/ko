@@ -737,7 +737,7 @@ enum ShelfOverlay {
     Apps,
 }
 
-const MENU_TEXT: [&str; 208] = [
+const MENU_TEXT: [&str; 211] = [
     "MENU",                             // 0
     "Library",                          // 1
     "Cart Studio",                      // 2
@@ -951,21 +951,26 @@ const MENU_TEXT: [&str; 208] = [
     "Extra Keys",                         // 205, Interface: Ayaneo 753/754 mapping
     "Platforms",                          // 206, Library: toggle visible platforms
     "Modern Kotlin UI",                   // 207, Interface: switch back to slot. Lite Kotlin UI
+    "Arcade",                             // 208, Systems (1.4 beta)
+    "Atari 2600",                         // 209, Systems (1.4 beta)
+    "Sega 32X",                           // 210, Systems (1.4 beta)
 ];
 
 /// Settings > Systems, top to bottom: the shelves' own order.
-const SYSTEM_ORDER: [Platform; 16] = crate::organizer::DEFAULT_SYSTEMS;
+const SYSTEM_ORDER: [Platform; 19] = crate::organizer::DEFAULT_SYSTEMS;
 /// Each system's page title, in SYSTEM_ORDER.
-const SYSTEM_TITLES: [usize; 16] = {
-    let mut titles = [0; 16];
+const SYSTEM_TITLES: [usize; 19] = {
+    let mut titles = [0; 19];
     let mut i = 0;
-    while i < 16 {
+    while i < 19 {
         titles[i] = match SYSTEM_ORDER[i] {
             Platform::Gba => 91, Platform::Gbc => 92, Platform::Gb => 93,
             Platform::Nes => 121, Platform::Snes => 122, Platform::Md => 123,
             Platform::Sms => 157, Platform::Gg => 158, Platform::Ngp => 159, Platform::Ws => 160,
             Platform::Lynx => 161, Platform::Pokemini => 162, Platform::Pico8 => 180,
-            Platform::NeoGeo => 182, Platform::Pce => 183, Platform::Android => 194,
+            Platform::NeoGeo => 182, Platform::Pce => 183,
+            Platform::Arcade => 208, Platform::Atari2600 => 209, Platform::Sega32x => 210,
+            Platform::Android => 194,
         };
         i += 1;
     }

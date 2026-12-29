@@ -25,6 +25,9 @@ internal object Systems {
     const val PICO8 = "PICO8"
     const val NEOGEO = "NEOGEO"
     const val PCE = "PCE"
+    const val ARCADE = "ARCADE"
+    const val ATARI2600 = "ATARI2600"
+    const val SEGA32X = "SEGA32X"
 
     /** A Neo Geo game is a whole .zip set (FinalBurn Neo reads it by its
      *  name): "zip" is its cartridge extension, the scan's rom_ext. */
@@ -32,8 +35,16 @@ internal object Systems {
     /** Neo Geo BIOS sets: read by both cores from the BIOS folder, never a
      *  cart on the shelf. */
     val NEOGEO_BIOS_SETS = setOf("neogeo", "aes", "neocdz", "neocd")
+    val ARCADE_BIOS_SETS = NEOGEO_BIOS_SETS + setOf(
+        "pgm", "qsound", "qsound_hle", "skns", "decocass", "isgsm",
+        "midssio", "namcoc69", "namcoc70", "namcoc75", "ym2608",
+        "bubsys", "cchip", "taitofx1", "hng64", "konamigx", "bsmt2000",
+    )
     fun isNeoGeoBios(filename: String): Boolean =
         filename.substringBeforeLast('.').lowercase(Locale.ROOT) in NEOGEO_BIOS_SETS &&
+            filename.substringAfterLast('.', "").lowercase(Locale.ROOT) == "zip"
+    fun isArcadeBios(filename: String): Boolean =
+        filename.substringBeforeLast('.').lowercase(Locale.ROOT) in ARCADE_BIOS_SETS &&
             filename.substringAfterLast('.', "").lowercase(Locale.ROOT) == "zip"
 
     /** Splore, PICO-8's cart browser: slot.'s own cart on the PICO-8 shelf
@@ -87,6 +98,9 @@ internal object Systems {
         SystemRow(NEOGEO, listOf("zip", "neo"), listOf("neogeo"), listOf("neogeoaes", "neogeomvs", "neo-geo", "neogeo"), 27, 142, listOf("fbneo", "geolith"), home = true),
         // PC Engine, TurboGrafx-16 and SuperGrafx on one shelf; a .sgx always on Beetle PCE.
         SystemRow(PCE, listOf("pce", "sgx"), listOf("pcengine", "tg16", "supergrafx"), listOf("turbografx16--1", "pc-engine", "pcengine", "tg16", "supergrafx"), 8, 31, listOf("mednafen_pce_fast", "mednafen_pce"), home = true),
+        SystemRow(ARCADE, listOf("zip"), listOf("arcade", "fbneo", "fba", "mame", "cps", "cps1", "cps2", "cps3"), listOf("arcade", "fbneo", "mame"), 27, 75, listOf("fbneo", "fbneo"), home = true),
+        SystemRow(ATARI2600, listOf("a26", "bin"), listOf("atari2600", "2600"), listOf("atari2600", "atari-2600"), 25, 26, listOf("stella2014", "stella2014"), home = true),
+        SystemRow(SEGA32X, listOf("32x"), listOf("sega32x", "sega32xna", "sega32xjp", "32x"), listOf("sega32x", "sega-32x", "32x"), 10, 19, listOf("picodrive", "picodrive"), home = true),
     )
 
     /** Every shelf key, in the native side's order. */
@@ -156,6 +170,7 @@ internal object Systems {
         "geolith" to "Geolith",
         "mednafen_pce_fast" to "Beetle PCE Fast",
         "mednafen_pce" to "Beetle PCE",
+        "stella2014" to "Stella 2014",
     )
 
     val CORE_FOLDERS: Set<String> = FOLDERS.values.toSet()
@@ -222,6 +237,9 @@ internal object Systems {
     /** The folder of the core that runs this cart: the one the native side
      *  picked when it runs this extension's system, else the system default. */
     fun coreFolder(key: String, ext: String): String {
+        val lowerKey = key.lowercase(Locale.ROOT)
+        val lowerExt = lower(ext)
+        if (lowerKey == "stella2014" && lowerExt == "bin") return FOLDERS.getValue("stella2014")
         val platform = platformFor(ext)
         val cores = coresFor(platform)
         require(cores.isNotEmpty()) { "Unsupported ROM type" }
@@ -230,7 +248,7 @@ internal object Systems {
         // The file decides (Core::imposed_by): a Neo Geo set FinalBurn Neo,
         // a .neo Geolith, a SuperGrafx game Beetle PCE.
         imposedCore(ext)?.let { return FOLDERS.getValue(it) }
-        val chosen = key.lowercase(Locale.ROOT).takeIf { it in cores || it in pokeDaisy } ?: cores.first()
+        val chosen = lowerKey.takeIf { it in cores || it in pokeDaisy } ?: cores.first()
         return FOLDERS.getValue(chosen)
     }
 

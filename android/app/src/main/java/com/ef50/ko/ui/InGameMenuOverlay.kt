@@ -103,7 +103,8 @@ internal class InGameMenuOverlay(
             setPadding(dp(context, 12), 0, 0, 0)
         }
         headLabel.apply {
-            text = if (sleepTimerLabel.isNotEmpty()) "PAUSED  ·  $sleepTimerLabel" else "PAUSED"
+            val pausedTxt = AppStrings.t("pause_title")
+            text = if (sleepTimerLabel.isNotEmpty()) "$pausedTxt  ·  $sleepTimerLabel" else pausedTxt
             styleLabel(10f, ConsoleTheme.accent)
         }
         titles.addView(headLabel)
@@ -134,18 +135,18 @@ internal class InGameMenuOverlay(
         }
         hints.addView(ConsoleTheme.iconView(context, ConsoleTheme.buttonIcon(context, ConsoleTheme.ButtonRole.CONFIRM), 16, ConsoleTheme.inkSecondary))
         hints.addView(TextView(context).apply {
-            text = "Select"
+            text = AppStrings.t("select")
             styleLabel(10.5f, ConsoleTheme.inkSecondary)
             setPadding(dp(context, 5), 0, dp(context, 12), 0)
         })
         hints.addView(ConsoleTheme.iconView(context, ConsoleTheme.buttonIcon(context, ConsoleTheme.ButtonRole.BACK), 16, ConsoleTheme.inkSecondary))
         hints.addView(TextView(context).apply {
-            text = "Back"
+            text = AppStrings.t("back")
             styleLabel(10.5f, ConsoleTheme.inkSecondary)
             setPadding(dp(context, 5), 0, dp(context, 12), 0)
         })
         hintText.apply {
-            text = "START + SELECT - Go Home"
+            text = AppStrings.t("pause_home_hint")
             styleLabel(10f, ConsoleTheme.inkMuted)
         }
         hints.addView(hintText)
@@ -188,12 +189,12 @@ internal class InGameMenuOverlay(
 
     private fun buildMainItems() {
         items.clear()
-        items.add(Item(R.drawable.ic_ui_play, "Resume", "Continue game") { onResume() })
+        items.add(Item(R.drawable.ic_ui_play, AppStrings.t("pause_resume"), "Continue game") { onResume() })
         if (onRestartGame != null) {
-            items.add(Item(R.drawable.ic_ui_refresh, "Restart Game", "Fresh boot (keeps your save)") { onRestartGame.invoke() })
+            items.add(Item(R.drawable.ic_ui_refresh, AppStrings.t("pause_restart"), "Fresh boot (keeps your save)") { onRestartGame.invoke() })
         }
         if (onListSlots != null && onSaveSlot != null) {
-            items.add(Item(R.drawable.ic_ui_layers, "Save States", "Manual Slots 1-4 with thumbnails") {
+            items.add(Item(R.drawable.ic_ui_layers, AppStrings.t("pause_slots"), "Manual Slots 1-4 with thumbnails") {
                 slots = onListSlots.invoke()
                 showingSlots = true
                 slotSelected = 0
@@ -204,7 +205,7 @@ internal class InGameMenuOverlay(
         if (onBrightnessChanged != null) {
             items.add(Item(
                 icon = R.drawable.ic_ui_bolt,
-                label = "Brightness",
+                label = AppStrings.t("pause_brightness"),
                 hint = "Left / Right or tap to adjust",
                 valueText = { BRIGHTNESS_LABELS[brightnessIdx] },
                 onAdjust = { dir -> stepBrightness(dir) },
@@ -214,9 +215,9 @@ internal class InGameMenuOverlay(
         if (onToggleMute != null) {
             items.add(Item(
                 icon = R.drawable.ic_ui_sliders,
-                label = "Game Audio",
+                label = AppStrings.t("pause_audio"),
                 hint = "Mute or unmute game sound",
-                valueText = { if (muted) "MUTED" else "ON" },
+                valueText = { if (muted) AppStrings.t("pause_muted").uppercase(Locale.ROOT) else AppStrings.t("on") },
                 onAdjust = {
                     muted = onToggleMute.invoke()
                     refreshValueLabels()
@@ -227,12 +228,13 @@ internal class InGameMenuOverlay(
                 },
             ))
         }
-        items.add(Item(R.drawable.ic_ui_keyboard, "Controls & Key Mapper", "Live button detection & remap") { onOpenKeyMapper() })
-        items.add(Item(R.drawable.ic_ui_power, "Save & Exit to Home", "Return to lightweight UI", danger = true) { onSaveAndExit() })
+        items.add(Item(R.drawable.ic_ui_keyboard, AppStrings.t("pause_controls"), "Live button detection & remap") { onOpenKeyMapper() })
+        items.add(Item(R.drawable.ic_ui_power, AppStrings.t("pause_exit"), "Return to lightweight UI", danger = true) { onSaveAndExit() })
     }
 
     private fun renderMain() {
-        headLabel.text = if (sleepTimerLabel.isNotEmpty()) "PAUSED  ·  $sleepTimerLabel" else "PAUSED"
+        val pausedTxt = AppStrings.t("pause_title")
+        headLabel.text = if (sleepTimerLabel.isNotEmpty()) "$pausedTxt  ·  $sleepTimerLabel" else pausedTxt
         bodyBox.removeAllViews()
         rowViews.clear()
         valueViews.clear()
@@ -280,7 +282,7 @@ internal class InGameMenuOverlay(
         valueViews.forEach { (idx, tv) ->
             val txt = items.getOrNull(idx)?.valueText?.invoke() ?: return@forEach
             tv.text = txt
-            tv.setTextColor(if (txt == "MUTED") ConsoleTheme.warning else ConsoleTheme.accent)
+            tv.setTextColor(if (txt == AppStrings.t("pause_muted").uppercase(Locale.ROOT) || txt == "MUTED") ConsoleTheme.warning else ConsoleTheme.accent)
         }
     }
 

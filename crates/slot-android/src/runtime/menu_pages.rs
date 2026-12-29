@@ -61,10 +61,10 @@ impl Engine {
             (Platform::Pico8,true)=>&[120,124,90],
             // Neo Geo as the Mega Drive, PC Engine as the SNES (Siham
             // 2026-11-27): Screen Size unless the panel fits, then Shader.
-            (Platform::NeoGeo|Platform::Pce,false) if fits=>&[124],
-            (Platform::NeoGeo|Platform::Pce,true) if fits=>&[124,90],
-            (Platform::NeoGeo|Platform::Pce,false)=>&[120,124],
-            (Platform::NeoGeo|Platform::Pce,true)=>&[120,124,90],
+            (Platform::NeoGeo|Platform::Pce|Platform::Arcade|Platform::Atari2600|Platform::Sega32x,false) if fits=>&[124],
+            (Platform::NeoGeo|Platform::Pce|Platform::Arcade|Platform::Atari2600|Platform::Sega32x,true) if fits=>&[124,90],
+            (Platform::NeoGeo|Platform::Pce|Platform::Arcade|Platform::Atari2600|Platform::Sega32x,false)=>&[120,124],
+            (Platform::NeoGeo|Platform::Pce|Platform::Arcade|Platform::Atari2600|Platform::Sega32x,true)=>&[120,124,90],
             // An Android game draws its own screen.
             (Platform::Android,_)=>&[],
         }
@@ -124,6 +124,12 @@ impl Engine {
             (Platform::NeoGeo,true)=>&[SCREEN_SIZE_KEY,SHADER_NEOGEO_KEY,BEZEL_NEOGEO_KEY],
             (Platform::Pce,false)=>&[SCREEN_SIZE_KEY,SHADER_PCE_KEY],
             (Platform::Pce,true)=>&[SCREEN_SIZE_KEY,SHADER_PCE_KEY,BEZEL_PCE_KEY],
+            (Platform::Arcade,false)=>&[SCREEN_SIZE_KEY,SHADER_NEOGEO_KEY],
+            (Platform::Arcade,true)=>&[SCREEN_SIZE_KEY,SHADER_NEOGEO_KEY,BEZEL_NEOGEO_KEY],
+            (Platform::Atari2600,false)=>&[SCREEN_SIZE_KEY,47],
+            (Platform::Atari2600,true)=>&[SCREEN_SIZE_KEY,47],
+            (Platform::Sega32x,false)=>&[SCREEN_SIZE_KEY,49],
+            (Platform::Sega32x,true)=>&[SCREEN_SIZE_KEY,49],
             (Platform::Android,_)=>&[],
         }
     }
@@ -411,6 +417,8 @@ impl Engine {
             (Platform::Pce,true,true)=>&[118,124,90],
             (Platform::Pce,false,false)=>&[118,120,124],
             (Platform::Pce,false,true)=>&[118,120,124,90],
+            (Platform::Arcade|Platform::Atari2600|Platform::Sega32x,true,_)=>&[124],
+            (Platform::Arcade|Platform::Atari2600|Platform::Sega32x,false,_)=>&[120,124],
             // No emulator rows: Android runs the game.
             (Platform::Android,_,_)=>&[],
         }
@@ -472,6 +480,12 @@ impl Engine {
             (Platform::Pce,true,true)=>&[CORE_PCE_KEY,SHADER_PCE_KEY,BEZEL_PCE_KEY],
             (Platform::Pce,false,false)=>&[CORE_PCE_KEY,SCREEN_SIZE_KEY,SHADER_PCE_KEY],
             (Platform::Pce,false,true)=>&[CORE_PCE_KEY,SCREEN_SIZE_KEY,SHADER_PCE_KEY,BEZEL_PCE_KEY],
+            (Platform::Arcade,true,_)=>&[SHADER_NEOGEO_KEY],
+            (Platform::Arcade,false,_)=>&[SCREEN_SIZE_KEY,SHADER_NEOGEO_KEY],
+            (Platform::Atari2600,true,_)=>&[47],
+            (Platform::Atari2600,false,_)=>&[SCREEN_SIZE_KEY,47],
+            (Platform::Sega32x,true,_)=>&[49],
+            (Platform::Sega32x,false,_)=>&[SCREEN_SIZE_KEY,49],
             // No emulator rows: Android runs the game.
             (Platform::Android,_,_)=>&[],
         }

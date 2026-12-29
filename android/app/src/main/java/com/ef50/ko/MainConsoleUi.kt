@@ -19,6 +19,7 @@ import com.ef50.ko.input.ConsoleAction
 import com.ef50.ko.input.ConsoleKeyEngine
 import com.ef50.ko.input.KeyMapperOverlay
 import com.ef50.ko.input.KeyTrigger
+import com.ef50.ko.ui.AppStrings
 import com.ef50.ko.ui.CollectionsStore
 import com.ef50.ko.ui.ConsoleShellView
 import com.ef50.ko.ui.ConsoleStore
@@ -41,6 +42,7 @@ private val organizerWorker = Executors.newSingleThreadExecutor { r ->
 }
 
 internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
+    AppStrings.sync(this)
     ConsoleTheme.syncTheme(this)
     ConsoleTheme.syncScale(this)
     val shell = ConsoleShellView(
@@ -141,6 +143,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
             installUpdate()
         },
         onUpdateChannelChanged = { slotUpdater.clearCacheAndCheck() },
+        onOpenChannelRelease = { slotUpdater.openChannelLatestPage() },
         onOpenRa = { openRetroAchievementsAccount() },
         onShowCredits = {
             runCatching {
@@ -163,7 +166,8 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                         "• Genesis Plus GX, PicoDrive, Gearsystem (MD / SMS / GG)\n" +
                         "• Beetle PCE / PCE Fast, Beetle NGP, RACE (PCE / NGP)\n" +
                         "• Beetle WonderSwan, Handy, Beetle Lynx (WS / Lynx)\n" +
-                        "• FinalBurn Neo, Geolith, PokeMini, Fake-08\n\n" +
+                        "• FinalBurn Neo (Arcade / Neo Geo), Geolith, PokeMini, Fake-08\n" +
+                        "• Stella 2014 (Atari 2600), PicoDrive (MD / Sega 32X)\n\n" +
                         "ANDROID & KOTLIN LIBRARIES\n" +
                         "• Kotlin Standard Library & Android Open Source Project (AOSP)\n" +
                         "• AndroidX Core (androidx.core)\n" +

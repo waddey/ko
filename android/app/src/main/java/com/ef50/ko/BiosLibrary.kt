@@ -44,6 +44,19 @@ internal object BiosLibrary {
         // Universe BIOS, also FinalBurn Neo's), aes.zip (the AES, Geolith).
         Kind("neogeo.zip", NEOGEO_BIOS_MAX, Systems.NEOGEO, ::isZip),
         Kind("aes.zip", NEOGEO_BIOS_MAX, Systems.NEOGEO, ::isZip),
+        // Common Arcade BIOS sets for FinalBurn Neo (staged to BIOS/ when found in ROM folder).
+        Kind("pgm.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("qsound.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("qsound_hle.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("skns.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("decocass.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("isgsm.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("midssio.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("namcoc69.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("namcoc70.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("namcoc75.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("ym2608.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
+        Kind("bsmt2000.zip", NEOGEO_BIOS_MAX, Systems.ARCADE, ::isZip),
     )
 
     /** A Neo Geo BIOS set is a few MB (neogeo.zip with every Universe BIOS). */
@@ -77,6 +90,7 @@ internal object BiosLibrary {
         Systems.MD -> "Mega Drive"
         Systems.POKEMINI -> "Pokemon mini"
         Systems.NEOGEO -> "Neo Geo"
+        Systems.ARCADE -> "Arcade"
         else -> name
     }
 
@@ -119,7 +133,9 @@ internal object BiosLibrary {
      *  BIOS folder gave its own. True when it was written. */
     @Synchronized
     fun stageFromRomFolder(context: Context, uri: Uri, name: String): Boolean {
-        val kind = kindOf(name)?.takeIf { it.platform == Systems.NEOGEO } ?: return false
+        val kind = kindOf(name)?.takeIf {
+            it.platform == Systems.NEOGEO || it.platform == Systems.ARCADE
+        } ?: return false
         val owners = context.getSharedPreferences("local-bios-provenance", Context.MODE_PRIVATE)
         if (owners.getString(kind.name, null) != null) return false
         val bytes = context.contentResolver.openInputStream(uri)?.use { stream ->
