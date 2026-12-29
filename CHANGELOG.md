@@ -2,6 +2,10 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.10 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.1`) for daily play.
+- **Seamless Beta <-> Stable Channel Switching:** Ported `SlotUpdater.downloadChannelSwitch()` and `switchToChannelRelease()` from Stable `v1.4.1`. Switching **Stable -> Beta** from `v1.4.1` (`23`) installs `v1.5.0-beta.10` (`24`) in-place with one tap. Switching **Beta -> Stable** installs in-place when a newer Stable `versionCode` exists, or saves the verified Stable APK to `Downloads/ko-<version>-arm64.apk` with a guided **Export Settings Backup / Uninstall Beta Now** dialog.
+
 ## v1.5.0-beta.9 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Independent Filters & Blending for Arcade, Atari 2600 & Sega 32X:** Added dedicated `shader_arcade`/`shader_atari2600`/`shader_sega32x` and `blending_arcade`/`blending_atari2600`/`blending_sega32x` fields in Rust (previously aliased to Neo Geo, NES, and Mega Drive, which ignored Platform Display edits).

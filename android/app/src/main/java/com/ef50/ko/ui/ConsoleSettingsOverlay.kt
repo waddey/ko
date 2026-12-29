@@ -1574,9 +1574,9 @@ internal class ConsoleSettingsOverlay(
                         ConsoleTheme.accent,
                     )
                     com.ef50.ko.SlotUpdater.ON_NEWER_BETA -> listOf(
-                        "Latest Stable: v$updateAvailable",
-                        "You are on beta v$versionName · Auto-updates on next Stable, or press A to view v$updateAvailable",
-                        "STABLE",
+                        "Switch to Stable: v$updateAvailable",
+                        "On beta v$versionName · Select to download & switch to Stable",
+                        "SWITCH",
                         ConsoleTheme.warning,
                     )
                     com.ef50.ko.SlotUpdater.READY -> listOf("Install Update v$updateAvailable", "Downloaded & verified · select to install", "INSTALL", ConsoleTheme.success)

@@ -143,7 +143,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
             installUpdate()
         },
         onUpdateChannelChanged = { slotUpdater.clearCacheAndCheck() },
-        onOpenChannelRelease = { slotUpdater.openChannelLatestPage() },
+        onOpenChannelRelease = { switchToChannelRelease() },
         onOpenRa = { openRetroAchievementsAccount() },
         onShowCredits = {
             runCatching {

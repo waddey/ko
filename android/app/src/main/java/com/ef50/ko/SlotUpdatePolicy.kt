@@ -106,6 +106,10 @@ internal object SlotUpdatePolicy {
         if (isPre && !allowBeta) return false
         return newer(candidate, current)
     }
+
+    /** True when a verified channel-switch APK can replace the installed build in-place on Android. */
+    fun canInstallInPlace(installedVersionCode: Long, candidateVersionCode: Long): Boolean =
+        candidateVersionCode > installedVersionCode
 }
 
 // Main-thread handoff: a temporary loss of focus does not consume a verified

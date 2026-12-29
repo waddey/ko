@@ -67,3 +67,64 @@ internal fun MainActivity.maybeOpenUpdateInstaller() {
             Toast.LENGTH_LONG).show()
     }
 }
+
+internal fun MainActivity.switchToChannelRelease() {
+    if (nativeIsPlaying()) return
+    com.ef50.ko.ui.ConsoleStore.flush(this)
+    keyEngine.save()
+    SlotToast.makeText(this, "Downloading Stable release...", Toast.LENGTH_SHORT).show()
+    slotUpdater.downloadChannelSwitch { result ->
+        if (isDestroyed || isFinishing) return@downloadChannelSwitch
+        when (result) {
+            is SlotUpdater.ChannelSwitchResult.InPlaceReady -> {
+                if (!packageManager.canRequestPackageInstalls()) {
+                    pendingUpdateInstall.offer(result.apk)
+                    updateAfterPermission = true
+                    SlotToast.makeText(this, "Allow ko. to install updates.", Toast.LENGTH_LONG).show()
+                    nativeExternalBegin()
+                    returnFromSlotChild = true
+                    runCatching {
+                        startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:$packageName")))
+                    }
+                } else {
+                    pendingUpdateInstall.offer(result.apk)
+                    maybeOpenUpdateInstaller()
+                }
+            }
+            is SlotUpdater.ChannelSwitchResult.SavedForCleanSwitch -> {
+                showSwitchToStableDialog(result.version, result.savedDisplayPath, result.releasePage)
+            }
+            is SlotUpdater.ChannelSwitchResult.Failed -> {
+                SlotToast.makeText(this, result.message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+}
+
+private fun MainActivity.showSwitchToStableDialog(version: String, savedPath: String, releasePage: String) {
+    val dialog = SlotModalDialog(
+        this,
+        "SWITCH TO STABLE v$version",
+        "Verified APK saved to $savedPath.\n\n" +
+            "Android blocks direct downgrades from a newer Beta versionCode. " +
+            "Export a settings backup first, uninstall Beta, then open $savedPath in your file manager " +
+            "(or wait for the next Stable release to auto-switch in-place).",
+    )
+    dialog.addButton("Export Settings Backup") {
+        dialog.dismiss()
+        openBackupExportPicker()
+    }
+    dialog.addButton("Uninstall Beta Now") {
+        dialog.dismiss()
+        runCatching {
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")))
+        }
+    }
+    dialog.addButton("Open Release Page") {
+        dialog.dismiss()
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releasePage))) }
+    }
+    dialog.addButton("Wait for Next Stable") { dialog.dismiss() }
+    dialog.show()
+}
