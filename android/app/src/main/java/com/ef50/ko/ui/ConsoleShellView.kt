@@ -145,6 +145,7 @@ internal class ConsoleShellView(
     private val sectionTitle = TextView(context)
     private val scanBadge = TextView(context)
     private val artBadge = TextView(context)
+    private val statusTray = LinearLayout(context)
     private var artStatusText: String = ""
     private var artHideRun: Runnable? = null
     private var lastCoverRefreshAt: Long = 0L
@@ -255,7 +256,6 @@ internal class ConsoleShellView(
             gravity = Gravity.CENTER_VERTICAL
         }
         brandMark = ConsoleTheme.iconView(context, R.drawable.ic_slot_mark, 22, ConsoleTheme.accent)
-        topBar.addView(brandMark)
         sectionTitle.apply {
             text = "All Games"
             styleTitle(18f)
@@ -263,32 +263,31 @@ internal class ConsoleShellView(
             ellipsize = TextUtils.TruncateAt.END
             setPadding(dp(context, 9), 0, dp(context, 8), 0)
         }
-        topBar.addView(sectionTitle)
         countPill.apply {
             text = "0"
             styleLabel(10.5f, ConsoleTheme.inkSecondary, tabular = true)
             background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.border, 1f)
             setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3))
         }
-        topBar.addView(countPill)
-
-        scanBadge.apply {
-            visibility = View.GONE
-            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
-            background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
-            setPadding(dp(context, 10), dp(context, 3), dp(context, 10), dp(context, 3))
+        // Left cluster dynamically caps sectionTitle so countPill hugs it and right-side icons never clip.
+        val leftCluster = object : LinearLayout(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val avail = MeasureSpec.getSize(widthMeasureSpec)
+                val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+                brandMark.measure(unspecified, unspecified)
+                countPill.measure(unspecified, unspecified)
+                val reserved = brandMark.measuredWidth + countPill.measuredWidth + dp(context, 4)
+                sectionTitle.maxWidth = (avail - reserved).coerceAtLeast(dp(context, 48))
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            }
+        }.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        topBar.addView(scanBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 10) })
-
-        artBadge.apply {
-            visibility = View.GONE
-            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
-            background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
-            setPadding(dp(context, 10), dp(context, 3), dp(context, 10), dp(context, 3))
-        }
-        topBar.addView(artBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 8) })
-
-        topBar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        leftCluster.addView(brandMark)
+        leftCluster.addView(sectionTitle)
+        leftCluster.addView(countPill)
+        topBar.addView(leftCluster, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(context, 8) })
 
         // Quick Continue Last Game SVG button (36dp touch target)
         continueBtn = ConsoleTheme.iconView(context, R.drawable.ic_ui_play, 17, ConsoleTheme.inkSecondary).apply {
@@ -544,6 +543,37 @@ internal class ConsoleShellView(
         emptyBox.addView(emptyBtn, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(context, 16) })
         contentFrame.addView(emptyBox, LayoutParams(dp(context, 380), -2, Gravity.CENTER))
 
+        // Compact floating status tray inside contentFrame so scan/cover/update pills never clip topBar icons
+        // or sit above Settings / Action Sheet / Gameplay.
+        statusTray.apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            visibility = View.GONE
+            isClickable = false
+            isFocusable = false
+            elevation = ConsoleTheme.dpF(context, 6f)
+        }
+        scanBadge.apply {
+            visibility = View.GONE
+            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
+            background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
+            setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3))
+            elevation = ConsoleTheme.dpF(context, 4f)
+        }
+        artBadge.apply {
+            visibility = View.GONE
+            styleLabel(10.5f, ConsoleTheme.accent, tabular = true)
+            background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
+            setPadding(dp(context, 9), dp(context, 3), dp(context, 9), dp(context, 3))
+            elevation = ConsoleTheme.dpF(context, 4f)
+        }
+        statusTray.addView(scanBadge, LinearLayout.LayoutParams(-2, -2))
+        statusTray.addView(artBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(context, 6) })
+        contentFrame.addView(statusTray, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = dp(context, 10)
+            bottomMargin = dp(context, 10)
+        })
+
         root.addView(contentFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(context, 4) })
 
         // --- Bottom Dynamic SVG Legend Bar ---
@@ -665,9 +695,9 @@ internal class ConsoleShellView(
         countPill.setTextColor(ConsoleTheme.inkSecondary)
         countPill.background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.border, 1f)
         scanBadge.setTextColor(ConsoleTheme.accent)
-        scanBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+        scanBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
         artBadge.setTextColor(ConsoleTheme.accent)
-        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
         stripIndicator.background = ConsoleTheme.pillBg(context, ConsoleTheme.focusRing, ConsoleTheme.focusRing, 1f)
         val indShadow = ConsoleTheme.cardShadowColor(focused = true)
         stripIndicator.outlineSpotShadowColor = indShadow
@@ -1019,13 +1049,23 @@ internal class ConsoleShellView(
         applyFilter()
     }
 
+    private fun updateStatusTrayVisibility() {
+        statusTray.visibility =
+            if (scanBadge.visibility == View.VISIBLE || artBadge.visibility == View.VISIBLE) View.VISIBLE
+            else View.GONE
+    }
+
     fun setScanProgress(done: Int, total: Int) {
-        if (done <= 0 && total <= 0) {
-            scanBadge.visibility = View.GONE
-            return
+        post {
+            if (done <= 0 && total <= 0) {
+                scanBadge.visibility = View.GONE
+                updateStatusTrayVisibility()
+                return@post
+            }
+            scanBadge.visibility = View.VISIBLE
+            scanBadge.text = if (total > 0) "Scanning $done/$total" else "Found $done…"
+            updateStatusTrayVisibility()
         }
-        scanBadge.visibility = View.VISIBLE
-        scanBadge.text = if (total > 0) "Scanning $done/$total" else "Found $done…"
     }
 
     fun setArtworkProgress(checked: Int, total: Int, saved: Int, active: Boolean, added: Int = 0) {
@@ -1035,7 +1075,7 @@ internal class ConsoleShellView(
             if (active) {
                 artBadge.visibility = View.VISIBLE
                 artBadge.setTextColor(ConsoleTheme.accent)
-                artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.accentDim, ConsoleTheme.accent, 1f)
+                artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.accent, 1f)
                 if (total > 0) {
                     artBadge.text = "Covers $checked/$total"
                     artStatusText = "$checked / $total · $saved saved"
@@ -1044,6 +1084,7 @@ internal class ConsoleShellView(
                     artStatusText = "Checking catalog…"
                 }
                 settingsOverlay?.setArtworkStatus(artStatusText)
+                updateStatusTrayVisibility()
             } else {
                 when {
                     added > 0 -> {
@@ -1051,12 +1092,14 @@ internal class ConsoleShellView(
                         artBadge.visibility = View.VISIBLE
                         artBadge.text = "✓ $added $noun added"
                         artBadge.setTextColor(ConsoleTheme.success)
-                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.success, 1f)
+                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.success, 1f)
                         artStatusText = "Done · $added added"
                         settingsOverlay?.setArtworkStatus(artStatusText)
+                        updateStatusTrayVisibility()
                         val r = Runnable {
                             artHideRun = null
                             artBadge.visibility = View.GONE
+                            updateStatusTrayVisibility()
                         }
                         artHideRun = r
                         postDelayed(r, 3500L)
@@ -1065,12 +1108,14 @@ internal class ConsoleShellView(
                         artBadge.visibility = View.VISIBLE
                         artBadge.text = "Covers complete"
                         artBadge.setTextColor(ConsoleTheme.success)
-                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surface, ConsoleTheme.success, 1f)
+                        artBadge.background = ConsoleTheme.pillBg(context, ConsoleTheme.surfaceElevated, ConsoleTheme.success, 1f)
                         artStatusText = "Done · All checked ($checked/$total)"
                         settingsOverlay?.setArtworkStatus(artStatusText)
+                        updateStatusTrayVisibility()
                         val r = Runnable {
                             artHideRun = null
                             artBadge.visibility = View.GONE
+                            updateStatusTrayVisibility()
                         }
                         artHideRun = r
                         postDelayed(r, 2500L)
@@ -1079,6 +1124,7 @@ internal class ConsoleShellView(
                         artBadge.visibility = View.GONE
                         artStatusText = ""
                         settingsOverlay?.setArtworkStatus("")
+                        updateStatusTrayVisibility()
                     }
                 }
             }
@@ -1110,7 +1156,10 @@ internal class ConsoleShellView(
         updateStatusText = available
         if (status != com.ef50.ko.SlotUpdater.DOWNLOADING) {
             updateProgressPct = -1
-            if (scanBadge.text.startsWith("Updating")) scanBadge.visibility = View.GONE
+            if (scanBadge.text.startsWith("Updating")) {
+                scanBadge.visibility = View.GONE
+                updateStatusTrayVisibility()
+            }
         }
         settingsOverlay?.setUpdateStatus(status, available)
         if (status == com.ef50.ko.SlotUpdater.DOWNLOADING) {
@@ -1124,6 +1173,7 @@ internal class ConsoleShellView(
         if (updateStatusCode == com.ef50.ko.SlotUpdater.DOWNLOADING) {
             scanBadge.visibility = View.VISIBLE
             scanBadge.text = if (percent in 0..100) "Updating $percent%" else "Updating…"
+            updateStatusTrayVisibility()
         }
     }
 

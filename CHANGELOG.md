@@ -2,6 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.11 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.1`) for daily play.
+- **Fix Top Bar Icon Clipping:** Moved `scanBadge` ("Scanning X/Y"), `artBadge` ("Covers X/Y"), and the update progress badge out of the top status bar into a compact floating `statusTray` at the bottom-right corner of the game grid (`contentFrame`), and dynamically capped the section title width so Wi-Fi, Bluetooth, Battery, Clock, Search, and Settings icons never clip on any platform tab.
+- **Fix Stuck "Scanning" & "Covers" Badges:** Cleared `scanBadge` across every scan exit path (unchanged library, partial scan, error, OOM, and `finally` when `scansRunning == 0`), and cleared `artBadge` on early deferred/offline exits so finished scans never leave stale pills on screen.
+
 ## v1.5.0-beta.10 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.1`) for daily play.
 - **Seamless Beta <-> Stable Channel Switching:** Ported `SlotUpdater.downloadChannelSwitch()` and `switchToChannelRelease()` from Stable `v1.4.1`. Switching **Stable -> Beta** from `v1.4.1` (`23`) installs `v1.5.0-beta.10` (`24`) in-place with one tap. Switching **Beta -> Stable** installs in-place when a newer Stable `versionCode` exists, or saves the verified Stable APK to `Downloads/ko-<version>-arm64.apk` with a guided **Export Settings Backup / Uninstall Beta Now** dialog.

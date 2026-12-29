@@ -148,6 +148,8 @@ class V140BetaFeaturesTest {
         assertFalse(SlotUpdatePolicy.eligible("1.4.1", "1.5.0-beta.10", prerelease = true, allowBeta = false))
         assertTrue(SlotUpdatePolicy.canInstallInPlace(23, 24))
         assertFalse(SlotUpdatePolicy.canInstallInPlace(24, 23))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.10", "1.5.0-beta.11", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.11-arm64.apk", "1.5.0-beta.11"))
     }
 
     @Test

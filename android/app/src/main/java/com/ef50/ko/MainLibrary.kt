@@ -494,7 +494,7 @@ internal fun MainActivity.scanFolder(uri: Uri, quiet: Boolean = false, shown: Bo
     val serial = scanSerial.incrementAndGet()
     pendingLibraryIndex = null
     if (hasLibraryRefreshIndicator) libraryRefreshIndicator.hide()
-    if (shown) nativeSetShelfStatus(shelfScanning)
+    if (shown) nativeSetShelfStatus(shelfScanning) else consoleShell?.setScanProgress(0, 0)
     // Refresh Library over a shelf of carts: the scan shows top right in
     // the task rail; on an empty shelf the renderer draws it centred.
     val inRail = shown && shelfCarts > 0
@@ -536,6 +536,7 @@ internal fun MainActivity.scanFolder(uri: Uri, quiet: Boolean = false, shown: Bo
                     if (gone) { showRomFolderGone(uri); return@runOnUiThread }
                     if (shown) {
                         if (hasLibraryRefreshIndicator) libraryRefreshIndicator.hide()
+                        consoleShell?.setScanProgress(0, 0)
                         nativeSetShelfStatus(shelfNone)
                     }
                     if (!quiet) SlotToast.makeText(this,
@@ -556,6 +557,7 @@ internal fun MainActivity.scanFolder(uri: Uri, quiet: Boolean = false, shown: Bo
                 runOnUiThread {
                     if (!isDestroyed && scanSerial.get() == serial && shown) {
                         if (hasLibraryRefreshIndicator) libraryRefreshIndicator.hide()
+                        consoleShell?.setScanProgress(0, 0)
                         nativeSetShelfStatus(if (result.count == 0) shelfEmpty else shelfNone)
                         if (!quiet && !refreshArtwork) TaskPill.confirm("LIBRARY UP TO DATE")
                     }
@@ -582,6 +584,7 @@ internal fun MainActivity.scanFolder(uri: Uri, quiet: Boolean = false, shown: Bo
                 if (isDestroyed || scanSerial.get() != serial) return@runOnUiThread
                 if (shown) {
                     if (hasLibraryRefreshIndicator) libraryRefreshIndicator.hide()
+                    consoleShell?.setScanProgress(0, 0)
                     nativeSetShelfStatus(if (shelfCarts == 0) shelfReadError else shelfNone)
                 }
                 SlotToast.makeText(this, "ROM folder too big to read.",
@@ -595,6 +598,7 @@ internal fun MainActivity.scanFolder(uri: Uri, quiet: Boolean = false, shown: Bo
                 if (gone) showRomFolderGone(uri)
                 else if (shown) {
                     if (hasLibraryRefreshIndicator) libraryRefreshIndicator.hide()
+                    consoleShell?.setScanProgress(0, 0)
                     nativeSetShelfStatus(shelfReadError)
                 }
             }
@@ -602,6 +606,7 @@ internal fun MainActivity.scanFolder(uri: Uri, quiet: Boolean = false, shown: Bo
             // After the result above reached the UI thread.
             runOnUiThread {
                 if (scansRunning.decrementAndGet() == 0 && !isDestroyed) {
+                    consoleShell?.setScanProgress(0, 0)
                     addAfterScan?.let { addAfterScan = null; addDownloadedGames(it) }
                 }
             }
