@@ -2,6 +2,11 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.4.1 (29 December 2026, Stable)
+- **Upgraded Beta <-> Stable Channel Switching:** Added `SlotUpdater.downloadChannelSwitch()` and `switchToChannelRelease()` so switching between **Beta** and **Stable** verifies the target APK and installs it **in-place** whenever its `versionCode` is higher than installed (for example, `v1.5.0-beta.9` -> `v1.4.1` or `v1.4.1` -> `v1.5.0-beta.10`), and otherwise saves the verified APK to `Downloads/ko-<version>-arm64.apk` with a guided **Export Settings Backup / Uninstall Beta Now** dialog.
+- **VersionCode Alignment:** Bumped Stable `versionCode` to `23` (`1.4.1`) so users on `v1.5.0-beta.9` (`22`) can switch back to Stable in-place without losing any settings, saves, or keybinds.
+- **Clearer Beta Warning:** Updated the **Settings -> System -> Update Channel** Beta option description to note that beta pre-releases are experimental and some features may be broken.
+
 ## v1.4.0 (29 December 2026, Stable)
 - Ships the proven `v1.3.0` native runtime and 15 classic platforms (byte-for-byte identical `libslot_android.so` and `libfbneo_libretro.so`) for rock-solid game launching and clean OTA recovery from `v1.4.0-beta.1`.
 - Added **Mono** (high-contrast grayscale) and **Terminal** (phosphor green CRT) themes in **Settings → Display & UI**.

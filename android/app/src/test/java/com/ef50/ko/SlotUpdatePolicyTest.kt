@@ -131,4 +131,16 @@ class SlotUpdatePolicyTest {
         assertEquals(0, SlotUpdatePolicy.apkRank("ko-1.0.0-beta2-arm64.apk", "1.0.0-beta1"))
         assertEquals(0, SlotUpdatePolicy.apkRank("SHA256SUMS.txt", "1.0.0-beta1"))
     }
+
+    @Test fun channelSwitchInPlaceCheckAndV141Policy() {
+        assertTrue(SlotUpdatePolicy.canInstallInPlace(22, 23))
+        assertTrue(SlotUpdatePolicy.canInstallInPlace(23, 24))
+        assertFalse(SlotUpdatePolicy.canInstallInPlace(24, 23))
+        assertFalse(SlotUpdatePolicy.canInstallInPlace(23, 23))
+        assertTrue(SlotUpdatePolicy.eligible("1.4.0", "1.4.1", prerelease = false, allowBeta = false))
+        assertTrue(SlotUpdatePolicy.eligible("1.4.1", "1.5.0-beta.10", prerelease = true, allowBeta = true))
+        assertFalse(SlotUpdatePolicy.eligible("1.4.1", "1.5.0-beta.10", prerelease = true, allowBeta = false))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.4.1-arm64.apk", "1.4.1"))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.10-arm64.apk", "1.5.0-beta.10"))
+    }
 }

@@ -1,13 +1,16 @@
 package com.ef50.ko
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.FileProvider
 import org.json.JSONArray
@@ -83,6 +86,16 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
                 }
             } finally { connection.disconnect() }
         }
+    }
+
+    sealed class ChannelSwitchResult {
+        data class InPlaceReady(val version: String, val apk: File) : ChannelSwitchResult()
+        data class SavedForCleanSwitch(
+            val version: String,
+            val savedDisplayPath: String,
+            val releasePage: String,
+        ) : ChannelSwitchResult()
+        data class Failed(val message: String, val releasePage: String) : ChannelSwitchResult()
     }
 
     private data class Release(val version: String, val page: String, val apk: String, val sha: String)
@@ -457,17 +470,158 @@ internal class SlotUpdater(private val context: Context, private val notify: (In
         cached
     }
 
-    private fun validPackage(file: File): Boolean {
+    /**
+     * Downloads and verifies the latest release on the selected channel even when
+     * switching from a higher Beta version to a Stable release. Installs in-place
+     * whenever the candidate versionCode is higher than installed; otherwise saves
+     * the verified APK into public Downloads so the user can do a clean switch.
+     */
+    fun downloadChannelSwitch(onResult: (ChannelSwitchResult) -> Unit) {
+        val target = channelLatest ?: latest
+        if (target == null) {
+            Handler(Looper.getMainLooper()).post {
+                onResult(ChannelSwitchResult.Failed("No Stable release found yet. Check for Updates first.", RELEASES))
+            }
+            return
+        }
+        if (!running.compareAndSet(false, true)) return
+        publish(DOWNLOADING, target.version)
+        Handler(Looper.getMainLooper()).post { onProgress(0) }
+        worker.execute {
+            val destination = updateFile()
+            val partial = File(destination.parentFile, "slot-update-staging.apk")
+            var result: ChannelSwitchResult
+            try {
+                require(allowedAsset(target.apk))
+                require(destination.parentFile?.let { it.isDirectory || it.mkdirs() } == true)
+                partial.delete()
+                val conn = (URL(target.apk).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 20_000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "ko-update")
+                }
+                try {
+                    require(conn.responseCode == 200)
+                    require(conn.contentLengthLong < 0 || conn.contentLengthLong <= MAX_APK)
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    val total = conn.contentLengthLong
+                    var shown = -1
+                    var lastIndeterminateAt = 0L
+                    var count = 0L
+                    conn.inputStream.use { input ->
+                        FileOutputStream(partial).use { output ->
+                            val buf = ByteArray(32 * 1024)
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                count += n
+                                require(count <= MAX_APK)
+                                digest.update(buf, 0, n)
+                                output.write(buf, 0, n)
+                                if (total > 0) {
+                                    val percent = (count * 100 / total).toInt().coerceIn(0, 100)
+                                    if (percent != shown) {
+                                        shown = percent
+                                        Handler(Looper.getMainLooper()).post { onProgress(percent) }
+                                    }
+                                } else {
+                                    val nowMs = System.currentTimeMillis()
+                                    if (nowMs - lastIndeterminateAt >= 250L) {
+                                        lastIndeterminateAt = nowMs
+                                        Handler(Looper.getMainLooper()).post { onProgress(-1) }
+                                    }
+                                }
+                            }
+                            output.fd.sync()
+                        }
+                    }
+                    val computed = digest.digest().joinToString("") {
+                        "%02x".format(it.toInt() and 255)
+                    }
+                    require(count > 1024 && computed.equals(target.sha, true)) { "SHA-256 mismatch" }
+                } finally { conn.disconnect() }
+
+                val (sigOk, candidateCode) = inspectPackage(partial)
+                require(sigOk) { "APK package or signature mismatch" }
+                val installedCode = context.packageManager
+                    .getPackageInfo(context.packageName, 0).longVersionCode
+                result = if (SlotUpdatePolicy.canInstallInPlace(installedCode, candidateCode)) {
+                    android.system.Os.rename(partial.absolutePath, destination.absolutePath)
+                    latest = target
+                    verified = target
+                    publish(READY, target.version)
+                    ChannelSwitchResult.InPlaceReady(target.version, destination)
+                } else {
+                    val fileName = "ko-${target.version}-arm64.apk"
+                    saveVerifiedApkToDownloads(partial, fileName)
+                    partial.delete()
+                    publish(ON_NEWER_BETA, target.version)
+                    ChannelSwitchResult.SavedForCleanSwitch(
+                        version = target.version,
+                        savedDisplayPath = "Downloads/$fileName",
+                        releasePage = target.page,
+                    )
+                }
+            } catch (error: Exception) {
+                Log.w(TAG, "Channel switch download failed", error)
+                partial.delete()
+                publish(if (channelLatest != null) ON_NEWER_BETA else FAILED, target.version)
+                result = ChannelSwitchResult.Failed(
+                    message = error.message ?: "Download failed",
+                    releasePage = target.page,
+                )
+            } finally {
+                partial.delete()
+                running.set(false)
+            }
+            Handler(Looper.getMainLooper()).post { onResult(result) }
+        }
+    }
+
+    private fun saveVerifiedApkToDownloads(src: File, fileName: String) {
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+            put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.Downloads.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("Could not create file in Downloads")
+        try {
+            resolver.openOutputStream(uri)?.use { out ->
+                src.inputStream().use { input -> input.copyTo(out) }
+            } ?: error("Could not write to Downloads")
+            resolver.update(uri, ContentValues().apply {
+                put(MediaStore.Downloads.IS_PENDING, 0)
+            }, null, null)
+        } catch (e: Exception) {
+            runCatching { resolver.delete(uri, null, null) }
+            throw e
+        }
+    }
+
+    private fun inspectPackage(file: File): Pair<Boolean, Long> {
         val pm = context.packageManager
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
-        val downloaded = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return false
+        val downloaded = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return false to -1L
         val installed = pm.getPackageInfo(context.packageName, flags)
-        if (downloaded.packageName != context.packageName ||
-            downloaded.longVersionCode <= installed.longVersionCode) return false
-        val newSigners = downloaded.signingInfo?.apkContentsSigners ?: return false
-        val oldSigners = installed.signingInfo?.apkContentsSigners ?: return false
-        return oldSigners.isNotEmpty() && oldSigners.map { it.toByteArray().toList() }.toSet() ==
+        if (downloaded.packageName != context.packageName) return false to downloaded.longVersionCode
+        val newSigners = downloaded.signingInfo?.apkContentsSigners ?: return false to downloaded.longVersionCode
+        val oldSigners = installed.signingInfo?.apkContentsSigners ?: return false to downloaded.longVersionCode
+        val sigOk = oldSigners.isNotEmpty() &&
+            oldSigners.map { it.toByteArray().toList() }.toSet() ==
             newSigners.map { it.toByteArray().toList() }.toSet()
+        return sigOk to downloaded.longVersionCode
+    }
+
+    private fun validPackage(file: File): Boolean {
+        val (sigOk, downloadedCode) = inspectPackage(file)
+        if (!sigOk) return false
+        val installedCode = context.packageManager
+            .getPackageInfo(context.packageName, 0).longVersionCode
+        return SlotUpdatePolicy.canInstallInPlace(installedCode, downloadedCode)
     }
 
     fun startInstaller(file: File) {
