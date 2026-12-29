@@ -2,6 +2,12 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.7 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Check & Download Missing Cheats:** Tapping **Settings -> Library -> Check Cheats** now offers **Check & Download Missing** (fetches missing Arcade/Neo Geo `.ini` files from pinned `finalburnneo/FBNeo-cheats` into `BIOS/fbneo/cheats/` and missing console/handheld `.cht` files from `libretro/libretro-database` into `CustomCheats/` with 24h index caching and live progress) alongside **Check Local Only** (offline scan).
+- **In-Game Refresh Fallback:** Pressing **Refresh Cheats** (`X`) in the Pause Menu checks local cheats immediately and, if none are found, downloads missing cheats for that game in the background on `cheatWorker`.
+- **Fix Extra Bottom Padding:** Removed the `persistentTaskbarBottom` fallback heuristic that added `68px` bottom padding even after `WindowInsetsController` hid the Android navigation bar, restoring the bottom legend bar to the exact same edge height as Stable.
+
 ## v1.5.0-beta.6 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Backward & Forward Letter Jump:** Mapped **L2** to skip backward by starting letter, **R2** to skip forward by starting letter (wrapping both ways with group-start precision), and **SELECT** to open **Quick Search** (with automatic v2 -> v3 keymap migration that preserves custom non-L2 Search bindings).

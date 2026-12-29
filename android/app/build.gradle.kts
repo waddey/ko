@@ -14,8 +14,8 @@ android {
         minSdk = 31
         targetSdk = 32
         // Standalone ko. ARM64 build.
-        versionCode = 19
-        versionName = "1.5.0-beta.6"
+        versionCode = 20
+        versionName = "1.5.0-beta.7"
         ndk { abiFilters += listOf("arm64-v8a") }
         // slot.'s ScreenScraper developer credentials for the NES, Super
         // Nintendo and Mega Drive labels, from GitHub secrets at build time

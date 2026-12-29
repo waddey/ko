@@ -62,7 +62,7 @@ internal class ConsoleSettingsOverlay(
     private val onExportBackup: () -> Unit = {},
     private val onImportBackup: () -> Unit = {},
     private val onFetchCovers: () -> Unit = {},
-    private val onCheckCheats: ((onDone: (String) -> Unit) -> Unit) = { _ -> },
+    private val onCheckCheats: ((downloadMissing: Boolean, onProgress: (String) -> Unit, onDone: (String) -> Unit) -> Unit) = { _, _, _ -> },
     private val onResetPlaytime: () -> Unit = {},
     private val onCreateCollection: () -> Unit = {},
     private val onManageAllCollections: () -> Unit = {},
@@ -674,15 +674,45 @@ internal class ConsoleSettingsOverlay(
                 })
                 rightRows.add(SettingRow(
                     title = AppStrings.t("set_check_cheats"),
-                    subtitle = cheatsStatus.ifEmpty { "Re-scan cheats after updating ROMs or CustomCheats" },
-                    value = if (cheatsStatus.isNotEmpty()) "DONE" else "CHECK",
-                    valueColor = if (cheatsStatus.isNotEmpty()) ConsoleTheme.success else ConsoleTheme.accent,
+                    subtitle = cheatsStatus.ifEmpty { "Scan local packs or download missing cheats online" },
+                    value = when {
+                        cheatsStatus.startsWith("Downloading") || cheatsStatus.startsWith("Checking") -> "WORKING"
+                        cheatsStatus.isNotEmpty() -> "DONE"
+                        else -> "CHECK"
+                    },
+                    valueColor = if (cheatsStatus.isNotEmpty() && !cheatsStatus.startsWith("Downloading") && !cheatsStatus.startsWith("Checking")) {
+                        ConsoleTheme.success
+                    } else {
+                        ConsoleTheme.accent
+                    },
                 ) {
-                    note("Checking cheats...")
-                    onCheckCheats { msg ->
-                        cheatsStatus = msg
-                        note(msg)
+                    val opts = listOf(
+                        PickerOption(
+                            "Check & Download Missing",
+                            "Scan library and fetch missing FBNeo & libretro cheats online",
+                        ),
+                        PickerOption(
+                            "Check Local Only",
+                            "Re-scan built-in packs, FBNeo .ini, and CustomCheats offline",
+                        ),
+                    )
+                    openChoicePicker(AppStrings.t("set_check_cheats"), "Choose scan mode", opts, 0) { idx ->
+                        val downloadMissing = idx == 0
+                        cheatsStatus = if (downloadMissing) "Checking library cheats..." else "Checking local cheats..."
+                        note(cheatsStatus)
                         rebuildRight()
+                        onCheckCheats(
+                            downloadMissing,
+                            { progress ->
+                                cheatsStatus = progress
+                                rebuildRight()
+                            },
+                            { msg ->
+                                cheatsStatus = msg
+                                note(msg)
+                                rebuildRight()
+                            },
+                        )
                     }
                 })
                 rightRows.add(SettingRow("New Custom Collection", "Create a playlist tab (Kids Picks, RPGs, Multiplayer…)", "CREATE", ConsoleTheme.accent) {

@@ -1,24 +1,21 @@
-## ko. v1.5.0-beta.6 (Beta, `com.ef50.ko`)
+## ko. v1.5.0-beta.7 (Beta, `com.ef50.ko`)
 
 > **Beta Notice:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use the **Stable** channel (`v1.4.0`) for reliable daily play.
 
-Improves home-screen browsing ergonomics, Arcade default display scaling, Android 14 immersive bar handling, and adds configurable screen dim/off timers.
+Adds online downloading of missing cheats directly from **Check Cheats** and fixes the extra bottom padding on the home-screen legend bar.
 
-### What's New
-- **Backward & Forward Letter Jump (`L2` / `R2`) + Search (`SELECT`):**
-  - **L2** skips backward to the previous letter group and **R2** skips forward to the next letter group (wrapping cleanly across A-Z and `#`).
-  - **SELECT** opens **Quick Search** on the home screen (Settings search still accepts both `SELECT` and `L2`).
-  - Existing v2 keymaps automatically migrate default `L2` Search to `SELECT` + `L2` Previous Letter while keeping custom non-L2 Search bindings.
-- **Arcade Full Screen Height by Default:** Fixed `VideoMode::at_launch()` and `mode_choices()` so FinalBurn Neo Arcade games no longer collapse `Original Ratio` into `Integer` using placeholder `320x224` dimensions. Arcade games now start at full screen height by default, with `Integer`, `Original Ratio`, and `Stretch` all available in the Pause Menu.
-- **Fixed Bottom Android Navigation Bar Overlap:** Replaced deprecated `systemUiVisibility` calls with Android `WindowInsetsController` immersive mode (re-applied on resume, focus gain, and keyboard/dialog dismissal with a 2s auto-hide after transient swipes). On Android 14 / GammaOS devices where a persistent 3-button taskbar remains drawn over Home despite immersive requests, `ko.` automatically applies matching bottom safe-area inset padding so the legend bar and menus sit cleanly above it.
-- **Screen Dim & Screen Off Timers (`Settings -> Display & UI`):**
-  - **Screen Dim Timer:** `Off`, `30s`, **`1m` (default)**, `2m`, `5m`, `10m`. Smoothly dims after inactivity; any key or touch restores brightness immediately.
-  - **Screen Off Timer:** `Off`, `2m`, `5m`, **`10m` (default)**, `15m`, `30m`. Safely pauses running gameplay, clears `FLAG_KEEP_SCREEN_ON`, and shows a pure black veil so OLED/LCD panels go dark even when Android's system timeout is longer. The first tap/button press wakes cleanly without accidentally launching a game.
-  - Fixed stuck `FLAG_KEEP_SCREEN_ON` after exiting a game to the home screen.
-  - Translated across all 10 supported languages.
+### What's New & Fixed
+- **Check & Download Missing Cheats (`Settings -> Library -> Check Cheats`):**
+  - Choose **Check & Download Missing** to scan your library and download missing cheats with live progress (`Downloading cheats X/Y`), or **Check Local Only** for an offline scan.
+  - Downloads Arcade & Neo Geo `.ini` files from `finalburnneo/FBNeo-cheats` (pinned commit) into `BIOS/fbneo/cheats/`, and console/handheld `.cht` files (including Sega 32X) from `libretro/libretro-database` into `CustomCheats/` with 24-hour directory index caching.
+  - **Pause Menu Refresh Cheats (`X`):** Checks local cheats first; if none are found for the running game, downloads missing cheats in the background automatically.
+- **Bottom Legend Bar Height:** Removed the `persistentTaskbarBottom` fallback (`getInsetsIgnoringVisibility(navigationBars())`) from `v1.5.0-beta.6`, which added `68px` of extra empty space even when `WindowInsetsController` successfully hid the bottom navigation bar. Now `ko.` uses only the visible `navigationBars()` inset while keeping API 31+ `WindowInsetsController` immersive mode and the 2s debounced re-hide.
 
-### Includes All `v1.5.0-beta.5` Fixes
-- Fixed FBNeo false Arcade unlisting (`retro_serialize_size() == 0` check), Language truncation (`System (EN)`), Check/Refresh Cheats, live Pause Menu Cheats, Screen Size, and Save State Slot 1 clipping fix.
+### Includes All `v1.5.0-beta.6` Features
+- **L2 / R2** backward/forward A-Z letter jumping and **SELECT** Quick Search (v2 -> v3 keymap migration).
+- **Arcade** full screen height default (`VideoMode::Aspect` kept distinct from `Integer`).
+- **Screen Dim Timer** (default **1m**) and **Screen Off Timer** (default **10m**) in **Settings -> Display & UI** across all 10 languages.
+- All `v1.5.0-beta.5` fixes (FBNeo false Arcade unlisting fix, Language label fix, Slot 1 fix).
 
 ### Credits
-Built by **waddey** (GPL-3.0-or-later). Credits to **Baggio94** (`slot-for-android`), **Brandon Kowalski** (original `slot.`), **Markus (MarkusMaribu)** (original artwork), **Libretro Team**, **FinalBurn Neo**, **Stella 2014**, **PicoDrive**, **Libretro Thumbnails**, **RetroAchievements / rcheevos**, and **Kotlin / AOSP**.
+Built by **waddey** (GPL-3.0-or-later). Credits to **Baggio94** (`slot-for-android`), **Brandon Kowalski** (original `slot.`), **Markus (MarkusMaribu)** (original artwork), **Libretro Team**, **Libretro Database**, **FinalBurn Neo**, **FBNeo-cheats**, **Stella 2014**, **PicoDrive**, **Libretro Thumbnails**, **RetroAchievements / rcheevos**, and **Kotlin / AOSP**.

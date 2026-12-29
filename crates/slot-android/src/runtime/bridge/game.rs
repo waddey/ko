@@ -355,6 +355,26 @@ pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeScanLibraryCheats(
 }
 
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeMissingCheatsJson(
+    env: JNIEnv<'_>, _this: JObject<'_>,
+) -> jstring {
+    let storage = PATHS.lock().unwrap_or_else(|e| e.into_inner())
+        .as_ref().map(|(root, _)| root.clone());
+    let entries = LIBRARY.lock().unwrap_or_else(|e| e.into_inner()).entries.clone();
+    let payload = match (storage, entries) {
+        (Some(storage), Some(entries)) => {
+            let items: Vec<serde_json::Value> = crate::cheats::missing_library_cheats(&storage, &entries)
+                .into_iter()
+                .map(|(p, stem, set)| serde_json::json!({ "p": p, "stem": stem, "set": set }))
+                .collect();
+            serde_json::Value::Array(items).to_string()
+        }
+        _ => "[]".to_string(),
+    };
+    env.new_string(payload).map_or(std::ptr::null_mut(), |s| s.into_raw())
+}
+
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_ef50_ko_MainActivity_nativeTakeUnlistedGame(
     env: JNIEnv<'_>, _this: JObject<'_>,
 ) -> jstring {

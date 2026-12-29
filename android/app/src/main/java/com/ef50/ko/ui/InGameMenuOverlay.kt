@@ -713,6 +713,15 @@ internal class InGameMenuOverlay(
         renderCheats()
     }
 
+    fun applyRefreshedCheats(loaded: List<CheatSource>) {
+        if (!showingCheats) return
+        cheatsLoading = false
+        cheatSources = loaded
+        cheatSourceIdx = cheatSourceIdx.coerceIn(0, (loaded.size - 1).coerceAtLeast(0))
+        cheatSelected = 0
+        renderCheats()
+    }
+
     private fun refreshCheatsList() {
         val loader = onRefreshCheats ?: onLoadCheats ?: return
         cheatsLoading = true

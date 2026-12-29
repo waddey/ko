@@ -81,7 +81,7 @@ internal class ConsoleShellView(
     private val onExportBackup: () -> Unit = {},
     private val onImportBackup: () -> Unit = {},
     private val onFetchCovers: () -> Unit = {},
-    private val onCheckCheats: ((onDone: (String) -> Unit) -> Unit) = { _ -> },
+    private val onCheckCheats: ((downloadMissing: Boolean, onProgress: (String) -> Unit, onDone: (String) -> Unit) -> Unit) = { _, _, _ -> },
     private val onResetPlaytime: () -> Unit = {},
     private val onManageCollections: (uri: String, title: String, onDone: () -> Unit) -> Unit = { _, _, done -> done() },
     private val onCreateCollection: (onDone: () -> Unit) -> Unit = { done -> done() },

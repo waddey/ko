@@ -268,14 +268,17 @@ pub fn clear_fbneo_none_markers(system_dir: &Path, set: Option<&str>) {
     }
 }
 
-/// Fast library-wide cheat availability check without reading ROM files.
+/// Fast library-wide cheat availability analysis without reading ROM files.
 /// Decompresses each built-in `.cht.z` pack and the FBNeo pack at most once
 /// and clears stale FBNeo `.none-*` markers.
-pub fn scan_library_cheat_count(
+/// Returns `(matched, total, missing)` where each missing item is
+/// `(platform_dir_name, rom_stem, fbneo_set_name)`.
+pub fn analyze_library_cheats(
     storage: &Path,
     entries: &[crate::library::RomEntry],
-) -> (usize, usize) {
+) -> (usize, usize, Vec<(String, String, String)>) {
     use std::collections::{HashMap, HashSet};
+    let bios_cheats = storage.join("BIOS").join("fbneo").join("cheats");
     clear_fbneo_none_markers(&storage.join("BIOS"), None);
 
     let mut pack_cache: HashMap<usize, (HashSet<String>, HashSet<String>)> = HashMap::new();
@@ -297,6 +300,8 @@ pub fn scan_library_cheat_count(
 
     let mut matched = 0usize;
     let mut total = 0usize;
+    let mut missing: Vec<(String, String, String)> = Vec::new();
+    let mut seen_missing: HashSet<(String, String, String)> = HashSet::new();
     for entry in entries {
         let Some(platform) = Platform::parse(&entry.platform) else { continue };
         if platform == Platform::Android { continue; }
@@ -320,8 +325,27 @@ pub fn scan_library_cheat_count(
             } else {
                 stem.to_ascii_lowercase()
             };
-            if get_fbneo_sets(&mut fbneo_sets).contains(&set_name) {
+            let has_local_ini = bios_cheats.join(format!("{set_name}.ini")).is_file();
+            if has_local_ini || get_fbneo_sets(&mut fbneo_sets).contains(&set_name) {
                 matched += 1;
+            } else {
+                let key = (platform.dir_name().to_owned(), stem.to_owned(), set_name);
+                if seen_missing.insert(key.clone()) {
+                    missing.push(key);
+                }
+            }
+            continue;
+        }
+        if matches!(
+            platform,
+            Platform::Ngp | Platform::Lynx | Platform::Pokemini | Platform::Pico8 | Platform::Atari2600
+        ) {
+            continue;
+        }
+        if platform == Platform::Sega32x {
+            let key = (platform.dir_name().to_owned(), stem.to_owned(), String::new());
+            if seen_missing.insert(key.clone()) {
+                missing.push(key);
             }
             continue;
         }
@@ -346,9 +370,30 @@ pub fn scan_library_cheat_count(
         let bare = title(stem);
         if stems.contains(&safe) || (!bare.is_empty() && titles.contains(&bare)) {
             matched += 1;
+        } else {
+            let key = (platform.dir_name().to_owned(), stem.to_owned(), String::new());
+            if seen_missing.insert(key.clone()) {
+                missing.push(key);
+            }
         }
     }
+    (matched, total, missing)
+}
+
+pub fn scan_library_cheat_count(
+    storage: &Path,
+    entries: &[crate::library::RomEntry],
+) -> (usize, usize) {
+    let (matched, total, _) = analyze_library_cheats(storage, entries);
     (matched, total)
+}
+
+pub fn missing_library_cheats(
+    storage: &Path,
+    entries: &[crate::library::RomEntry],
+) -> Vec<(String, String, String)> {
+    let (_, _, missing) = analyze_library_cheats(storage, entries);
+    missing
 }
 
 /// The player's own cheat file for a game (slot. 2.5): put in the slot.

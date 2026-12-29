@@ -197,15 +197,46 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
             requestArtworkRefresh()
             SlotToast.makeText(this, "Fetching missing cover art in background…", Toast.LENGTH_SHORT).show()
         },
-        onCheckCheats = { onDone ->
-            organizerWorker.execute {
-                val res = runCatching { nativeScanLibraryCheats() }.getOrDefault("0/0")
-                val parts = res.split('/')
-                val matched = parts.getOrNull(0)?.toIntOrNull() ?: 0
-                val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
-                val msg = "$matched of $total games have cheats ready"
-                runOnUiThread {
-                    if (!isDestroyed) onDone(msg)
+        onCheckCheats = { downloadMissing, onProgress, onDone ->
+            if (!cheatDownloadRunning.compareAndSet(false, true)) {
+                SlotToast.makeText(this, "Cheat check already running", Toast.LENGTH_SHORT).show()
+                return@ConsoleShellView
+            }
+            cheatWorker.execute {
+                try {
+                    if (!downloadMissing) {
+                        val res = runCatching { nativeScanLibraryCheats() }.getOrDefault("0/0")
+                        val parts = res.split('/')
+                        val matched = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                        val msg = "$matched of $total games have cheats ready"
+                        runOnUiThread { if (!isDestroyed) onDone(msg) }
+                    } else {
+                        runOnUiThread { if (!isDestroyed) onProgress("Checking library cheats...") }
+                        val missingJson = runCatching { nativeMissingCheatsJson() }.getOrDefault("[]")
+                        val summary = CheatDownloader.downloadMissing(
+                            filesDir = filesDir,
+                            cacheDir = cacheDir,
+                            missingJson = missingJson,
+                            isCancelled = { isDestroyed },
+                        ) { checked, total, saved ->
+                            runOnUiThread {
+                                if (!isDestroyed) onProgress("Downloading cheats $checked/$total ($saved saved)")
+                            }
+                        }
+                        val res = runCatching { nativeScanLibraryCheats() }.getOrDefault("0/0")
+                        val parts = res.split('/')
+                        val matched = parts.getOrNull(0)?.toIntOrNull() ?: 0
+                        val total = parts.getOrNull(1)?.toIntOrNull() ?: 0
+                        val msg = if (summary.checked == 0) {
+                            "All $matched of $total supported games already have cheats"
+                        } else {
+                            "Downloaded ${summary.downloaded} · $matched of $total ready"
+                        }
+                        runOnUiThread { if (!isDestroyed) onDone(msg) }
+                    }
+                } finally {
+                    cheatDownloadRunning.set(false)
                 }
             }
         },
@@ -1629,6 +1660,48 @@ internal fun MainActivity.showInGameMenu() {
                 val sources = parseCheatsJson(runCatching { nativeRefreshCheatsJson() }.getOrDefault(""))
                 runOnUiThread {
                     if (!isDestroyed) onDone(sources)
+                }
+                if (sources.isEmpty()) {
+                    val plat = activeGamePlatform
+                    val entry = activeGameEntry
+                    val title = activeGameTitle
+                    if (!plat.isNullOrBlank()) {
+                        val platDir = Systems.row(plat)?.platform ?: plat
+                        val stem = entry?.filename?.substringBeforeLast('.')?.ifBlank { title } ?: title
+                        val neoSet = entry?.neoSet?.ifBlank { stem } ?: stem
+                        cheatWorker.execute {
+                            val ok = runCatching {
+                                CheatDownloader.downloadSingleGame(filesDir, cacheDir, platDir, stem, neoSet)
+                            }.getOrDefault(false)
+                            if (ok && !isDestroyed) {
+                                if (platDir == Systems.ARCADE || platDir == Systems.NEOGEO) {
+                                    runOnUiThread {
+                                        if (!isDestroyed) {
+                                            SlotToast.makeText(
+                                                this,
+                                                "Downloaded cheats for $title (restart game to load)",
+                                                Toast.LENGTH_LONG,
+                                            ).show()
+                                        }
+                                    }
+                                } else {
+                                    val refreshed = parseCheatsJson(
+                                        runCatching { nativeRefreshCheatsJson() }.getOrDefault("")
+                                    )
+                                    runOnUiThread {
+                                        if (!isDestroyed) {
+                                            inGameMenu?.applyRefreshedCheats(refreshed)
+                                            SlotToast.makeText(
+                                                this,
+                                                "Downloaded cheats for $title",
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         },

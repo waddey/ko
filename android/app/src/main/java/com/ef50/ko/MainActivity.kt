@@ -205,6 +205,7 @@ open class MainActivity : Activity() {
     external fun nativeListCheatsJson(): String
     external fun nativeRefreshCheatsJson(): String
     external fun nativeScanLibraryCheats(): String
+    external fun nativeMissingCheatsJson(): String
     external fun nativeTakeUnlistedGame(): String?
     external fun nativeToggleCheat(desc: String, code: String): Boolean
     external fun nativeClearCheats()
@@ -1006,6 +1007,10 @@ open class MainActivity : Activity() {
     }
 
     internal val scanSerial = AtomicInteger()
+    internal val cheatDownloadRunning = AtomicBoolean(false)
+    internal val cheatWorker = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "ko-cheats").apply { isDaemon = true }
+    }
     internal var lastStatusPoll: Long = -15000L
     // Fixed native shelf states mirror SHELF_STATUS_TEXT in runtime.rs.
     internal val shelfNone = 0
@@ -1368,22 +1373,7 @@ open class MainActivity : Activity() {
         )
         immersive()
         window.decorView.setOnApplyWindowInsetsListener { v, insets ->
-            val visibleNavBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
-            val persistentTaskbarBottom = if (visibleNavBottom == 0) {
-                val navIgnoring = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
-                if (navIgnoring > 0) {
-                    val gammaTaskbar = runCatching {
-                        android.provider.Settings.Secure.getInt(contentResolver, "gamma_taskbar_phone_active", 0)
-                    }.getOrDefault(0) == 1
-                    val navMode = runCatching {
-                        android.provider.Settings.Secure.getInt(contentResolver, "navigation_mode", 2)
-                    }.getOrDefault(2)
-                    if (gammaTaskbar || (Build.VERSION.SDK_INT >= 34 && SlotHome.runningAsHome && navMode == 0)) {
-                        navIgnoring
-                    } else 0
-                } else 0
-            } else 0
-            val navBottom = maxOf(visibleNavBottom, persistentTaskbarBottom)
+            val navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
             lastVisibleNavBottom = navBottom
             consoleShell?.applySystemBottomInset(navBottom)
             inGameMenu?.setPadding(0, 0, 0, navBottom)
@@ -1978,6 +1968,7 @@ open class MainActivity : Activity() {
         // A save's copy under way finishes: never cut in the middle.
         saveExports.shutdown()
         romWarmWorker.shutdownNow()
+        cheatWorker.shutdownNow()
         autoLabelsWorker.shutdownNow()
         androidGamesWorker.shutdownNow()
         slotUpdater.onStatusChange = null

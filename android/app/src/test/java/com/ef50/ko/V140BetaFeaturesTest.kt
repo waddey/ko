@@ -136,6 +136,8 @@ class V140BetaFeaturesTest {
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.5-arm64.apk", "1.5.0-beta.5"))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.5", "1.5.0-beta.6", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.6-arm64.apk", "1.5.0-beta.6"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.6", "1.5.0-beta.7", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.7-arm64.apk", "1.5.0-beta.7"))
     }
 
     @Test
@@ -197,5 +199,27 @@ class V140BetaFeaturesTest {
         )
         assertEquals(listOf("k:${android.view.KeyEvent.KEYCODE_BUTTON_Y}"), engineCustom.globalTriggers(ConsoleAction.SEARCH))
         assertTrue(engineCustom.globalTriggers(ConsoleAction.LETTER_JUMP_PREV).contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_L2}"))
+    }
+
+    @Test
+    fun cheatDownloaderMatchingAndValidation() {
+        assertTrue(CheatDownloader.isValidFbNeoIni("cheat \"Infinite Credits\"\ndefault 0\n0 \"Disabled\""))
+        assertFalse(CheatDownloader.isValidFbNeoIni("404: Not Found"))
+        assertFalse(CheatDownloader.isValidFbNeoIni("<html><body>Error</body></html>"))
+
+        assertTrue(CheatDownloader.hasUsableRetroArchCheats("cheat0_desc = \"Ammo\"\ncheat0_code = \"DAHA-AADY\""))
+        assertFalse(CheatDownloader.hasUsableRetroArchCheats("cheat0_desc = \"RAM\"\ncheat0_code = \"\"\ncheat0_handler = \"1\""))
+
+        assertEquals("Tom _ Jerry_ Chase", CheatDownloader.fileSafe("Tom & Jerry: Chase"))
+
+        val remote = listOf(
+            "Doom (Europe).cht",
+            "Doom (Japan).cht",
+            "Doom (USA) (Rumbles).cht",
+            "Doom (USA) (Action Replay).cht",
+            "Doom (World) (diff).cht",
+        )
+        assertEquals("Doom (USA) (Action Replay).cht", CheatDownloader.matchLibretroFile("Doom (USA)", remote))
+        assertEquals("Doom (USA) (Action Replay).cht", CheatDownloader.matchLibretroFile("Doom", remote))
     }
 }
