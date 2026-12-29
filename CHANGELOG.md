@@ -2,6 +2,18 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.2 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Pause Menu Screen Size:** Added **Screen Size** (`INTEGER` / `ORIGINAL` / `STRETCH`) right above **Screen Brightness** in the in-game pause menu, synced live with the GL thread and saved per game (`Config/video_mode.ini`), including Stretch support for GBA and all 10 UI languages.
+- **Pause Menu Scrolling:** Wrapped pause menu items in a bounded `ScrollView` with smooth focus tracking so rows never clip on `1280×960` or smaller screens.
+- **Arcade (FBNeo) Romset & BIOS Fixes:**
+  - Lowercases the FBNeo ROM alias stem (`rom_stem.to_ascii_lowercase()`) so uppercase/mixed-case arcade zip names (like `SF2.zip`) match FBNeo drivers on Android's case-sensitive filesystem.
+  - Expands and synchronizes `ARCADE_BIOS_SETS` in `Systems.kt` and `BiosLibrary.kt` (`namco50`..`namco62`, `taitocchip`, `nmk004`, `acpsx`, `stvbios`, `neocd`, `neocdz`, `coleco`, `msx`, `channelf`, `spec128k`, `fdsbios`, `playch10`, `vsbios`, `nss`, `megaplay`, `megatech`, and more).
+  - Mirrors staged `.zip` BIOS archives from `BIOS/` into `BIOS/fbneo/` with lowercase symlinks so drivers checking either path find them.
+  - Forces `fbneo-neogeo-mode = DIPSWITCH` for non-NeoGeo Arcade sets and sets `fbneo-samplerate = 48000` explicitly.
+- **Beta Channel Warning:** Updated the **Settings → System → Update Channel** descriptions to warn that Beta pre-releases are experimental and may have broken functions or games.
+- **Arcade Compatibility Note:** FBNeo requires **Non-Merged FBNeo romsets** with MAME shortnames (e.g., `sf2.zip`). MAME-only 3D/CHD games, human-readable filenames, or Split clones missing their parent ROM inside the zip will still show `Romset is unknown` or `Failed initializing driver`.
+
 ## v1.5.0-beta.1 (29 December 2026, Beta Channel)
 - **Fix:** Resolved the `v1.4.0-beta.1` game launch black screen by updating `crates/slot-ui/src/themes.rs` (`shelves: [Mosaic; MOSAIC_KEYS.len()]` + fallbacks for `ARCADE`, `ATARI2600`, and `SEGA32X`) so all 5 built-in themes parse cleanly.
 - Carries **Arcade (FinalBurn Neo full core)**, **Atari 2600 (Stella 2014)**, and **Sega 32X (PicoDrive)** on top of `v1.4.0` (**Mono** & **Terminal** themes, **Language** switcher, upgraded **Stable / Beta** channel switcher).

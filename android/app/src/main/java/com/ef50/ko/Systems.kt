@@ -37,8 +37,12 @@ internal object Systems {
     val NEOGEO_BIOS_SETS = setOf("neogeo", "aes", "neocdz", "neocd")
     val ARCADE_BIOS_SETS = NEOGEO_BIOS_SETS + setOf(
         "pgm", "qsound", "qsound_hle", "skns", "decocass", "isgsm",
-        "midssio", "namcoc69", "namcoc70", "namcoc75", "ym2608",
-        "bubsys", "cchip", "taitofx1", "hng64", "konamigx", "bsmt2000",
+        "midssio", "namcoc69", "namcoc70", "namcoc75",
+        "namco50", "namco51", "namco52", "namco53", "namco54", "namco62",
+        "ym2608", "bubsys", "cchip", "taitocchip", "taitofx1",
+        "hng64", "konamigx", "bsmt2000", "nmk004", "acpsx", "stvbios",
+        "coleco", "msx", "channelf", "spec128k", "fdsbios",
+        "playch10", "vsbios", "nss", "megaplay", "megatech",
     )
     fun isNeoGeoBios(filename: String): Boolean =
         filename.substringBeforeLast('.').lowercase(Locale.ROOT) in NEOGEO_BIOS_SETS &&

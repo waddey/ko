@@ -327,6 +327,11 @@ impl Engine {
                     };
                     let ScreenReady { mode, source, frame, square, view, intro } = ready;
                     self.video_mode = mode;
+                    ACTIVE_VIDEO_MODE.store(match mode {
+                        VideoMode::Actual => 0,
+                        VideoMode::Aspect => 1,
+                        VideoMode::Stretch => 2,
+                    }, Ordering::Release);
                     let reported = self.game.as_ref().map_or((0, 0), GameSession::frame_size);
                     crate::log_info(&format!("Screen size {:?} ({source}) for {platform:?}: core {}x{}, chosen for {}x{}, square {square}, panel {}x{}",
                         self.video_mode, reported.0, reported.1, frame.0, frame.1, panel_size().0, panel_size().1));

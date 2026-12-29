@@ -198,6 +198,8 @@ open class MainActivity : Activity() {
     external fun nativeGameReady(uri: String, path: String)
     external fun nativeGameError(uri: String, message: String)
     external fun nativeExitGame()
+    external fun nativeGetVideoMode(): Int
+    external fun nativeSetVideoMode(mode: Int)
     external fun nativeSuspend()
     external fun nativePresentationResume()
     external fun nativeMenuPalette(): Long

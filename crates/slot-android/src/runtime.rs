@@ -165,6 +165,8 @@ enum Input {
     ShareSaveChoice(i32),
     /// Direct launch from the Kotlin console UI (skips cartridge animation).
     DirectLaunch { uri: String, fresh: bool },
+    /// Live video mode switch from the Kotlin pause menu (0=Actual, 1=Aspect, 2=Stretch).
+    SetVideoMode(u8),
 }
 
 static INPUT: Mutex<VecDeque<Input>> = Mutex::new(VecDeque::new());
@@ -184,6 +186,7 @@ pub(crate) static LOW_RAM_OPTIONS: std::sync::atomic::AtomicU32 = std::sync::ato
 /// User emulation preferences synced from Kotlin Settings.
 pub(crate) static USER_SHOW_FPS: AtomicBool = AtomicBool::new(false);
 pub(crate) static USER_FF_SPEED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub(crate) static ACTIVE_VIDEO_MODE: AtomicU8 = AtomicU8::new(0);
 pub(crate) static ANALOG_LEFT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_LEFT_Y: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
 pub(crate) static ANALOG_RIGHT_X: std::sync::atomic::AtomicI16 = std::sync::atomic::AtomicI16::new(0);
@@ -2697,6 +2700,14 @@ impl Engine {
             Input::LidCover(closed, now) => self.on_lid_cover(closed, now),
             Input::LidStep => self.on_lid_step(),
             Input::Exit => self.on_exit_game(),
+            Input::SetVideoMode(mode) => {
+                let vm = match mode {
+                    0 => VideoMode::Actual,
+                    1 => VideoMode::Aspect,
+                    _ => VideoMode::Stretch,
+                };
+                self.set_video_mode_direct(vm);
+            }
             Input::UpdateProgress(percent) => {
                 if self.update_status == 3 {
                     self.set_download_text(&format!("DOWNLOADING {}%", percent.min(100)));

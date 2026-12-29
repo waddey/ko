@@ -32,12 +32,14 @@ internal class InGameMenuOverlay(
     private val sleepTimerLabel: String = "",
     initialBrightness: Float = -1f,
     initialMuted: Boolean = false,
+    initialVideoMode: Int = 0,
     private val onResume: () -> Unit,
     private val onRestartGame: (() -> Unit)? = null,
     private val onListSlots: (() -> List<SaveSlotManager.SlotInfo>)? = null,
     private val onSaveSlot: ((slotIndex: Int, onDone: (List<SaveSlotManager.SlotInfo>) -> Unit) -> Unit)? = null,
     private val onLoadSlot: ((slotIndex: Int) -> Unit)? = null,
     private val onDeleteSlot: ((slotIndex: Int, onDone: (List<SaveSlotManager.SlotInfo>) -> Unit) -> Unit)? = null,
+    private val onVideoModeChanged: ((mode: Int) -> Unit)? = null,
     private val onBrightnessChanged: ((fraction: Float) -> Unit)? = null,
     private val onToggleMute: (() -> Boolean)? = null,
     private val onOpenKeyMapper: () -> Unit,
@@ -47,6 +49,7 @@ internal class InGameMenuOverlay(
     private companion object {
         val BRIGHTNESS_STEPS = floatArrayOf(-1f, 0.10f, 0.25f, 0.40f, 0.55f, 0.70f, 0.85f, 1.0f)
         val BRIGHTNESS_LABELS = arrayOf("Auto", "10%", "25%", "40%", "55%", "70%", "85%", "100%")
+        val VIDEO_MODE_LABELS = arrayOf("INTEGER", "ORIGINAL", "STRETCH")
     }
 
     private data class Item(
@@ -60,6 +63,7 @@ internal class InGameMenuOverlay(
     )
 
     private var brightnessIdx = findClosestBrightnessIndex(initialBrightness)
+    private var videoModeIdx = initialVideoMode.coerceIn(0, VIDEO_MODE_LABELS.lastIndex)
     private var muted = initialMuted
     private var showingSlots = false
     private var selected = 0
@@ -70,6 +74,13 @@ internal class InGameMenuOverlay(
 
     private val card = LinearLayout(context)
     private val headLabel = TextView(context)
+    private val bodyScroll = object : android.widget.ScrollView(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val maxH = (resources.displayMetrics.heightPixels * 0.62f).toInt().coerceAtLeast(dp(context, 180))
+            val specH = MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST)
+            super.onMeasure(widthMeasureSpec, specH)
+        }
+    }
     private val bodyBox = LinearLayout(context)
     private val hintText = TextView(context)
     private val rowViews = ArrayList<LinearLayout>()
@@ -126,7 +137,12 @@ internal class InGameMenuOverlay(
         card.addView(head, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(context, 14) })
 
         bodyBox.orientation = LinearLayout.VERTICAL
-        card.addView(bodyBox, LinearLayout.LayoutParams(-1, -2))
+        bodyScroll.apply {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(bodyBox, LayoutParams(-1, -2))
+        }
+        card.addView(bodyScroll, LinearLayout.LayoutParams(-1, -2))
 
         val hints = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -187,6 +203,12 @@ internal class InGameMenuOverlay(
         refreshValueLabels()
     }
 
+    private fun stepVideoMode(dir: Int) {
+        videoModeIdx = (videoModeIdx + dir + VIDEO_MODE_LABELS.size) % VIDEO_MODE_LABELS.size
+        onVideoModeChanged?.invoke(videoModeIdx)
+        refreshValueLabels()
+    }
+
     private fun buildMainItems() {
         items.clear()
         items.add(Item(R.drawable.ic_ui_play, AppStrings.t("pause_resume"), "Continue game") { onResume() })
@@ -201,6 +223,16 @@ internal class InGameMenuOverlay(
                 slotActionIdx = 0
                 renderSlots()
             })
+        }
+        if (onVideoModeChanged != null) {
+            items.add(Item(
+                icon = R.drawable.ic_ui_sliders,
+                label = AppStrings.t("pause_screen_size"),
+                hint = "Integer, Original Ratio, or Stretch",
+                valueText = { VIDEO_MODE_LABELS[videoModeIdx] },
+                onAdjust = { dir -> stepVideoMode(dir) },
+                run = { stepVideoMode(1) },
+            ))
         }
         if (onBrightnessChanged != null) {
             items.add(Item(
@@ -426,6 +458,11 @@ internal class InGameMenuOverlay(
             "Left / Right: Adjust"
         } else {
             "START + SELECT - Go Home"
+        }
+        bodyScroll.post {
+            rowViews.getOrNull(selected)?.let { r ->
+                bodyScroll.smoothScrollTo(0, (r.top - dp(context, 40)).coerceAtLeast(0))
+            }
         }
     }
 

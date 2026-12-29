@@ -1492,7 +1492,7 @@ internal class ConsoleSettingsOverlay(
                 rightRows.add(SettingRow(
                     title = AppStrings.t("set_update_channel"),
                     subtitle = if (channel == UpdateChannel.BETA)
-                        "Receives beta pre-releases and latest stable releases"
+                        "Experimental pre-releases (some functions or games may be broken)"
                     else
                         "Receives tested stable releases only",
                     value = channel.label.uppercase(Locale.ROOT),
@@ -1501,7 +1501,7 @@ internal class ConsoleSettingsOverlay(
                     val channels = UpdateChannel.entries
                     val opts = listOf(
                         PickerOption("Stable", "Tested public releases only"),
-                        PickerOption("Beta", "Early beta pre-releases + latest stable"),
+                        PickerOption("Beta", "Experimental pre-releases. Some functions or games may be broken."),
                     )
                     openChoicePicker(AppStrings.t("set_update_channel"), "Choose release track", opts, channels.indexOf(channel)) { idx ->
                         val next = channels[idx]

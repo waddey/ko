@@ -1358,6 +1358,7 @@ internal fun MainActivity.showInGameMenu() {
         sleepTimerLabel = currentSleepRemainingLabel(),
         initialBrightness = activePauseBrightness,
         initialMuted = gameAudioMuted,
+        initialVideoMode = runCatching { nativeGetVideoMode() }.getOrDefault(0),
         onResume = { hideInGameMenu() },
         onRestartGame = if (restartEntry != null) {
             {
@@ -1438,6 +1439,10 @@ internal fun MainActivity.showInGameMenu() {
                 }
             }
         } else null,
+        onVideoModeChanged = { mode ->
+            runCatching { nativeSetVideoMode(mode) }
+            wakeCarouselRender()
+        },
         onBrightnessChanged = { fraction ->
             activePauseBrightness = fraction
             runCatching {

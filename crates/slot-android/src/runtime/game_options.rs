@@ -213,6 +213,11 @@ impl Engine {
             return;
         }
         self.video_mode = mode;
+        ACTIVE_VIDEO_MODE.store(match mode {
+            VideoMode::Actual => 0,
+            VideoMode::Aspect => 1,
+            VideoMode::Stretch => 2,
+        }, Ordering::Release);
         self.apply_video_geometry();
         let name = self.shelves[self.active].carts
             .get(self.shelves[self.active].index)
@@ -220,6 +225,30 @@ impl Engine {
         if let Some((root, _)) = PATHS.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             if let Err(err) = video_mode::write_video_mode(root, name, mode) {
                 set_error_message("Couldn't save the screen size.", &err);
+            }
+        }
+    }
+
+    /// Direct screen-size selection from the Kotlin pause menu: allows all
+    /// modes (including GBA Stretch) and persists per game.
+    pub(super) fn set_video_mode_direct(&mut self, mode: VideoMode) {
+        ACTIVE_VIDEO_MODE.store(match mode {
+            VideoMode::Actual => 0,
+            VideoMode::Aspect => 1,
+            VideoMode::Stretch => 2,
+        }, Ordering::Release);
+        self.video_mode = mode;
+        self.apply_video_geometry();
+        let name = self.shelves.get(self.active)
+            .and_then(|s| s.carts.get(s.index))
+            .map(|c| c.stem.as_str())
+            .or_else(|| self.game.as_ref().map(|g| g.rom_stem()))
+            .unwrap_or("");
+        if let Some((root, _)) = PATHS.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            if !name.is_empty() {
+                if let Err(err) = video_mode::write_video_mode(root, name, mode) {
+                    set_error_message("Couldn't save the screen size.", &err);
+                }
             }
         }
     }

@@ -465,10 +465,17 @@ impl GameSession {
             // folder, then system/); a BIOS it lacks falls back to the
             // set's own DIP switch (MVS), as in RetroArch.
             Core::FbNeo => {
-                let aes = bios.join("aes.zip").is_file();
-                let extras = crate::settings::CoreExtras::current();
-                core.set_option("fbneo-neogeo-mode",
-                    crate::settings::fbneo_neogeo_mode(extras.neogeo_bios, extras.neogeo_region, aes));
+                if platform == Platform::NeoGeo {
+                    let aes = bios.join("aes.zip").is_file();
+                    let extras = crate::settings::CoreExtras::current();
+                    core.set_option("fbneo-neogeo-mode",
+                        crate::settings::fbneo_neogeo_mode(extras.neogeo_bios, extras.neogeo_region, aes));
+                } else {
+                    // For general Arcade sets, keep DIPSWITCH default so user AES/UniBIOS
+                    // preferences never break sets without aes.zip or UniBIOS.
+                    core.set_option("fbneo-neogeo-mode", "DIPSWITCH");
+                }
+                core.set_option("fbneo-samplerate", "48000");
                 // Each game its own memory card, as Geolith's (the AES saves
                 // its games there).
                 core.set_option("fbneo-memcard-mode", "per-game");
@@ -593,7 +600,26 @@ impl GameSession {
         let cheat_stage_at = Instant::now();
         // FinalBurn Neo turns <system>/fbneo/cheats/<set>.ini into options
         // as the game loads: the set's cheats are written there first.
+        // Also mirror staged .zip BIOS archives into <system>/fbneo/ with
+        // lowercase names so drivers checking either path find them.
         if which == Core::FbNeo {
+            let fbneo_bios = system_dir.join("fbneo");
+            let _ = std::fs::create_dir_all(&fbneo_bios);
+            if let Ok(entries) = std::fs::read_dir(&system_dir) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if !path.is_file() { continue; }
+                    let Some(fname) = path.file_name().and_then(|s| s.to_str()) else { continue };
+                    if !fname.to_ascii_lowercase().ends_with(".zip") { continue; }
+                    let link = fbneo_bios.join(fname.to_ascii_lowercase());
+                    if let Ok(target) = std::fs::canonicalize(&path) {
+                        if std::fs::read_link(&link).ok().as_deref() != Some(target.as_path()) {
+                            let _ = std::fs::remove_file(&link);
+                            let _ = std::os::unix::fs::symlink(&target, &link);
+                        }
+                    }
+                }
+            }
             let loaded = named_rom.as_deref().unwrap_or(rom);
             if let Some(set) = loaded.file_stem().and_then(|s| s.to_str()) {
                 if let Err(error) = crate::cheats::stage_fbneo(&system_dir, set) {

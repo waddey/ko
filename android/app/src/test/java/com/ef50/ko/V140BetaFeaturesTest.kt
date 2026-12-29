@@ -123,5 +123,24 @@ class V140BetaFeaturesTest {
         assertFalse(SlotUpdatePolicy.eligible("1.4.0", "1.5.0-beta.1", prerelease = true, allowBeta = false))
         assertTrue(SlotUpdatePolicy.eligible("1.4.0-beta.1", "1.5.0-beta.1", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.1-arm64.apk", "1.5.0-beta.1"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.1", "1.5.0-beta.2", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.2-arm64.apk", "1.5.0-beta.2"))
+    }
+
+    @Test
+    fun pauseScreenSizeTranslatedAndArcadeBiosSynced() {
+        for (lang in AppLanguage.entries.filter { it != AppLanguage.SYSTEM }) {
+            val label = AppStrings.t("pause_screen_size", lang)
+            assertTrue("Missing pause_screen_size for $lang", label.isNotBlank() && label != "pause_screen_size")
+        }
+        val fakeZip = ByteArray(32).also {
+            it[0] = 'P'.code.toByte()
+            it[1] = 'K'.code.toByte()
+            it[2] = 3.toByte()
+            it[3] = 4.toByte()
+        }
+        for (bios in Systems.ARCADE_BIOS_SETS) {
+            assertTrue("BiosLibrary missing valid ZIP handler for $bios.zip", BiosLibrary.valid("$bios.zip", fakeZip))
+        }
     }
 }
