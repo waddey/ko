@@ -2,6 +2,13 @@
 
 Standalone pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`), engineered for ultra-low RAM, ultra-low CPU usage, and zero idle battery drain.
 
+## v1.5.0-beta.6 (29 December 2026, Beta Channel)
+> **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
+- **Backward & Forward Letter Jump:** Mapped **L2** to skip backward by starting letter, **R2** to skip forward by starting letter (wrapping both ways with group-start precision), and **SELECT** to open **Quick Search** (with automatic v2 -> v3 keymap migration that preserves custom non-L2 Search bindings).
+- **Arcade Full-Height Default:** Stopped `VideoMode::at_launch()` and `mode_choices()` from collapsing Arcade `Original Ratio` into `Integer` based on dummy `320x224` dimensions so Arcade games start at full screen height by default while keeping `Integer`, `Original Ratio`, and `Stretch` as distinct pause-menu choices.
+- **Immersive Navigation Bar Fix:** Replaced deprecated `systemUiVisibility` flags with API 31+ `WindowInsetsController` across lifecycle and focus transitions, added a 2s debounced re-hide for transient bars, and forwarded visible or persistent Android 14 / GammaOS 3-button taskbar bottom insets to `ConsoleShellView`, `ConsoleSettingsOverlay`, `GameActionSheet`, `KeyMapperOverlay`, and `InGameMenuOverlay` so menus and legend hints always sit cleanly above the bottom bar.
+- **Screen Dim & Screen Off Timers:** Added **Screen Dim Timer** (default **1 min**, `Off`/`30s`/`1m`/`2m`/`5m`/`10m`) and **Screen Off Timer** (default **10 min**, `Off`/`2m`/`5m`/`10m`/`15m`/`30m`) in **Settings -> Display & UI** across all 10 languages, plus fixed stuck `FLAG_KEEP_SCREEN_ON` when exiting a game.
+
 ## v1.5.0-beta.5 (29 December 2026, Beta Channel)
 > **Beta Warning:** Beta builds are experimental test releases. Some functions, cores, or games may be incomplete or broken. Use **Stable** (`v1.4.0`) for daily play.
 - **Fix All Arcade Games Getting Unlisted:** Fixed a bug in `v1.5.0-beta.4` where FinalBurn Neo passed `"%s"` as its `log_cb` format string, preventing the driver-started log check from matching and causing every Arcade game to be mistakenly unlisted.

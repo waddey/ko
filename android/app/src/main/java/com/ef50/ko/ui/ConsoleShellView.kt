@@ -92,6 +92,8 @@ internal class ConsoleShellView(
     private val onOpenPlatformDisplay: () -> Unit = {},
     private val onReorderPlatforms: (onChanged: () -> Unit) -> Unit = { done -> done() },
     private val onEmulationPrefsChanged: () -> Unit = {},
+    private val onScreenTimersChanged: () -> Unit = {},
+    private val onRequestImmersive: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
@@ -202,6 +204,8 @@ internal class ConsoleShellView(
     private var actionSheet: GameActionSheet? = null
     private var settingsOverlay: ConsoleSettingsOverlay? = null
     private var keyMapperOverlay: KeyMapperOverlay? = null
+    private val rootLayout = LinearLayout(context)
+    private var systemNavBottomInset: Int = 0
     private var updateStatusCode: Int = 0
     private var updateStatusText: String = ""
     private var updateProgressPct: Int = -1
@@ -239,9 +243,9 @@ internal class ConsoleShellView(
         isFocusableInTouchMode = true
         cols = computeCols()
 
-        val root = LinearLayout(context).apply {
+        val root = rootLayout.apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(context, 18), dp(context, 12), dp(context, 18), dp(context, 8))
+            setPadding(dp(context, 18), dp(context, 12), dp(context, 18), dp(context, 8) + systemNavBottomInset)
         }
         addView(root, LayoutParams(-1, -1))
 
@@ -586,7 +590,7 @@ internal class ConsoleShellView(
         legend.removeAllViews()
         if (legend.visibility != View.VISIBLE) return
         val iconPx = sdp(context, 17)
-        fun addHint(role: ButtonRole, label: String) {
+        fun addHint(role: ButtonRole, label: String, trailingDp: Int = 9) {
             val iv = ImageView(context).apply {
                 setImageResource(ConsoleTheme.buttonIcon(context, role))
                 imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
@@ -596,17 +600,33 @@ internal class ConsoleShellView(
             legend.addView(TextView(context).apply {
                 text = label
                 styleLabel(10.5f, ConsoleTheme.inkSecondary)
-                setPadding(dp(context, 5), 0, dp(context, 14), 0)
+                setPadding(dp(context, 4), 0, dp(context, trailingDp), 0)
             })
         }
         addHint(ButtonRole.CONFIRM, AppStrings.t("act_play"))
         addHint(ButtonRole.OPTIONS, AppStrings.t("options"))
         addHint(ButtonRole.FAVORITE, AppStrings.t("favorite"))
         addHint(ButtonRole.L1, "Platform")
-        addHint(ButtonRole.L2, AppStrings.t("search"))
-        addHint(ButtonRole.R2, "A–Z")
+        addHint(ButtonRole.SELECT, AppStrings.t("search"))
+        val l2Iv = ImageView(context).apply {
+            setImageResource(ConsoleTheme.buttonIcon(context, ButtonRole.L2))
+            imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        val r2Iv = ImageView(context).apply {
+            setImageResource(ConsoleTheme.buttonIcon(context, ButtonRole.R2))
+            imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+        legend.addView(l2Iv, LinearLayout.LayoutParams(iconPx, iconPx))
+        legend.addView(r2Iv, LinearLayout.LayoutParams(iconPx, iconPx).apply { leftMargin = dp(context, 2) })
+        legend.addView(TextView(context).apply {
+            text = "A-Z"
+            styleLabel(10.5f, ConsoleTheme.inkSecondary)
+            setPadding(dp(context, 4), 0, dp(context, 9), 0)
+        })
         legend.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        addHint(ButtonRole.START, AppStrings.t("settings"))
+        addHint(ButtonRole.START, AppStrings.t("settings"), trailingDp = 0)
     }
 
     fun onControllersChanged() {
@@ -695,6 +715,16 @@ internal class ConsoleShellView(
         rebuildStrip()
         rebuildLegend()
         adapter.notifyDataSetChanged()
+    }
+
+    fun applySystemBottomInset(bottomPx: Int) {
+        val next = bottomPx.coerceAtLeast(0)
+        if (next == systemNavBottomInset) return
+        systemNavBottomInset = next
+        rootLayout.setPadding(dp(context, 18), dp(context, 12), dp(context, 18), dp(context, 8) + next)
+        settingsOverlay?.setPadding(0, 0, 0, next)
+        actionSheet?.setPadding(0, 0, 0, next)
+        keyMapperOverlay?.setPadding(0, 0, 0, next)
     }
 
     fun openSearchFromExternal() {
@@ -1543,6 +1573,7 @@ internal class ConsoleShellView(
         (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
             ?.hideSoftInputFromWindow(searchInput.windowToken ?: windowToken, 0)
         requestFocus()
+        postDelayed({ onRequestImmersive() }, 120L)
     }
 
     private fun switchSection(targetIndex: Int) {
@@ -1569,15 +1600,36 @@ internal class ConsoleShellView(
         if (dir != 0) animateSectionTransition(dir)
     }
 
-    private fun jumpNextLetter() {
+    private fun letterBucket(title: String): Char {
+        val first = title.firstOrNull()?.uppercaseChar() ?: return '#'
+        return if (first.isLetter()) first else '#'
+    }
+
+    private fun jumpLetter(forward: Boolean) {
         if (shownItems.isEmpty()) return
-        val cur = shownItems.getOrNull(selectedPos)?.title?.firstOrNull()?.uppercaseChar() ?: 'A'
-        val idx = shownItems.indexOfFirst { it.title.firstOrNull()?.uppercaseChar()?.let { c -> c > cur } == true }
-        selectedPos = if (idx >= 0) idx else 0
+        val groupStarts = ArrayList<Int>(28)
+        for (i in shownItems.indices) {
+            if (i == 0 || letterBucket(shownItems[i].title) != letterBucket(shownItems[i - 1].title)) {
+                groupStarts.add(i)
+            }
+        }
+        selectedPos = if (groupStarts.size <= 1) {
+            if (forward) 0 else shownItems.lastIndex
+        } else {
+            val curGroup = groupStarts.indexOfLast { it <= selectedPos }.coerceAtLeast(0)
+            val targetGroup = if (forward) {
+                (curGroup + 1) % groupStarts.size
+            } else {
+                (curGroup - 1 + groupStarts.size) % groupStarts.size
+            }
+            groupStarts[targetGroup]
+        }
         haptic()
+        UiSoundEffects.playTick(context)
         adapter.notifyDataSetChanged()
         ensureSelectedVisible()
-        val ch = shownItems.getOrNull(selectedPos)?.title?.firstOrNull()?.uppercaseChar()?.toString() ?: "#"
+        shownItems.getOrNull(selectedPos)?.takeIf { !it.isApp }?.let { onFocusRom(it.id) }
+        val ch = letterBucket(shownItems.getOrNull(selectedPos)?.title.orEmpty()).toString()
         letterHudChar.text = ch
         letterHudMeta.text = "${selectedPos + 1} / ${shownItems.size}"
         removeCallbacks(letterHudHide)
@@ -1731,6 +1783,7 @@ internal class ConsoleShellView(
             },
         )
         actionSheet = sheet
+        sheet.setPadding(0, 0, 0, systemNavBottomInset)
         addView(sheet, LayoutParams(-1, -1))
     }
 
@@ -1825,6 +1878,7 @@ internal class ConsoleShellView(
             },
             onOpenPlatformDisplay = onOpenPlatformDisplay,
             onEmulationPrefsChanged = onEmulationPrefsChanged,
+            onScreenTimersChanged = onScreenTimersChanged,
             onSleepTimerChanged = onSleepTimerChanged,
             activeSleepLabel = activeSleepLabel,
             onShowHardwareReport = onShowHardwareReport,
@@ -1845,6 +1899,7 @@ internal class ConsoleShellView(
             overlay.setUpdateProgress(updateProgressPct)
         }
         settingsOverlay = overlay
+        overlay.setPadding(0, 0, 0, systemNavBottomInset)
         addView(overlay, LayoutParams(-1, -1))
         ConsoleAnim.animateView(
             view = overlay,
@@ -1872,6 +1927,7 @@ internal class ConsoleShellView(
             },
         )
         keyMapperOverlay = overlay
+        overlay.setPadding(0, 0, 0, systemNavBottomInset)
         addView(overlay, LayoutParams(-1, -1))
         ConsoleAnim.animateView(
             view = overlay,
@@ -1947,7 +2003,8 @@ internal class ConsoleShellView(
                 ConsoleAction.BACK -> KeyEvent.KEYCODE_BUTTON_B
                 ConsoleAction.PREV_PLATFORM -> KeyEvent.KEYCODE_BUTTON_L1
                 ConsoleAction.NEXT_PLATFORM -> KeyEvent.KEYCODE_BUTTON_R1
-                ConsoleAction.SEARCH -> KeyEvent.KEYCODE_BUTTON_L2
+                ConsoleAction.SEARCH -> KeyEvent.KEYCODE_BUTTON_SELECT
+                ConsoleAction.LETTER_JUMP_PREV -> KeyEvent.KEYCODE_BUTTON_L2
                 ConsoleAction.MENU -> KeyEvent.KEYCODE_BUTTON_START
                 else -> return false
             }
@@ -1977,7 +2034,8 @@ internal class ConsoleShellView(
                 haptic()
             }
             ConsoleAction.SEARCH -> toggleSearch()
-            ConsoleAction.LETTER_JUMP -> jumpNextLetter()
+            ConsoleAction.LETTER_JUMP_PREV -> jumpLetter(forward = false)
+            ConsoleAction.LETTER_JUMP -> jumpLetter(forward = true)
             ConsoleAction.MENU -> openSettings()
             else -> return false
         }

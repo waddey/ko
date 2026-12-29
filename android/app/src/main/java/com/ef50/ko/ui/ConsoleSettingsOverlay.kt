@@ -70,6 +70,7 @@ internal class ConsoleSettingsOverlay(
     private val onReorderPlatforms: () -> Unit = {},
     private val onOpenPlatformDisplay: () -> Unit = {},
     private val onEmulationPrefsChanged: () -> Unit = {},
+    private val onScreenTimersChanged: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
@@ -1215,6 +1216,68 @@ internal class ConsoleSettingsOverlay(
                             ConsoleStore.setShowWifiIcon(context, next)
                             onUiPrefsChanged()
                             note("Wi-Fi icon: ${if (next) "ON" else "OFF"}")
+                            rebuildRight()
+                        }
+                    }
+                )
+                val dimSecs = ConsoleStore.screenDimSeconds(context)
+                rightRows.add(
+                    SettingRow(
+                        title = AppStrings.t("set_screen_dim_timer"),
+                        subtitle = "Dims screen brightness after inactivity (any key wakes)",
+                        value = ConsoleStore.formatDimDuration(dimSecs),
+                        valueColor = if (dimSecs > 0) ConsoleTheme.accent else ConsoleTheme.inkMuted,
+                    ) {
+                        val steps = listOf(0, 30, 60, 120, 300, 600)
+                        val opts = listOf(
+                            PickerOption("Off", "Keep full brightness while idle"),
+                            PickerOption("30 sec"),
+                            PickerOption("1 min (Default)"),
+                            PickerOption("2 min"),
+                            PickerOption("5 min"),
+                            PickerOption("10 min"),
+                        )
+                        openChoicePicker(
+                            AppStrings.t("set_screen_dim_timer"),
+                            "Dim display after inactivity",
+                            opts,
+                            steps.indexOf(dimSecs).coerceAtLeast(0),
+                        ) { idx ->
+                            val next = steps[idx]
+                            ConsoleStore.setScreenDimSeconds(context, next)
+                            onScreenTimersChanged()
+                            note("Screen dim: ${ConsoleStore.formatDimDuration(next)}")
+                            rebuildRight()
+                        }
+                    }
+                )
+                val offMins = ConsoleStore.screenOffMinutes(context)
+                rightRows.add(
+                    SettingRow(
+                        title = AppStrings.t("set_screen_off_timer"),
+                        subtitle = "Turns off display after inactivity (any key wakes)",
+                        value = ConsoleStore.formatOffDuration(offMins),
+                        valueColor = if (offMins > 0) ConsoleTheme.accent else ConsoleTheme.inkMuted,
+                    ) {
+                        val steps = listOf(0, 2, 5, 10, 15, 30)
+                        val opts = listOf(
+                            PickerOption("Off", "Use Android system screen timeout"),
+                            PickerOption("2 min"),
+                            PickerOption("5 min"),
+                            PickerOption("10 min (Default)"),
+                            PickerOption("15 min"),
+                            PickerOption("30 min"),
+                        )
+                        openChoicePicker(
+                            AppStrings.t("set_screen_off_timer"),
+                            "Turn off display after inactivity",
+                            opts,
+                            steps.indexOf(offMins).coerceAtLeast(0),
+                        ) { idx ->
+                            val next = steps[idx]
+                            ConsoleStore.setScreenOffMinutes(context, next)
+                            onScreenTimersChanged()
+                            note("Screen off: ${ConsoleStore.formatOffDuration(next)}")
                             rebuildRight()
                         }
                     }

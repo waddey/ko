@@ -43,6 +43,8 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -766,7 +768,7 @@ open class MainActivity : Activity() {
             } else if (audioRunning.get()) {
                 stopAudio()
             }
-            keepScreenOn(playing && nativeGameUnpaused())
+            syncKeepScreenOn(playing && nativeGameUnpaused())
             // Cancel auto-opening if the player starts a game while the
             // completed download is waiting for a foreground handoff.
             if (playing && pendingUpdateInstall.hasPending) {
@@ -1031,6 +1033,10 @@ open class MainActivity : Activity() {
     internal var inGameMenu: com.ef50.ko.ui.InGameMenuOverlay? = null
     internal var inGameKeyMapper: com.ef50.ko.input.KeyMapperOverlay? = null
     internal var rootFrame: FrameLayout? = null
+    internal var lastVisibleNavBottom: Int = 0
+    internal val immersiveRehideRun = Runnable {
+        if (!isDestroyed && hasWindowFocus()) immersive()
+    }
     internal var glRenderer: GLSurfaceView.Renderer? = null
     internal var modernUiActive: Boolean = false
     internal var glGameSessionActive: Boolean = false
@@ -1361,6 +1367,38 @@ open class MainActivity : Activity() {
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
         )
         immersive()
+        window.decorView.setOnApplyWindowInsetsListener { v, insets ->
+            val visibleNavBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+            val persistentTaskbarBottom = if (visibleNavBottom == 0) {
+                val navIgnoring = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom
+                if (navIgnoring > 0) {
+                    val gammaTaskbar = runCatching {
+                        android.provider.Settings.Secure.getInt(contentResolver, "gamma_taskbar_phone_active", 0)
+                    }.getOrDefault(0) == 1
+                    val navMode = runCatching {
+                        android.provider.Settings.Secure.getInt(contentResolver, "navigation_mode", 2)
+                    }.getOrDefault(2)
+                    if (gammaTaskbar || (Build.VERSION.SDK_INT >= 34 && SlotHome.runningAsHome && navMode == 0)) {
+                        navIgnoring
+                    } else 0
+                } else 0
+            } else 0
+            val navBottom = maxOf(visibleNavBottom, persistentTaskbarBottom)
+            lastVisibleNavBottom = navBottom
+            consoleShell?.applySystemBottomInset(navBottom)
+            inGameMenu?.setPadding(0, 0, 0, navBottom)
+            inGameKeyMapper?.setPadding(0, 0, 0, navBottom)
+            val imeVisible = insets.isVisible(WindowInsets.Type.ime())
+            val barsVisible = insets.isVisible(WindowInsets.Type.navigationBars()) ||
+                insets.isVisible(WindowInsets.Type.statusBars())
+            if (hasWindowFocus() && !imeVisible && barsVisible) {
+                uiHandler.removeCallbacks(immersiveRehideRun)
+                uiHandler.postDelayed(immersiveRehideRun, 2_000L)
+            } else {
+                uiHandler.removeCallbacks(immersiveRehideRun)
+            }
+            v.onApplyWindowInsets(insets)
+        }
         if (!cleanSignOut) {
             uiHandler.postDelayed({
                 SlotToast.makeText(this,
@@ -1514,6 +1552,7 @@ open class MainActivity : Activity() {
         super.onNewIntent(intent)
         if (duplicate) return
         setIntent(intent)
+        if (hasWindowFocus()) immersive()
         // Brought back as the Home app (Home, or the RG Rotate's side
         // button): no transition. Up to Android 13 only: Android 14 can't
         // apply it between apps, and it replaced the full-screen scale-up
@@ -1555,6 +1594,13 @@ open class MainActivity : Activity() {
             lidCover.awake()
             return true
         }
+        if (modernUiActive) {
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                if (wakeFromIdleScreen(consumeWake = true)) return true
+            } else if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+                wakeFromIdleScreen(consumeWake = false)
+            }
+        }
         sendTouch(event)
         return super.dispatchTouchEvent(event)
     }
@@ -1582,6 +1628,9 @@ open class MainActivity : Activity() {
                 code == KeyEvent.KEYCODE_VOLUME_DOWN ||
                 code == KeyEvent.KEYCODE_VOLUME_MUTE ||
                 code == KeyEvent.KEYCODE_POWER
+            if (code != KeyEvent.KEYCODE_POWER && event.action == KeyEvent.ACTION_DOWN) {
+                if (wakeFromIdleScreen(consumeWake = true)) return true
+            }
             if (!isSystemKey && (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP)) {
                 val pressed = event.action == KeyEvent.ACTION_DOWN
                 if (handleModernKey(code, event, pressed)) return true
@@ -1591,7 +1640,20 @@ open class MainActivity : Activity() {
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (!duplicate && modernUiActive && handleModernMotion(event)) return true
+        if (!duplicate && modernUiActive) {
+            if (event.action == MotionEvent.ACTION_MOVE) {
+                val significant = kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_X)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_Y)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_Z)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_RZ)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_HAT_X)) > 0.35f ||
+                    kotlin.math.abs(event.getAxisValue(MotionEvent.AXIS_HAT_Y)) > 0.35f ||
+                    event.getAxisValue(MotionEvent.AXIS_LTRIGGER) > 0.35f ||
+                    event.getAxisValue(MotionEvent.AXIS_RTRIGGER) > 0.35f
+                if (significant && wakeFromIdleScreen(consumeWake = true)) return true
+            }
+            if (handleModernMotion(event)) return true
+        }
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -1599,6 +1661,7 @@ open class MainActivity : Activity() {
         super.onWindowFocusChanged(hasFocus)
         if (duplicate) return
         if (hasFocus) {
+            immersive()
             requestUnbufferedJoystick()
             if (pendingUpdateInstall.hasPending) uiHandler.post { maybeOpenUpdateInstaller() }
         }
@@ -1921,6 +1984,8 @@ open class MainActivity : Activity() {
         slotUpdater.onProgress = {}
         AutoCartLabelDiagnostics.onProgress = null
         cancelPendingRomWarm()
+        uiHandler.removeCallbacks(immersiveRehideRun)
+        cancelIdleScreenTimers()
         uiHandler.removeCallbacks(pulse)
         uiHandler.removeCallbacks(rumblePulse)
         uiHandler.removeCallbacksAndMessages(null)
@@ -1965,6 +2030,8 @@ open class MainActivity : Activity() {
             return
         }
         inFront = false
+        uiHandler.removeCallbacks(immersiveRehideRun)
+        clearIdleScreenStateForPause()
         stopRumble()
         // The same Home after the centre button brought slot. back from an
         // Android game (SlotModeService has it then): the eject goes on.
@@ -2150,18 +2217,16 @@ open class MainActivity : Activity() {
             consoleShell?.refreshState()
         }
         immersive()
+        window.decorView.requestApplyInsets()
+        rescheduleIdleScreenTimers()
         if (pendingUpdateInstall.hasPending) uiHandler.post { maybeOpenUpdateInstaller() }
     }
 
     internal fun immersive() {
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-        )
+        window.setDecorFitsSystemWindows(false)
+        window.insetsController?.let { ic ->
+            ic.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            ic.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
+        }
     }
 }

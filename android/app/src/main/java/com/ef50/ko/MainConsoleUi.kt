@@ -241,6 +241,8 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onOpenPlatformDisplay = { showPlatformDisplayPresetsDialog() },
         onReorderPlatforms = { onChanged -> showReorderPlatformsDialog(onChanged) },
         onEmulationPrefsChanged = { syncNativeUserPrefs() },
+        onScreenTimersChanged = { rescheduleIdleScreenTimers() },
+        onRequestImmersive = { immersive() },
         onSleepTimerChanged = { rescheduleSleepTimer() },
         activeSleepLabel = { currentSleepRemainingLabel() },
         onShowHardwareReport = { showHardwareReportDialog() },
@@ -527,6 +529,167 @@ private var sleepWarn1Run: Runnable? = null
 private var sleepFireRun: Runnable? = null
 private var pendingPauseScreenshotPng: ByteArray? = null
 private var activePauseBrightness: Float = -1f
+private var idleScreenState: Int = 0 // 0 = active, 1 = dimmed, 2 = off blackout veil
+private var lastIdleResetAtMs: Long = 0L
+private var idleDimRun: Runnable? = null
+private var idleOffRun: Runnable? = null
+private var idleDimAnim: android.animation.ValueAnimator? = null
+private var screenOffVeil: View? = null
+
+internal fun MainActivity.isIdleScreenOff(): Boolean = idleScreenState == 2
+
+internal fun MainActivity.cancelIdleScreenTimers() {
+    idleDimRun?.let { uiHandler.removeCallbacks(it) }; idleDimRun = null
+    idleOffRun?.let { uiHandler.removeCallbacks(it) }; idleOffRun = null
+    idleDimAnim?.cancel(); idleDimAnim = null
+}
+
+private fun MainActivity.restoreScreenBrightnessFromIdle() {
+    runCatching {
+        val lp = window.attributes
+        val target = if (glGameSessionActive && activePauseBrightness >= 0f) {
+            activePauseBrightness.coerceIn(0.05f, 1.0f)
+        } else {
+            android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+        if (lp.screenBrightness != target) {
+            lp.screenBrightness = target
+            window.attributes = lp
+        }
+    }
+}
+
+private fun MainActivity.dismissScreenOffVeil() {
+    val veil = screenOffVeil ?: return
+    screenOffVeil = null
+    rootFrame?.removeView(veil)
+}
+
+internal fun MainActivity.syncKeepScreenOn(playingUnpaused: Boolean = (resumed && nativeIsPlaying() && nativeGameUnpaused() && !(hasLidCover && lidCover.closed))) {
+    if (idleScreenState == 2) {
+        keepScreenOn(false)
+    } else if (ConsoleStore.screenOffMinutes(this) > 0 && resumed) {
+        keepScreenOn(true)
+    } else {
+        keepScreenOn(playingUnpaused)
+    }
+}
+
+internal fun MainActivity.clearIdleScreenStateForPause() {
+    cancelIdleScreenTimers()
+    if (idleScreenState == 1) {
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    } else if (idleScreenState == 2) {
+        dismissScreenOffVeil()
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    }
+    keepScreenOn(false)
+}
+
+internal fun MainActivity.wakeFromIdleScreen(consumeWake: Boolean): Boolean {
+    if (!modernUiActive || duplicate) return false
+    val now = android.os.SystemClock.elapsedRealtime()
+    return when (idleScreenState) {
+        0 -> {
+            if (now - lastIdleResetAtMs >= 2_000L) {
+                rescheduleIdleScreenTimers()
+            }
+            false
+        }
+        1 -> {
+            idleScreenState = 0
+            restoreScreenBrightnessFromIdle()
+            rescheduleIdleScreenTimers()
+            false
+        }
+        else -> {
+            idleScreenState = 0
+            dismissScreenOffVeil()
+            restoreScreenBrightnessFromIdle()
+            rescheduleIdleScreenTimers()
+            immersive()
+            consumeWake
+        }
+    }
+}
+
+internal fun MainActivity.rescheduleIdleScreenTimers() {
+    if (!modernUiActive || duplicate || isDestroyed) return
+    cancelIdleScreenTimers()
+    if (idleScreenState == 2) {
+        dismissScreenOffVeil()
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    } else if (idleScreenState == 1) {
+        restoreScreenBrightnessFromIdle()
+        idleScreenState = 0
+    }
+    lastIdleResetAtMs = android.os.SystemClock.elapsedRealtime()
+    val dimSec = ConsoleStore.screenDimSeconds(this)
+    val offMin = ConsoleStore.screenOffMinutes(this)
+    syncKeepScreenOn()
+    if (!resumed) return
+
+    if (dimSec > 0 && (offMin == 0 || dimSec < offMin * 60)) {
+        val dimTask = Runnable {
+            if (isDestroyed || !resumed || idleScreenState != 0) return@Runnable
+            idleScreenState = 1
+            runCatching {
+                val from = window.attributes.screenBrightness.let { if (it < 0f) 0.65f else it }
+                val target = 0.04f.coerceAtMost(from)
+                idleDimAnim?.cancel()
+                idleDimAnim = android.animation.ValueAnimator.ofFloat(from, target).apply {
+                    duration = 600L
+                    addUpdateListener { anim ->
+                        if (idleScreenState != 1 || isDestroyed) return@addUpdateListener
+                        val lp = window.attributes
+                        val v = anim.animatedValue as Float
+                        if (lp.screenBrightness != v) {
+                            lp.screenBrightness = v
+                            window.attributes = lp
+                        }
+                    }
+                    start()
+                }
+            }
+        }
+        idleDimRun = dimTask
+        uiHandler.postDelayed(dimTask, dimSec * 1_000L)
+    }
+
+    if (offMin > 0) {
+        val offTask = Runnable {
+            if (isDestroyed || !resumed || idleScreenState == 2) return@Runnable
+            idleDimAnim?.cancel()
+            idleDimAnim = null
+            idleScreenState = 2
+            if (glGameSessionActive && nativeIsPlaying() && inGameMenu == null) {
+                runCatching { showInGameMenu() }
+            }
+            keepScreenOn(false)
+            runCatching {
+                val lp = window.attributes
+                lp.screenBrightness = 0.0f
+                window.attributes = lp
+            }
+            val frame = rootFrame
+            if (frame != null && screenOffVeil == null) {
+                val veil = View(this).apply {
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { wakeFromIdleScreen(consumeWake = true) }
+                }
+                screenOffVeil = veil
+                frame.addView(veil, FrameLayout.LayoutParams(-1, -1))
+            }
+        }
+        idleOffRun = offTask
+        uiHandler.postDelayed(offTask, offMin * 60_000L)
+    }
+}
 
 internal fun MainActivity.syncNativeUserPrefs() {
     runCatching {
@@ -1322,6 +1485,8 @@ internal fun MainActivity.returnToConsoleUi() {
         if (resumed) resumeSystemMonitors()
         requestFocus()
     }
+    rescheduleIdleScreenTimers()
+    immersive()
 }
 
 internal fun MainActivity.showInGameMenu() {
@@ -1507,6 +1672,7 @@ internal fun MainActivity.showInGameMenu() {
                 },
             )
             inGameKeyMapper = mapper
+            mapper.setPadding(0, 0, 0, lastVisibleNavBottom)
             frame.addView(mapper, FrameLayout.LayoutParams(-1, -1))
         },
         onSaveAndExit = {
@@ -1522,6 +1688,7 @@ internal fun MainActivity.showInGameMenu() {
         },
     )
     inGameMenu = menu
+    menu.setPadding(0, 0, 0, lastVisibleNavBottom)
     frame.addView(menu, FrameLayout.LayoutParams(-1, -1))
 }
 

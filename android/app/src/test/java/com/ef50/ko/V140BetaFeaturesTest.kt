@@ -1,7 +1,10 @@
 package com.ef50.ko
 
+import com.ef50.ko.input.ConsoleAction
+import com.ef50.ko.input.ConsoleKeyEngine
 import com.ef50.ko.ui.AppLanguage
 import com.ef50.ko.ui.AppStrings
+import com.ef50.ko.ui.ConsoleStore
 import com.ef50.ko.ui.ConsoleTheme
 import com.ef50.ko.ui.ThemeMode
 import org.junit.Assert.assertEquals
@@ -131,6 +134,8 @@ class V140BetaFeaturesTest {
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.4-arm64.apk", "1.5.0-beta.4"))
         assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.4", "1.5.0-beta.5", prerelease = true, allowBeta = true))
         assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.5-arm64.apk", "1.5.0-beta.5"))
+        assertTrue(SlotUpdatePolicy.eligible("1.5.0-beta.5", "1.5.0-beta.6", prerelease = true, allowBeta = true))
+        assertEquals(1, SlotUpdatePolicy.apkRank("ko-1.5.0-beta.6-arm64.apk", "1.5.0-beta.6"))
     }
 
     @Test
@@ -144,7 +149,17 @@ class V140BetaFeaturesTest {
             assertTrue("Missing set_check_cheats for $lang", checkCheats.isNotBlank() && checkCheats != "set_check_cheats")
             val refreshCheats = AppStrings.t("pause_refresh_cheats", lang)
             assertTrue("Missing pause_refresh_cheats for $lang", refreshCheats.isNotBlank() && refreshCheats != "pause_refresh_cheats")
+            val dimLabel = AppStrings.t("set_screen_dim_timer", lang)
+            assertTrue("Missing set_screen_dim_timer for $lang", dimLabel.isNotBlank() && dimLabel != "set_screen_dim_timer")
+            val offLabel = AppStrings.t("set_screen_off_timer", lang)
+            assertTrue("Missing set_screen_off_timer for $lang", offLabel.isNotBlank() && offLabel != "set_screen_off_timer")
         }
+        assertEquals("OFF", ConsoleStore.formatDimDuration(0))
+        assertEquals("30s", ConsoleStore.formatDimDuration(30))
+        assertEquals("1m", ConsoleStore.formatDimDuration(60))
+        assertEquals("5m", ConsoleStore.formatDimDuration(300))
+        assertEquals("OFF", ConsoleStore.formatOffDuration(0))
+        assertEquals("10m", ConsoleStore.formatOffDuration(10))
         val sysLang = AppStrings.languageDisplayValue(AppLanguage.SYSTEM, "en-US")
         assertEquals("System (EN)", sysLang)
         assertTrue("Language value should stay concise: $sysLang", sysLang.length <= 14)
@@ -157,5 +172,30 @@ class V140BetaFeaturesTest {
         for (bios in Systems.ARCADE_BIOS_SETS) {
             assertTrue("BiosLibrary missing valid ZIP handler for $bios.zip", BiosLibrary.valid("$bios.zip", fakeZip))
         }
+    }
+
+    @Test
+    fun beta6DefaultKeyBindingsAndV2Migration() {
+        val defaults = ConsoleKeyEngine.defaultGlobalBindings()
+        assertTrue(defaults[ConsoleAction.LETTER_JUMP_PREV].orEmpty().contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_L2}"))
+        assertTrue(defaults[ConsoleAction.LETTER_JUMP].orEmpty().contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_R2}"))
+        assertTrue(defaults[ConsoleAction.SEARCH].orEmpty().contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_SELECT}"))
+
+        // Default v2 keymap: L2 Search migrates to SELECT Search + L2 Previous Letter
+        val engineDefault = ConsoleKeyEngine(null)
+        engineDefault.fromJson(
+            """{"version":2,"global":{"SEARCH":["k:${android.view.KeyEvent.KEYCODE_BUTTON_L2}","a:${android.view.MotionEvent.AXIS_LTRIGGER}:+"],"LETTER_JUMP":["k:${android.view.KeyEvent.KEYCODE_BUTTON_R2}"]}}"""
+        )
+        assertTrue(engineDefault.globalTriggers(ConsoleAction.SEARCH).contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_SELECT}"))
+        assertFalse(engineDefault.globalTriggers(ConsoleAction.SEARCH).contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_L2}"))
+        assertTrue(engineDefault.globalTriggers(ConsoleAction.LETTER_JUMP_PREV).contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_L2}"))
+
+        // Custom non-L2 Search binding in v2 is preserved
+        val engineCustom = ConsoleKeyEngine(null)
+        engineCustom.fromJson(
+            """{"version":2,"global":{"SEARCH":["k:${android.view.KeyEvent.KEYCODE_BUTTON_Y}"]}}"""
+        )
+        assertEquals(listOf("k:${android.view.KeyEvent.KEYCODE_BUTTON_Y}"), engineCustom.globalTriggers(ConsoleAction.SEARCH))
+        assertTrue(engineCustom.globalTriggers(ConsoleAction.LETTER_JUMP_PREV).contains("k:${android.view.KeyEvent.KEYCODE_BUTTON_L2}"))
     }
 }

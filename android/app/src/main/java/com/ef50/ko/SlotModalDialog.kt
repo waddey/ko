@@ -284,6 +284,7 @@ internal class SlotModalDialog(
         dialog.setOnDismissListener {
             secretFields.forEach { it.text.clear() }
             onDismiss()
+            (activity as? MainActivity)?.immersive()
         }
     }
 

@@ -124,7 +124,8 @@ internal enum class ConsoleAction(val title: String, val category: String) {
     PREV_PLATFORM("Previous Platform", "UI"),
     NEXT_PLATFORM("Next Platform", "UI"),
     SEARCH("Quick Search", "UI"),
-    LETTER_JUMP("A–Z Letter Jump", "UI"),
+    LETTER_JUMP_PREV("Previous Letter (A-Z)", "UI"),
+    LETTER_JUMP("Next Letter (A-Z)", "UI"),
     MENU("Open Settings Menu", "UI"),
     // In-game hotkeys
     PAUSE_MENU("In-Game Menu", "In-Game"),
@@ -182,7 +183,7 @@ internal class ConsoleKeyEngine(private val filesDir: File? = null) {
         private const val PRESS_THRESHOLD = 0.42f
         private const val CAPTURE_STICK_THRESHOLD = 0.72f
         private const val RELEASE_THRESHOLD = 0.24f
-        private const val KEYMAP_SCHEMA_VERSION = 2
+        private const val KEYMAP_SCHEMA_VERSION = 3
 
         private val NOISE_DEVICE_TOKENS = listOf(
             "motion sensor", "touchpad", "imu", "accdet", "mtk-kpd", "mtk-tpd",
@@ -283,7 +284,8 @@ internal class ConsoleKeyEngine(private val filesDir: File? = null) {
             ConsoleAction.FAVORITE to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_Y}"),
             ConsoleAction.PREV_PLATFORM to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_L1}"),
             ConsoleAction.NEXT_PLATFORM to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_R1}"),
-            ConsoleAction.SEARCH to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_L2}", "a:${MotionEvent.AXIS_LTRIGGER}:+"),
+            ConsoleAction.SEARCH to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_SELECT}", "k:${KeyEvent.KEYCODE_SEARCH}"),
+            ConsoleAction.LETTER_JUMP_PREV to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_L2}", "a:${MotionEvent.AXIS_LTRIGGER}:+"),
             ConsoleAction.LETTER_JUMP to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_R2}", "a:${MotionEvent.AXIS_RTRIGGER}:+"),
             ConsoleAction.MENU to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_START}", "k:${KeyEvent.KEYCODE_BUTTON_MODE}"),
             ConsoleAction.PAUSE_MENU to mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_MODE}"),
@@ -642,6 +644,26 @@ internal class ConsoleKeyEngine(private val filesDir: File? = null) {
                     list.remove("s:754")
                 }
                 globalBindings[action] = list
+            }
+            // Migrate v2 -> v3: move default L2 Search to SELECT and free L2 for Previous Letter.
+            if (version < 3) {
+                val searchList = globalBindings[ConsoleAction.SEARCH]
+                if (searchList != null) {
+                    val hadL2 = searchList.remove("k:${KeyEvent.KEYCODE_BUTTON_L2}")
+                    val hadLTrig = searchList.remove("a:${MotionEvent.AXIS_LTRIGGER}:+")
+                    if ((hadL2 || hadLTrig) && searchList.none { it == "k:${KeyEvent.KEYCODE_BUTTON_SELECT}" }) {
+                        searchList.add(0, "k:${KeyEvent.KEYCODE_BUTTON_SELECT}")
+                        if (searchList.none { it == "k:${KeyEvent.KEYCODE_SEARCH}" }) {
+                            searchList.add("k:${KeyEvent.KEYCODE_SEARCH}")
+                        }
+                    } else if (searchList.isEmpty()) {
+                        searchList.addAll(listOf("k:${KeyEvent.KEYCODE_BUTTON_SELECT}", "k:${KeyEvent.KEYCODE_SEARCH}"))
+                    }
+                }
+                if (g.optJSONArray(ConsoleAction.LETTER_JUMP_PREV.name) == null) {
+                    globalBindings[ConsoleAction.LETTER_JUMP_PREV] =
+                        mutableListOf("k:${KeyEvent.KEYCODE_BUTTON_L2}", "a:${MotionEvent.AXIS_LTRIGGER}:+")
+                }
             }
         }
         platformBindings.clear()

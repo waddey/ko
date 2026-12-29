@@ -88,8 +88,16 @@ impl VideoMode {
     /// (its game may change resolution after its first frame, where the
     /// two would differ); the menus still merge them while they match.
     pub fn at_launch(self, platform: Platform, panel: (u32, u32)) -> VideoMode {
-        if home_console(platform) || matches!(platform, Platform::Ws | Platform::Lynx) { self }
-        else { self.on(platform, panel) }
+        if home_console(platform)
+            || matches!(
+                platform,
+                Platform::Arcade | Platform::Atari2600 | Platform::Sega32x | Platform::Ws | Platform::Lynx
+            )
+        {
+            self
+        } else {
+            self.on(platform, panel)
+        }
     }
 }
 
@@ -122,6 +130,12 @@ impl ModeChoices {
     }
 }
 pub fn mode_choices(platform: Platform, panel: (u32, u32)) -> ModeChoices {
+    if platform == Platform::Arcade {
+        return ModeChoices {
+            integer_ratio: false,
+            ratio_stretch: false,
+        };
+    }
     if home_console(platform) {
         let square = square_pixels(platform, panel);
         return home_mode_choices(platform, 4.0 / 3.0, default_frame(platform, square), square, panel);
@@ -1513,6 +1527,28 @@ mod tests {
             Some((Place::Band, [32.0, 0.0, 896.0, 576.0])));
         // Still nothing in Stretch, nor where no picture leaves 8%.
         assert_eq!(own_place(ngp.0, ngp.1, VideoMode::Stretch, rotate, 4.0), None);
+    }
+
+    #[test]
+    fn arcade_starts_at_full_height_aspect() {
+        for panel in [(1280, 960), (960, 640), (1920, 1080), (720, 720)] {
+            assert_eq!(
+                game_default_mode(Platform::Arcade, panel, false, (224, 256)),
+                VideoMode::Aspect,
+                "{panel:?}"
+            );
+            assert_eq!(
+                game_default_mode(Platform::Arcade, panel, false, (384, 224))
+                    .at_launch(Platform::Arcade, panel),
+                VideoMode::Aspect,
+                "{panel:?}"
+            );
+            assert_eq!(
+                default_mode(Platform::Arcade, panel),
+                VideoMode::Aspect,
+                "{panel:?}"
+            );
+        }
     }
 }
 
