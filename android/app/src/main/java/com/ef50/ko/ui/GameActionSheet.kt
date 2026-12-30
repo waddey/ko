@@ -298,6 +298,7 @@ internal class GameActionSheet(
                 if (selected > 0) {
                     selected--
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playTick(context)
                     updateFocus()
                 }
                 return true
@@ -306,11 +307,13 @@ internal class GameActionSheet(
                 if (selected < items.size - 1) {
                     selected++
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playTick(context)
                     updateFocus()
                 }
                 return true
             }
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> {
+                UiSoundEffects.playConfirm(context)
                 items.getOrNull(selected)?.run?.invoke()
                 return true
             }

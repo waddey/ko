@@ -152,6 +152,7 @@ internal object ConsoleStore {
     private const val KEY_GPU_VENDOR = "cached_gpu_vendor"
     private const val KEY_UPDATE_CHANNEL = "update_channel"
     private const val KEY_HIDDEN_SYSTEMS = "hidden_systems"
+    private const val KEY_HIDDEN_APPS = "hidden_apps"
     private const val KEY_SHOW_RECENTS_TAB = "show_recents_tab"
     private const val KEY_SHOW_ALL_TAB = "show_all_tab"
     private const val KEY_CLEAN_TITLES = "clean_game_titles"
@@ -451,6 +452,36 @@ internal object ConsoleStore {
             setHiddenSystems(context, set)
         }
         return set
+    }
+
+    fun hiddenApps(context: Context): LinkedHashSet<String> {
+        val out = LinkedHashSet<String>()
+        prefs(context).getStringSet(KEY_HIDDEN_APPS, null)?.forEach {
+            val k = it?.trim().orEmpty()
+            if (k.isNotEmpty()) out.add(k)
+        }
+        return out
+    }
+
+    fun hideApp(context: Context, id: String) {
+        val k = id.trim()
+        if (k.isEmpty()) return
+        val next = hiddenApps(context)
+        next.add(k)
+        prefs(context).edit().putStringSet(KEY_HIDDEN_APPS, LinkedHashSet(next)).commit()
+    }
+
+    fun unhideApp(context: Context, id: String) {
+        val k = id.trim()
+        if (k.isEmpty()) return
+        val next = hiddenApps(context)
+        if (next.remove(k)) {
+            prefs(context).edit().putStringSet(KEY_HIDDEN_APPS, LinkedHashSet(next)).commit()
+        }
+    }
+
+    fun clearHiddenApps(context: Context) {
+        prefs(context).edit().remove(KEY_HIDDEN_APPS).commit()
     }
 
     fun showRecentsTab(context: Context): Boolean =

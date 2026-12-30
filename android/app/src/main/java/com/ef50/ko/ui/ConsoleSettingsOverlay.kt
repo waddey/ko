@@ -43,6 +43,7 @@ internal class ConsoleSettingsOverlay(
     private val onPickBiosFolder: () -> Unit,
     private val onRefreshLibrary: () -> Unit,
     private val onRestoreHiddenGames: () -> Unit = {},
+    private val onManageHiddenApps: (onChanged: () -> Unit) -> Unit = { done -> done() },
     private val onRemoveDuplicateRoms: () -> Unit = {},
     private val onPickSaveFolder: () -> Unit,
     private val onPickStateFolder: () -> Unit,
@@ -1587,6 +1588,15 @@ internal class ConsoleSettingsOverlay(
                     onRestoreHiddenGames()
                     note("Restoring hidden games…")
                 })
+                val hiddenAppCount = ConsoleStore.hiddenApps(context).size
+                rightRows.add(SettingRow(
+                    title = "Hidden Apps",
+                    subtitle = "View and restore Android apps hidden from the Apps tab",
+                    value = if (hiddenAppCount > 0) "$hiddenAppCount HIDDEN" else "NONE",
+                    valueColor = if (hiddenAppCount > 0) ConsoleTheme.accent else ConsoleTheme.inkMuted,
+                ) {
+                    onManageHiddenApps { rebuildRight() }
+                })
                 rightRows.add(SettingRow(
                     title = "Clear Thumbnail Cache",
                     subtitle = "Frees up to 12 MB of decoded cover art",
@@ -2070,6 +2080,7 @@ internal class ConsoleSettingsOverlay(
                     if (choicePickerSelected > 0) {
                         choicePickerSelected--
                         ConsoleTheme.hapticTick(this)
+                        UiSoundEffects.playTick(context)
                         updateChoicePickerFocus()
                     }
                 }
@@ -2077,6 +2088,7 @@ internal class ConsoleSettingsOverlay(
                     if (choicePickerSelected < choicePickerOptions.lastIndex) {
                         choicePickerSelected++
                         ConsoleTheme.hapticTick(this)
+                        UiSoundEffects.playTick(context)
                         updateChoicePickerFocus()
                     }
                 }
@@ -2084,6 +2096,7 @@ internal class ConsoleSettingsOverlay(
                     val idx = choicePickerSelected
                     val cb = choicePickerOnSelect
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playConfirm(context)
                     closeChoicePicker(animate = true)
                     cb?.invoke(idx)
                 }
@@ -2140,6 +2153,7 @@ internal class ConsoleSettingsOverlay(
                         selectedRow = 0
                         rightScroll.scrollTo(0, 0)
                         ConsoleTheme.hapticTick(this)
+                        UiSoundEffects.playSwitch(context)
                         rebuildRail()
                         rebuildRight()
                         animatePaneTransition(-1)
@@ -2147,6 +2161,7 @@ internal class ConsoleSettingsOverlay(
                 } else if (selectedRow > 0) {
                     selectedRow--
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playTick(context)
                     updateRightFocus()
                 }
                 return true
@@ -2158,6 +2173,7 @@ internal class ConsoleSettingsOverlay(
                         selectedRow = 0
                         rightScroll.scrollTo(0, 0)
                         ConsoleTheme.hapticTick(this)
+                        UiSoundEffects.playSwitch(context)
                         rebuildRail()
                         rebuildRight()
                         animatePaneTransition(1)
@@ -2165,6 +2181,7 @@ internal class ConsoleSettingsOverlay(
                 } else if (selectedRow < rightRows.size - 1) {
                     selectedRow++
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playTick(context)
                     updateRightFocus()
                 }
                 return true

@@ -373,6 +373,10 @@ impl Engine {
         // A changed hotkey's Save and Eject (#139): its keys are let
         // go once the game is gone, where custom_hotkey no longer
         // runs, so nothing must stay held into the next game.
+        self.select_physical = false;
+        self.screen_hotkey_held = false;
+        self.combo_releases = 0;
+        self.buttons = 0;
         self.hk_mod_down = false;
         self.hk_chorded = false;
         self.hk_forwarded = false;

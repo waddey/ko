@@ -1,3 +1,16 @@
+## ko. v1.5.2 (Stable, `com.ef50.ko`)
+
+Fixes every issue caught in community feedback from Reddit!
+
+### What's Fixed in v1.5.2
+- **START-only Exit Bug After `SELECT + START`:** Cleared stuck `select_physical`, `screen_hotkey_held`, `combo_releases`, and `buttons` state on exit and launch (`on_exit_game` + `nativeResetInput()`) so subsequent game sessions never quit from pressing `START` alone.
+- **Apps Favorites & Hide Support:** Pressing `Y` or using the Action Sheet on an Android app now adds/removes it from Favorites, shows the star badge on its card, and lists it in the Favorites tab (and Favorites search scope). Added **Hide from View** for apps plus a **Hidden Apps** manager in **Settings -> Advanced**.
+- **Console UI Sounds Fix:** Switched `UiSoundEffects` from muted system touch-sound stream (`USAGE_ASSISTANCE_SONIFICATION`) to Media/Game stream (`USAGE_GAME`), queued the first sound until `SoundPool` finishes decoding, raised tone volumes, and added click/tick sounds across Settings, Game Action Sheet, and Pause Menu.
+- **Home Screen Bottom Bar Legend:** Updated the platform switch hint to show both **`[L1][R1] Platform`**.
+- **Remappable Fast Forward & Rewind Hotkeys:** Added **Fast Forward (In-Game)** (default `R2`) and **Rewind (In-Game)** (default `L2`) to the **Shortcuts** tab in the Key Mapper (`Settings -> Controls & Keys` or Pause Menu -> Controls), with full live key and analog trigger routing.
+
+---
+
 ## ko. v1.5.1 (Stable, `com.ef50.ko`)
 
 Fixes upside-down launch on reverse-landscape phones and telescopic USB-C controllers, and adds a manual **Screen Orientation** selector.

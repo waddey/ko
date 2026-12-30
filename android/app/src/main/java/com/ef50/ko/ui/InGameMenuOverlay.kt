@@ -1060,6 +1060,7 @@ internal class InGameMenuOverlay(
                 if (selected > 0) {
                     selected--
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playTick(context)
                     updateFocus()
                 }
                 return true
@@ -1068,6 +1069,7 @@ internal class InGameMenuOverlay(
                 if (selected < items.size - 1) {
                     selected++
                     ConsoleTheme.hapticTick(this)
+                    UiSoundEffects.playTick(context)
                     updateFocus()
                 }
                 return true
@@ -1075,14 +1077,17 @@ internal class InGameMenuOverlay(
             KeyEvent.KEYCODE_DPAD_LEFT -> {
                 items.getOrNull(selected)?.onAdjust?.invoke(-1)
                 ConsoleTheme.hapticTick(this)
+                UiSoundEffects.playSwitch(context)
                 return true
             }
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 items.getOrNull(selected)?.onAdjust?.invoke(1)
                 ConsoleTheme.hapticTick(this)
+                UiSoundEffects.playSwitch(context)
                 return true
             }
             KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> {
+                UiSoundEffects.playConfirm(context)
                 items.getOrNull(selected)?.run?.invoke()
                 return true
             }

@@ -50,6 +50,8 @@ internal class KeyMapperOverlay(
     private val shortcuts = listOf(
         ShortcutEntry(ConsoleAction.PAUSE_MENU, "In-Game Pause Menu", "Opens Pause overlay while playing"),
         ShortcutEntry(ConsoleAction.EXIT_GAME, "One-Button Save & Exit", "Immediately saves and returns home"),
+        ShortcutEntry(ConsoleAction.FAST_FORWARD, "Fast Forward (In-Game)", "Hold to speed up gameplay (default R2)"),
+        ShortcutEntry(ConsoleAction.REWIND, "Rewind (In-Game)", "Hold to rewind gameplay (default L2)"),
         ShortcutEntry(ConsoleAction.MENU, "Home Settings Menu", "Opens Settings from the home screen"),
         ShortcutEntry(ConsoleAction.SEARCH, "Quick Search (Home)", "Opens title filter bar (default SELECT)"),
         ShortcutEntry(ConsoleAction.LETTER_JUMP_PREV, "Previous Letter (Home)", "Skips backward to previous starting letter (default L2)"),

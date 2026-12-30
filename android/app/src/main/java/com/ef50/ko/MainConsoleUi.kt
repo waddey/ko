@@ -115,6 +115,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                 }
             }
         },
+        onManageHiddenApps = { onChanged -> showHiddenAppsDialog(onChanged) },
         onRemoveDuplicateRoms = { removeDuplicateRomsFromConsoleUi() },
         onThemeChangedExternal = {
             rootFrame?.setBackgroundColor(ConsoleTheme.bg)
@@ -1437,6 +1438,7 @@ internal fun MainActivity.launchGameFromConsoleUi(
     consoleShell?.visibility = View.GONE
 
     // Queue DirectLaunch strictly before loadGameFromSaf so Input::DirectLaunch precedes GameReady/GameError.
+    runCatching { nativeResetInput() }
     nativeLaunchDirect(entry.uri, effectiveFresh)
 
     // Start staging/unzipping the ROM immediately in parallel with GL init.
@@ -1524,6 +1526,7 @@ internal fun MainActivity.returnToConsoleUi() {
         }
     }
     nativeAnalog(0, 0, 0, 0)
+    runCatching { nativeResetInput() }
     drainPendingSaveFlush()
     runCatching { nativeSetKotlinPause(false) }
     hideInGameMenu(resumeGame = false)
@@ -2090,13 +2093,29 @@ internal fun MainActivity.handleModernKey(keyCode: Int, event: KeyEvent, pressed
             }
             return false
         }
+        val inGameAction = keyEngine.matchInGameAction(trigger)
+        when (inGameAction) {
+            ConsoleAction.FAST_FORWARD -> {
+                EmulationDiagnostics.input(keyCode, pressed, event, KeyEvent.KEYCODE_BUTTON_R2)
+                wakeCarouselRender()
+                sendKey(event, KeyEvent.KEYCODE_BUTTON_R2, pressed, fromStick(event))
+                return true
+            }
+            ConsoleAction.REWIND -> {
+                EmulationDiagnostics.input(keyCode, pressed, event, KeyEvent.KEYCODE_BUTTON_L2)
+                wakeCarouselRender()
+                sendKey(event, KeyEvent.KEYCODE_BUTTON_L2, pressed, fromStick(event))
+                return true
+            }
+            else -> {}
+        }
         if (pressed && event.repeatCount == 0) {
             if (modernSelectHeld && effectiveCode == KeyEvent.KEYCODE_BUTTON_X) {
                 modernSelectHeld = false
                 showInGameMenu()
                 return true
             }
-            when (keyEngine.matchInGameAction(trigger)) {
+            when (inGameAction) {
                 ConsoleAction.PAUSE_MENU -> {
                     showInGameMenu()
                     return true
@@ -2113,6 +2132,16 @@ internal fun MainActivity.handleModernKey(keyCode: Int, event: KeyEvent, pressed
             EmulationDiagnostics.input(keyCode, pressed, event, mapped)
             wakeCarouselRender()
             sendKey(event, mapped, pressed, fromStick(event))
+            return true
+        }
+        if (effectiveCode == KeyEvent.KEYCODE_BUTTON_R2 &&
+            trigger.id !in keyEngine.globalTriggers(ConsoleAction.FAST_FORWARD)
+        ) {
+            return true
+        }
+        if (effectiveCode == KeyEvent.KEYCODE_BUTTON_L2 &&
+            trigger.id !in keyEngine.globalTriggers(ConsoleAction.REWIND)
+        ) {
             return true
         }
     }
@@ -2183,10 +2212,35 @@ internal fun MainActivity.handleModernMotion(event: MotionEvent): Boolean {
     // In-game analog trigger/hat/stick remapping
     if (glGameSessionActive) {
         val stickToDpad = ConsoleStore.isLeftStickDpadIn2d(this)
+        val ffTriggers = keyEngine.globalTriggers(ConsoleAction.FAST_FORWARD)
+        val rwTriggers = keyEngine.globalTriggers(ConsoleAction.REWIND)
         for ((axisTrigger, down) in edges) {
             val isLeftStick = axisTrigger.axis in setOf(MotionEvent.AXIS_X, MotionEvent.AXIS_Y)
             if (isLeftStick && !stickToDpad) continue
+            when (keyEngine.matchInGameAction(axisTrigger)) {
+                ConsoleAction.FAST_FORWARD -> {
+                    sendKey(event, KeyEvent.KEYCODE_BUTTON_R2, down, stick = false)
+                    continue
+                }
+                ConsoleAction.REWIND -> {
+                    sendKey(event, KeyEvent.KEYCODE_BUTTON_L2, down, stick = false)
+                    continue
+                }
+                ConsoleAction.PAUSE_MENU -> {
+                    if (down) showInGameMenu()
+                    continue
+                }
+                ConsoleAction.EXIT_GAME -> {
+                    if (down) goHomeFromChord()
+                    continue
+                }
+                else -> {}
+            }
             val mapped = keyEngine.remapForPlatform(activeGamePlatform, axisTrigger, 0)
+            val isR2Axis = axisTrigger.axis in setOf(MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS)
+            val isL2Axis = axisTrigger.axis in setOf(MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE)
+            if (isR2Axis && axisTrigger.id !in ffTriggers && mapped == KeyEvent.KEYCODE_BUTTON_R2) continue
+            if (isL2Axis && axisTrigger.id !in rwTriggers && mapped == KeyEvent.KEYCODE_BUTTON_L2) continue
             if (mapped != 0) {
                 sendKey(event, mapped, down, stick = isLeftStick)
             }
@@ -2194,4 +2248,37 @@ internal fun MainActivity.handleModernMotion(event: MotionEvent): Boolean {
         return true
     }
     return false
+}
+
+internal fun MainActivity.showHiddenAppsDialog(onChanged: () -> Unit) {
+    val hidden = ConsoleStore.hiddenApps(this).toList()
+    if (hidden.isEmpty()) {
+        SlotToast.makeText(this, "No hidden apps.", Toast.LENGTH_SHORT).show()
+        return
+    }
+    val pm = packageManager
+    val dialog = SlotModalDialog(this, "HIDDEN APPS", "Select an app to unhide it:")
+    dialog.addButton("Unhide All Apps (${hidden.size})") {
+        ConsoleStore.clearHiddenApps(this)
+        onChanged()
+        SlotToast.makeText(this, "Unhid all apps.", Toast.LENGTH_SHORT).show()
+        dialog.dismiss()
+    }
+    for (id in hidden) {
+        val pkg = id.removePrefix("android://")
+        val label = runCatching {
+            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        }.getOrDefault(pkg)
+        dialog.addButton("$label  (Unhide)") {
+            ConsoleStore.unhideApp(this, id)
+            onChanged()
+            SlotToast.makeText(this, "Unhid $label", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            if (ConsoleStore.hiddenApps(this).isNotEmpty()) {
+                showHiddenAppsDialog(onChanged)
+            }
+        }
+    }
+    dialog.addButton("Close") { dialog.dismiss() }
+    dialog.show()
 }

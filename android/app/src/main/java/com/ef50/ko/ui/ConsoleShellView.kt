@@ -63,6 +63,7 @@ internal class ConsoleShellView(
     private val onHideGame: (uri: String) -> Unit,
     private val onConfirmHideGame: (title: String, onConfirmed: () -> Unit) -> Unit = { _, go -> go() },
     private val onRestoreHiddenGames: () -> Unit = {},
+    private val onManageHiddenApps: (onChanged: () -> Unit) -> Unit = { done -> done() },
     private val onRemoveDuplicateRoms: () -> Unit = {},
     private val onThemeChangedExternal: () -> Unit = {},
     private val onCoverStyleChanged: () -> Unit = {},
@@ -634,28 +635,31 @@ internal class ConsoleShellView(
                 setPadding(dp(context, 4), 0, dp(context, trailingDp), 0)
             })
         }
+        fun addDualHint(role1: ButtonRole, role2: ButtonRole, label: String, trailingDp: Int = 9) {
+            val iv1 = ImageView(context).apply {
+                setImageResource(ConsoleTheme.buttonIcon(context, role1))
+                imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            val iv2 = ImageView(context).apply {
+                setImageResource(ConsoleTheme.buttonIcon(context, role2))
+                imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            legend.addView(iv1, LinearLayout.LayoutParams(iconPx, iconPx))
+            legend.addView(iv2, LinearLayout.LayoutParams(iconPx, iconPx).apply { leftMargin = dp(context, 2) })
+            legend.addView(TextView(context).apply {
+                text = label
+                styleLabel(10.5f, ConsoleTheme.inkSecondary)
+                setPadding(dp(context, 4), 0, dp(context, trailingDp), 0)
+            })
+        }
         addHint(ButtonRole.CONFIRM, AppStrings.t("act_play"))
         addHint(ButtonRole.OPTIONS, AppStrings.t("options"))
         addHint(ButtonRole.FAVORITE, AppStrings.t("favorite"))
-        addHint(ButtonRole.L1, "Platform")
+        addDualHint(ButtonRole.L1, ButtonRole.R1, "Platform")
         addHint(ButtonRole.SELECT, AppStrings.t("search"))
-        val l2Iv = ImageView(context).apply {
-            setImageResource(ConsoleTheme.buttonIcon(context, ButtonRole.L2))
-            imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }
-        val r2Iv = ImageView(context).apply {
-            setImageResource(ConsoleTheme.buttonIcon(context, ButtonRole.R2))
-            imageTintList = android.content.res.ColorStateList.valueOf(ConsoleTheme.inkSecondary)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-        }
-        legend.addView(l2Iv, LinearLayout.LayoutParams(iconPx, iconPx))
-        legend.addView(r2Iv, LinearLayout.LayoutParams(iconPx, iconPx).apply { leftMargin = dp(context, 2) })
-        legend.addView(TextView(context).apply {
-            text = "A-Z"
-            styleLabel(10.5f, ConsoleTheme.inkSecondary)
-            setPadding(dp(context, 4), 0, dp(context, 9), 0)
-        })
+        addDualHint(ButtonRole.L2, ButtonRole.R2, "A-Z")
         legend.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         addHint(ButtonRole.START, AppStrings.t("settings"), trailingDp = 0)
     }
@@ -1221,12 +1225,22 @@ internal class ConsoleShellView(
         artCache.shutdown()
     }
 
+    private fun visibleAndroidApps(): List<DisplayItem> {
+        val hidden = ConsoleStore.hiddenApps(context)
+        return if (hidden.isEmpty()) androidApps else androidApps.filter { it.id !in hidden }
+    }
+
     private fun rebuildSections() {
         val currentKey = sections.getOrNull(activeSection)
         val present = allRoms.map { it.platform }.toSet()
+        val visApps = visibleAndroidApps()
+        val hasAnyFav = favorites.isNotEmpty() && (
+            allRoms.any { it.platform.lowercase(Locale.ROOT) !in hiddenSystems && ConsoleStore.isFavorite(favorites, it.uri) } ||
+                visApps.any { ConsoleStore.isFavorite(favorites, it.id) }
+            )
         val list = ArrayList<String>()
         if (ConsoleStore.showRecentsTab(context) && recents.isNotEmpty()) list.add(ConsoleTheme.SECTION_RECENTS)
-        if (favorites.isNotEmpty()) list.add(ConsoleTheme.SECTION_FAVORITES)
+        if (hasAnyFav) list.add(ConsoleTheme.SECTION_FAVORITES)
         for (colName in collections.keys) {
             list.add(ConsoleTheme.SECTION_COLLECTION_PREFIX + colName)
         }
@@ -1239,7 +1253,7 @@ internal class ConsoleShellView(
         for (p in orderedPlatforms) {
             if (p in present && p.lowercase(Locale.ROOT) !in hiddenSystems) list.add(p)
         }
-        if (androidApps.isNotEmpty()) list.add(ConsoleTheme.SECTION_APPS)
+        if (visApps.isNotEmpty()) list.add(ConsoleTheme.SECTION_APPS)
         if (list.isEmpty()) list.add(ConsoleTheme.SECTION_ALL)
         sections = list
         activeSection = currentKey?.let { list.indexOf(it) }?.takeIf { it >= 0 } ?: 0
@@ -1413,8 +1427,9 @@ internal class ConsoleShellView(
     private fun applyFilter() {
         val sec = sections.getOrNull(activeSection) ?: ConsoleTheme.SECTION_ALL
         sectionTitle.text = ConsoleTheme.platformDisplayName(sec)
+        val visApps = visibleAndroidApps()
         val base: List<DisplayItem> = when {
-            sec == ConsoleTheme.SECTION_APPS -> androidApps
+            sec == ConsoleTheme.SECTION_APPS -> visApps
             sec == ConsoleTheme.SECTION_RECENTS -> {
                 val out = ArrayList<DisplayItem>()
                 for (r in recents) {
@@ -1430,7 +1445,7 @@ internal class ConsoleShellView(
             }
             sec == ConsoleTheme.SECTION_FAVORITES -> allRoms
                 .filter { it.platform.lowercase(Locale.ROOT) !in hiddenSystems && ConsoleStore.isFavorite(favorites, it.uri) }
-                .map { toItem(it) }
+                .map { toItem(it) } + visApps.filter { ConsoleStore.isFavorite(favorites, it.id) }
             sec.startsWith(ConsoleTheme.SECTION_COLLECTION_PREFIX) -> {
                 val colName = sec.removePrefix(ConsoleTheme.SECTION_COLLECTION_PREFIX)
                 val items = collections[colName].orEmpty()
@@ -1465,10 +1480,10 @@ internal class ConsoleShellView(
                 SearchScope.CURRENT -> sortedBase
                 SearchScope.ALL -> allRoms
                     .filter { it.platform.lowercase(Locale.ROOT) !in hiddenSystems }
-                    .map { toItem(it) } + androidApps
+                    .map { toItem(it) } + visApps
                 SearchScope.FAVORITES -> allRoms
                     .filter { it.platform.lowercase(Locale.ROOT) !in hiddenSystems && ConsoleStore.isFavorite(favorites, it.uri) }
-                    .map { toItem(it) }
+                    .map { toItem(it) } + visApps.filter { ConsoleStore.isFavorite(favorites, it.id) }
             }
         }
         shownItems = if (q.isEmpty()) sortedBase else searchPool.filter { item ->
@@ -1721,7 +1736,6 @@ internal class ConsoleShellView(
 
     private fun toggleSelectedFavorite() {
         val item = shownItems.getOrNull(selectedPos) ?: return
-        if (item.isApp) return
         val added = ConsoleStore.toggleFavorite(context.filesDir, item.id)
         favorites = ConsoleStore.loadFavorites(context.filesDir)
         haptic()
@@ -1817,9 +1831,13 @@ internal class ConsoleShellView(
                 { onResetCustomCover(item.id) }
             },
             onSelectCore = if (item.isApp) null else { core -> onSelectCore(item.id, core) },
-            onHide = if (item.isApp) null else {
-                {
-                    onConfirmHideGame(item.title) {
+            onHide = {
+                onConfirmHideGame(item.title) {
+                    if (item.isApp) {
+                        ConsoleStore.hideApp(context, item.id)
+                        rebuildSections()
+                        applyFilter()
+                    } else {
                         onHideGame(item.id)
                         allRoms = allRoms.filterNot { it.uri == item.id }
                         romsByUri = allRoms.associateBy { it.uri }
@@ -1862,6 +1880,13 @@ internal class ConsoleShellView(
             onPickBiosFolder = onPickBiosFolder,
             onRefreshLibrary = onRefreshLibrary,
             onRestoreHiddenGames = onRestoreHiddenGames,
+            onManageHiddenApps = { onChanged ->
+                onManageHiddenApps {
+                    rebuildSections()
+                    applyFilter()
+                    onChanged()
+                }
+            },
             onRemoveDuplicateRoms = onRemoveDuplicateRoms,
             onPickSaveFolder = onPickSaveFolder,
             onPickStateFolder = onPickStateFolder,
@@ -2320,7 +2345,7 @@ internal class ConsoleShellView(
             val accent = ConsoleTheme.platformAccent(item.platform)
             holder.tag.text = ConsoleTheme.platformShortName(item.platform)
             holder.tag.setTextColor(if (focused) accent else ConsoleTheme.inkMuted)
-            holder.favStar.visibility = if (!item.isApp && ConsoleStore.isFavorite(favorites, item.id)) View.VISIBLE else View.GONE
+            holder.favStar.visibility = if (ConsoleStore.isFavorite(favorites, item.id)) View.VISIBLE else View.GONE
             val showPtCard = !item.isApp && ConsoleStore.playtimeBadgeMode(context) == PlaytimeBadgeMode.CARDS_AND_SHEET
             val durText = if (showPtCard) PlaytimeStore.get(playtime, item.id)?.let { PlaytimeStore.formatDuration(it.seconds) }.orEmpty() else ""
             if (durText.isNotEmpty()) {
