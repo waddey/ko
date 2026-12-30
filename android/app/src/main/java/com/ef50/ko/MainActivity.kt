@@ -1123,12 +1123,8 @@ open class MainActivity : Activity() {
         windowManager.maximumWindowMetrics.bounds.let { panel ->
             SlotLog.i(TAG, "Panel ${panel.width()}x${panel.height()}")
             nativeSetPanelSize(panel.width(), panel.height())
-            // A square panel (RG Rotate) has no landscape: asking for one
-            // turned the screen 90 degrees for an instant on each unlock.
-            if (panel.width() == panel.height()) {
-                requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
-            }
         }
+        applyScreenOrientation()
         // App-private A12 A/B marker; no save or ROM folders are touched.
         val a12Recovery = !File(filesDir, "a12-mgba-legacy-pacing.flag").exists()
         nativeSetMgbaLinkRecoveryEnabled(a12Recovery)
@@ -2226,6 +2222,33 @@ open class MainActivity : Activity() {
         window.decorView.requestApplyInsets()
         rescheduleIdleScreenTimers()
         if (pendingUpdateInstall.hasPending) uiHandler.post { maybeOpenUpdateInstaller() }
+    }
+
+    internal fun applyScreenOrientation() {
+        val b = windowManager.maximumWindowMetrics.bounds
+        val isSquare = b.width() == b.height()
+        val target = when (com.ef50.ko.ui.ConsoleStore.screenOrientation(this)) {
+            com.ef50.ko.ui.ScreenOrientationMode.AUTO_LANDSCAPE ->
+                if (isSquare) ActivityInfo.SCREEN_ORIENTATION_NOSENSOR
+                else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            com.ef50.ko.ui.ScreenOrientationMode.LANDSCAPE ->
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            com.ef50.ko.ui.ScreenOrientationMode.REVERSE_LANDSCAPE ->
+                ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+            com.ef50.ko.ui.ScreenOrientationMode.FOLLOW_SYSTEM ->
+                ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        }
+        if (requestedOrientation != target) {
+            requestedOrientation = target
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        windowManager.maximumWindowMetrics.bounds.let { panel ->
+            nativeSetPanelSize(panel.width(), panel.height())
+        }
+        immersive()
     }
 
     internal fun immersive() {

@@ -71,6 +71,7 @@ internal class ConsoleSettingsOverlay(
     private val onOpenPlatformDisplay: () -> Unit = {},
     private val onEmulationPrefsChanged: () -> Unit = {},
     private val onScreenTimersChanged: () -> Unit = {},
+    private val onOrientationChanged: () -> Unit = {},
     private val onSleepTimerChanged: () -> Unit = {},
     private val activeSleepLabel: () -> String = { "" },
     private val onShowHardwareReport: () -> Unit = {},
@@ -1259,6 +1260,35 @@ internal class ConsoleSettingsOverlay(
                             ConsoleStore.setShowWifiIcon(context, next)
                             onUiPrefsChanged()
                             note("Wi-Fi icon: ${if (next) "ON" else "OFF"}")
+                            rebuildRight()
+                        }
+                    }
+                )
+                val curOrientation = ConsoleStore.screenOrientation(context)
+                rightRows.add(
+                    SettingRow(
+                        title = "Screen Orientation",
+                        subtitle = "Auto-rotates between normal & reverse landscape, or lock one",
+                        value = curOrientation.label,
+                        valueColor = ConsoleTheme.accent,
+                    ) {
+                        val modes = ScreenOrientationMode.entries
+                        val opts = listOf(
+                            PickerOption("Auto Landscape", "Rotates between normal and reverse landscape (Default)"),
+                            PickerOption("Landscape", "Lock standard landscape (90 deg)"),
+                            PickerOption("Reverse Landscape", "Lock inverted landscape (270 deg)"),
+                            PickerOption("Follow System", "Follow Android system rotation, including portrait"),
+                        )
+                        openChoicePicker(
+                            "Screen Orientation",
+                            "Display rotation mode",
+                            opts,
+                            modes.indexOf(curOrientation).coerceAtLeast(0),
+                        ) { idx ->
+                            val next = modes[idx]
+                            ConsoleStore.setScreenOrientation(context, next)
+                            onOrientationChanged()
+                            note("Orientation: ${next.label}")
                             rebuildRight()
                         }
                     }

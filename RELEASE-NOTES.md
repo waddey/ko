@@ -1,3 +1,14 @@
+## ko. v1.5.1 (Stable, `com.ef50.ko`)
+
+Fixes upside-down launch on reverse-landscape phones and telescopic USB-C controllers, and adds a manual **Screen Orientation** selector.
+
+### What's Fixed in v1.5.1
+- **Auto Landscape by Default (`sensorLandscape`):** Switched `MainActivity` and `SlotHomeActivity` from fixed `landscape` to `sensorLandscape`, so devices mounted in reverse landscape (including many Snapdragon 8 Gen 2 phones and handheld grips) open right-side up automatically.
+- **Screen Orientation Setting (`Settings -> Display & UI`):** Choose between **Auto Landscape** (default), **Landscape** (90 deg lock), **Reverse Landscape** (270 deg lock), or **Follow System** (including portrait).
+- **Smooth Rotation:** Added `onConfigurationChanged` handling (`orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden`) so rotating never restarts the app or interrupts an active game.
+
+---
+
 ## ko. v1.5.0 (Stable, `com.ef50.ko`)
 
 A major Stable milestone bringing 3 new classic platforms (18 total), Mono and Terminal themes, 10 UI languages, live Pause Menu shader/frame/size preview, full on-demand cheat downloads, idle screen dim/off timers, and smooth scrolling across all menus.

@@ -64,6 +64,13 @@ internal enum class PlaytimeBadgeMode(val label: String) {
     OFF("Hidden"),
 }
 
+internal enum class ScreenOrientationMode(val label: String) {
+    AUTO_LANDSCAPE("Auto Landscape"),
+    LANDSCAPE("Landscape"),
+    REVERSE_LANDSCAPE("Reverse Landscape"),
+    FOLLOW_SYSTEM("Follow System"),
+}
+
 internal enum class BatteryDisplayMode(val label: String) {
     BOTH("Icon + %"),
     ICON("Icon Only"),
@@ -140,6 +147,7 @@ internal object ConsoleStore {
     private const val KEY_SLEEP_TIMER_LOCK = "sleep_timer_lock"
     private const val KEY_SCREEN_DIM_SEC = "screen_dim_seconds"
     private const val KEY_SCREEN_OFF_MIN = "screen_off_minutes"
+    private const val KEY_SCREEN_ORIENTATION = "screen_orientation"
     private const val KEY_GPU_RENDERER = "cached_gpu_renderer"
     private const val KEY_GPU_VENDOR = "cached_gpu_vendor"
     private const val KEY_UPDATE_CHANNEL = "update_channel"
@@ -593,6 +601,16 @@ internal object ConsoleStore {
         prefs(context).edit().putInt(KEY_SCREEN_DIM_SEC, secs.coerceIn(0, 600)).commit()
 
     fun screenOffMinutes(context: Context): Int = prefs(context).getInt(KEY_SCREEN_OFF_MIN, 10).coerceIn(0, 120)
+
+    fun screenOrientation(context: Context): ScreenOrientationMode {
+        val raw = prefs(context).getString(KEY_SCREEN_ORIENTATION, ScreenOrientationMode.AUTO_LANDSCAPE.name)
+        return ScreenOrientationMode.entries.firstOrNull { it.name == raw }
+            ?: ScreenOrientationMode.AUTO_LANDSCAPE
+    }
+
+    fun setScreenOrientation(context: Context, mode: ScreenOrientationMode) {
+        prefs(context).edit().putString(KEY_SCREEN_ORIENTATION, mode.name).commit()
+    }
     fun setScreenOffMinutes(context: Context, mins: Int) =
         prefs(context).edit().putInt(KEY_SCREEN_OFF_MIN, mins.coerceIn(0, 120)).commit()
 

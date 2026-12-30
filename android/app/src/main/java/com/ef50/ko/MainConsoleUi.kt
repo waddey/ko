@@ -273,6 +273,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
         onReorderPlatforms = { onChanged -> showReorderPlatformsDialog(onChanged) },
         onEmulationPrefsChanged = { syncNativeUserPrefs() },
         onScreenTimersChanged = { rescheduleIdleScreenTimers() },
+        onOrientationChanged = { applyScreenOrientation() },
         onRequestImmersive = { immersive() },
         onSleepTimerChanged = { rescheduleSleepTimer() },
         activeSleepLabel = { currentSleepRemainingLabel() },
