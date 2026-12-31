@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://waddey.github.io/ko/sitemap.xml

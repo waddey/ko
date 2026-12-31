@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://waddey.github.io/ko/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://waddey.github.io/ko/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://waddey.github.io/ko/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://waddey.github.io/ko/?lang=es" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://waddey.github.io/ko/?lang=fr" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://waddey.github.io/ko/?lang=de" />
+    <xhtml:link rel="alternate" hreflang="pt" href="https://waddey.github.io/ko/?lang=pt" />
+    <xhtml:link rel="alternate" hreflang="it" href="https://waddey.github.io/ko/?lang=it" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://waddey.github.io/ko/?lang=ja" />
+    <xhtml:link rel="alternate" hreflang="ko" href="https://waddey.github.io/ko/?lang=ko" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://waddey.github.io/ko/?lang=zh" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://waddey.github.io/ko/?lang=ru" />
+  </url>
+</urlset>
