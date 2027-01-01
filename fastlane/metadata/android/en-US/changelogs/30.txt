@@ -1,0 +1,8 @@
+ko. v1.5.2:
+- Fixed START-only exit bug after SELECT + START exit
+- Apps tab Favorites support + Hide from View and Hidden Apps manager
+- Fixed Console UI sounds using Game audio stream
+- Updated bottom bar hint to [L1][R1] Platform
+- Remappable Fast Forward and Rewind hotkeys in Key Mapper
+- Auto Landscape (sensorLandscape) + Screen Orientation picker (v1.5.1)
+- 18 built-in platforms (added Arcade FBNeo, Atari 2600, Sega 32X), 7 themes, and 10 languages (v1.5.0)

@@ -1,26 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-base="" data-static-lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ko. | Lightweight Console Frontend for Android Handhelds</title>
   <meta name="description" content="ko. is a lightweight, pure-Kotlin console frontend for Android 12+ handhelds with 0 FPS idle rendering, 18 built-in classic libretro cores, retail box covers, and full controller support. Compatible with AYANEO, Retroid Pocket, AYN Odin, Anbernic, GammaOS, Android phones, tablets, and telescopic controllers." />
-  <meta name="keywords" content="ko., Android handheld frontend, lightweight retro game launcher, low RAM emulator frontend, pure Kotlin launcher, libretro Android, AYANEO Pocket Air Mini, AYANEO Pocket S, AYANEO Pocket Micro, AYANEO Pocket DMG, Retroid Pocket 5, Retroid Pocket Mini, Retroid Pocket 4 Pro, AYN Odin 2, AYN Odin 2 Mini, Anbernic RG556, Anbernic RG Cube, Anbernic RG406V, Anbernic RG406H, Anbernic RG405M, Logitech G Cloud, Razer Edge, GammaOS, Daijisho alternative, ES-DE alternative, Beacon alternative, GameSir G8, Backbone One, Razer Kishi, 8BitDo, GBA, SNES, NES, Mega Drive, Sega 32X, Arcade FBNeo, Neo Geo, Atari 2600, F-Droid, Obtainium" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="author" content="waddey" />
   <meta name="application-name" content="ko." />
   <link rel="canonical" href="https://waddey.github.io/ko/" />
   <link rel="alternate" hreflang="x-default" href="https://waddey.github.io/ko/" />
   <link rel="alternate" hreflang="en" href="https://waddey.github.io/ko/" />
-  <link rel="alternate" hreflang="es" href="https://waddey.github.io/ko/?lang=es" />
-  <link rel="alternate" hreflang="fr" href="https://waddey.github.io/ko/?lang=fr" />
-  <link rel="alternate" hreflang="de" href="https://waddey.github.io/ko/?lang=de" />
-  <link rel="alternate" hreflang="pt" href="https://waddey.github.io/ko/?lang=pt" />
-  <link rel="alternate" hreflang="it" href="https://waddey.github.io/ko/?lang=it" />
-  <link rel="alternate" hreflang="ja" href="https://waddey.github.io/ko/?lang=ja" />
-  <link rel="alternate" hreflang="ko" href="https://waddey.github.io/ko/?lang=ko" />
-  <link rel="alternate" hreflang="zh" href="https://waddey.github.io/ko/?lang=zh" />
-  <link rel="alternate" hreflang="ru" href="https://waddey.github.io/ko/?lang=ru" />
+  <link rel="alternate" hreflang="es" href="https://waddey.github.io/ko/es/" />
+  <link rel="alternate" hreflang="fr" href="https://waddey.github.io/ko/fr/" />
+  <link rel="alternate" hreflang="de" href="https://waddey.github.io/ko/de/" />
+  <link rel="alternate" hreflang="pt" href="https://waddey.github.io/ko/pt/" />
+  <link rel="alternate" hreflang="it" href="https://waddey.github.io/ko/it/" />
+  <link rel="alternate" hreflang="ja" href="https://waddey.github.io/ko/ja/" />
+  <link rel="alternate" hreflang="ko" href="https://waddey.github.io/ko/ko/" />
+  <link rel="alternate" hreflang="zh" href="https://waddey.github.io/ko/zh/" />
+  <link rel="alternate" hreflang="ru" href="https://waddey.github.io/ko/ru/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ko." />
   <meta property="og:url" content="https://waddey.github.io/ko/" />
@@ -90,8 +89,8 @@
       "Full controller-first navigation, key remapping, and RetroAchievements summary",
       "F-Droid, Droid-ify, Neo Store, and Obtainium one-tap updates"
     ],
-    "description": "Lightweight, pure-Kotlin console frontend for Android 12+ ARM64 handhelds with low RAM usage, 0 FPS idle rendering, 18 built-in classic cores, and full controller navigation. Compatible with AYANEO Pocket, Retroid Pocket, AYN Odin, Anbernic Android handhelds, Logitech G Cloud, Razer Edge, GammaOS, LineageOS, Android phones, tablets, and telescopic controllers.",
-    "keywords": "Android handheld frontend, low RAM emulator launcher, AYANEO Pocket Air Mini, AYANEO Pocket S, Retroid Pocket 5, Retroid Pocket Mini, AYN Odin 2, Anbernic RG556, Anbernic RG Cube, Anbernic RG406V, GammaOS, GameSir G8, Backbone One, Razer Kishi, 8BitDo, Daijisho alternative, ES-DE alternative, libretro Android"
+    "description": "Lightweight, pure-Kotlin console frontend for Android 12+ ARM64 handhelds with low RAM usage, 0 FPS idle rendering, 18 built-in classic cores, and full controller navigation. Compatible with AYANEO Pocket, Retroid Pocket 4/5/Mini/Flip 2, AYN Odin 2, Anbernic Android handhelds, Razer Edge, GammaOS, LineageOS 19+, Android phones, tablets, and telescopic controllers.",
+    "keywords": "Android handheld frontend, low RAM emulator launcher, AYANEO Pocket Air Mini, AYANEO Pocket S, Retroid Pocket 5, Retroid Pocket Mini, Retroid Pocket 4 Pro, AYN Odin 2, Anbernic RG556, Anbernic RG Cube, Anbernic RG406V, GammaOS, LineageOS, GameSir G8, Backbone One, Razer Kishi, 8BitDo, Daijisho alternative, ES-DE alternative, libretro Android"
   }
   </script>
   <script type="application/ld+json">
@@ -1541,6 +1540,12 @@
       font-size: 12.5px;
       line-height: 1.6;
     }
+    .compat-rom-note {
+      grid-column: 1 / -1;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .compat-rom-note h4 { color: #fbbf24; }
     .compat-more {
       margin: 12px 0 0;
       padding-top: 12px;
@@ -1642,7 +1647,7 @@
           <span id="hero-download-label">Download APK (v1.5.2)</span>
         </a>
         <a class="btn btn-secondary" href="fdroidrepos://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1">F-Droid / Droid-ify</a>
-        <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252015%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D">Obtainium</a>
+        <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252018%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D">Obtainium</a>
         <a class="btn btn-secondary" href="https://github.com/waddey/ko/releases" data-i18n="hero_releases">Releases</a>
       </div>
       <div class="cta-meta" data-i18n-html="hero_meta">GPL-3.0 open source · ~102.3 MB APK (18 built-in cores) · Switch Stable/Beta in Settings &rarr; System &rarr; Update Channel</div>
@@ -2080,7 +2085,7 @@
 
   <footer>
     <div class="wrap">
-      <section class="compat-card glass-card" aria-label="Compatible Android devices and controllers">
+      <section id="devices" class="compat-card glass-card" aria-label="Compatible Android devices and controllers">
         <h3 data-i18n="compat_title">Compatible Android Handhelds, Phones &amp; Controllers</h3>
         <p class="compat-intro" data-i18n="compat_intro">ko. runs on any Android 12+ (API 31+) ARM64 device with automatic low-RAM tiering (2 GB to 16 GB+), landscape and reverse-landscape orientation support, and built-in Xbox, Nintendo, PlayStation, and generic controller profiles.</p>
         <div class="compat-grid">
@@ -2090,11 +2095,11 @@
           </div>
           <div class="compat-group">
             <h4 data-i18n="compat_cat_retroid">Retroid Pocket</h4>
-            <p class="compat-list">Retroid Pocket 5, Retroid Pocket Mini, Retroid Pocket Flip 2, Retroid Pocket 4, Retroid Pocket 4 Pro, Retroid Pocket 3+, Retroid Pocket 2S</p>
+            <p class="compat-list">Retroid Pocket 5, Retroid Pocket Mini, Retroid Pocket Flip 2, Retroid Pocket 4, Retroid Pocket 4 Pro</p>
           </div>
           <div class="compat-group">
             <h4 data-i18n="compat_cat_ayn">AYN Odin</h4>
-            <p class="compat-list">AYN Odin 2, AYN Odin 2 Mini, AYN Odin 2 Portal, AYN Odin Lite, AYN Odin Pro</p>
+            <p class="compat-list">AYN Odin 2, AYN Odin 2 Mini, AYN Odin 2 Portal</p>
           </div>
           <div class="compat-group">
             <h4 data-i18n="compat_cat_anbernic">Anbernic Android</h4>
@@ -2102,11 +2107,15 @@
           </div>
           <div class="compat-group">
             <h4 data-i18n="compat_cat_other">Other Android Handhelds &amp; Custom ROMs</h4>
-            <p class="compat-list">Logitech G Cloud, Razer Edge, Abxylute, GPD XP+, Powkiddy X28, KT-R1, ZPG A1 Unicorn, MANGMI, Trimui / Android ARM64 builds, GammaOS, GammaOS Next, GammaOS Core, LineageOS</p>
+            <p class="compat-list">Razer Edge, Abxylute, KT-R1, ZPG A1 Unicorn, MANGMI, GammaOS, GammaOS Next, GammaOS Core, LineageOS 19+</p>
           </div>
           <div class="compat-group">
             <h4 data-i18n="compat_cat_phones">Android Phones, Tablets &amp; Controllers</h4>
             <p class="compat-list">Samsung Galaxy (Snapdragon / Exynos), Google Pixel, OnePlus, Xiaomi &amp; POCO, RedMagic, ASUS ROG Phone, Lenovo Legion Tab / Y700, Backbone One, GameSir G8 Galileo, GameSir G8+, GameSir X2s / X3 Pro, Razer Kishi V2 &amp; Ultra, EasySMX M15, 8BitDo Pro 2 / Ultimate / SN30 Pro, Xbox Wireless &amp; DualSense</p>
+          </div>
+          <div class="compat-group compat-rom-note">
+            <h4 data-i18n="compat_cat_customrom">Needs a Custom Android 12+ ROM (LineageOS 19+ / GammaOS)</h4>
+            <p class="compat-list" data-i18n="compat_list_customrom">Retroid Pocket 3+, Retroid Pocket 2S, AYN Odin Pro, AYN Odin Lite, Logitech G Cloud, GPD XP+, Powkiddy X28 (shipped with Android 10 or 11 stock firmware; ko. requires Android 12+ / API 31+)</p>
           </div>
         </div>
         <p class="compat-more" data-i18n-html="compat_more"><strong>...and a lot more!</strong> Works on virtually any Android 12+ (API 31+) ARM64 handheld, gaming phone, tablet, Android TV box, custom ROM (GammaOS, GammaOS Next, LineageOS), or USB-C / Bluetooth telescopic controller, including low-RAM 2 GB and 3 GB devices and reverse-landscape controller grips.</p>
@@ -2115,7 +2124,7 @@
         <h3 data-i18n="legal_title">Disclaimer, Trademarks &amp; Copyright Notice</h3>
         <p data-i18n-html="legal_p1"><strong>No Games or BIOS Included:</strong> <strong>ko.</strong> is strictly an open-source library frontend and emulation host interface for Android handhelds. It organizes, browses, and launches user-provided files using open-source libretro cores. It <strong>does not include, bundle, host, link to, or distribute</strong> any games, ROMs, system BIOS files, or copyrighted firmware. You must supply your own legally obtained backups or homebrew software.</p>
         <p data-i18n-html="legal_p2"><strong>Showcase Imagery &amp; Cover Art:</strong> All game titles, box art, and cover images visible in the screenshots on this page are used strictly for illustrative, non-commercial purposes to demonstrate the <strong>ko.</strong> user interface, layout, and card scaling. Cover artwork is not bundled inside the APK and is optionally fetched on demand from third-party community catalogs (Libretro Thumbnails).</p>
-        <p data-i18n-html="legal_p3"><strong>Trademarks &amp; Copyrights:</strong> All game titles, character artwork, logos, system/platform names, controller names, and brand names shown or referenced (including Nintendo&reg;, Game Boy&reg;, Game Boy Color&reg;, Game Boy Advance&reg;, NES&reg;, SNES&reg;, Sega&reg;, Mega Drive&reg;, Sega 32X&reg;, Master System&reg;, Game Gear&reg;, PC Engine&reg;, Neo Geo&reg;, WonderSwan&reg;, Atari 2600&reg;, Atari Lynx&reg;, Pok&eacute;mon&reg;, PlayStation&reg;, Xbox&reg;, and Android&trade;) are trademarks, registered trademarks, or copyrights of their respective owners.</p>
+        <p data-i18n-html="legal_p3"><strong>Trademarks &amp; Copyrights:</strong> All game titles, character artwork, logos, system/platform names, handheld, phone, tablet, and controller/accessory brand names shown or referenced (including Nintendo&reg;, Game Boy&reg;, Game Boy Color&reg;, Game Boy Advance&reg;, NES&reg;, SNES&reg;, Sega&reg;, Mega Drive&reg;, Sega 32X&reg;, Master System&reg;, Game Gear&reg;, PC Engine&reg;, Neo Geo&reg;, WonderSwan&reg;, Atari 2600&reg;, Atari Lynx&reg;, Pok&eacute;mon&reg;, PlayStation&reg;, DualSense&reg;, Xbox&reg;, Android&trade;, Google Pixel&trade;, AYANEO, Retroid, AYN, Anbernic, Logitech, Razer, GameSir, Backbone, 8BitDo, EasySMX, Samsung, OnePlus, Xiaomi, RedMagic, ASUS ROG, and Lenovo) are trademarks, registered trademarks, or copyrights of their respective owners.</p>
         <p data-i18n-html="legal_p4"><strong>No Affiliation &amp; Takedown Contact:</strong> <strong>ko.</strong> is an independent, non-commercial, open-source project provided &ldquo;as is&rdquo; without warranty of any kind (GPL-3.0-or-later) and is not affiliated with, sponsored by, or endorsed by any hardware manufacturer, game publisher, or rights holder. If you are a rights holder and would like any showcase image or reference removed or updated, please open an issue on <a href="https://github.com/waddey/ko/issues">GitHub Issues</a> for prompt removal.</p>
       </div>
       <span data-i18n-html="footer_meta">Built by <strong>waddey</strong> · Licensed under GPL-3.0-or-later · <a href="https://github.com/waddey/ko">Source</a> · <a href="https://github.com/waddey/ko/releases">Releases</a> · <a href="https://github.com/waddey/ko/issues">Issues</a></span><br />
@@ -2123,16 +2132,71 @@
     </div>
   </footer>
 
-  <script src="locales.js"></script>
   <script>
     const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // 0. Locale controller (10 app languages + auto/system default with EN fallback)
-    const KO_LOCALES = Array.isArray(window.KO_LOCALES) ? window.KO_LOCALES : [{ code: 'en', label: 'English' }];
-    const KO_STRINGS = window.KO_STRINGS || {};
+    // 0. Lazy per-language locale controller (0 KB extra fetch on static language match; ~14 KB on switch)
+    const KO_LOCALES = [
+      { code: 'en', label: 'English' },
+      { code: 'es', label: 'Español' },
+      { code: 'fr', label: 'Français' },
+      { code: 'de', label: 'Deutsch' },
+      { code: 'pt', label: 'Português' },
+      { code: 'it', label: 'Italiano' },
+      { code: 'ja', label: '日本語' },
+      { code: 'ko', label: '한국어' },
+      { code: 'zh', label: '中文 (简体)' },
+      { code: 'ru', label: 'Русский' },
+    ];
+    const PAGE_BASE = document.documentElement.dataset.base || '';
+    const PAGE_STATIC_LANG = document.documentElement.dataset.staticLang || 'en';
     const SUPPORTED_LANGS = new Set(KO_LOCALES.map(l => l.code));
-    let currentLangChoice = 'auto';
-    let currentLang = 'en';
+    const KO_STRINGS = {};
+    const KO_LOADING = {};
+    const STATIC_SEED = window.__KO_STATIC_SEED || {
+      meta_title: document.title,
+      meta_desc: (document.querySelector('meta[name="description"]') || {}).content || '',
+      sfx_off: 'SFX: OFF',
+      sfx_on: 'SFX: ON',
+      lang_auto: 'Auto ({code})',
+      hero_badge: 'P1 READY · {ver} · ARM64',
+      hero_dl: 'Download APK ({ver})',
+      cta_beta: 'Try {ver}',
+      hud_play_game: '▶ PLAY MINI-GAME',
+      hud_exit_game: '■ EXIT GAME',
+      crt_off: 'CRT: OFF',
+      crt_on: 'CRT: ON',
+      game_cap: 'ko. HOP: Press Space, Up, A button, or tap the screen to jump over carts and grab ice-blue coins!',
+      game_over: 'GAME OVER',
+      game_retry: 'PRESS A / SPACE TO RETRY',
+      konami_toast: '★ 30 LIVES UNLOCKED ★',
+      copy_btn: 'Copy',
+      copied_btn: 'Copied',
+      chart_pss_ko_meta: '22.5 MB native heap, 0 KB GLES, 0 FPS idle',
+      chart_pss_native_meta: '240-320 MB typical, external emulators needed',
+      chart_pss_glqt_meta: '360-460 MB typical, active GLES surface',
+      chart_pss_baseline_meta: '550.8 MB native heap, continuous GLES scene',
+      chart_heap_ko_meta: '0 KB GLES idle, 12 MB RGB_565 thumbnail cache',
+      chart_heap_native_meta: '0-30 MB GLES cache, image loader pools',
+      chart_heap_glqt_meta: 'Active GLES context and texture atlases',
+      chart_heap_baseline_meta: '550.8 MB native heap, continuous GLES FBOs',
+    };
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      if (!(el.dataset.i18n in STATIC_SEED)) STATIC_SEED[el.dataset.i18n] = el.textContent;
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      if (!(el.dataset.i18nHtml in STATIC_SEED)) STATIC_SEED[el.dataset.i18nHtml] = el.innerHTML;
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+      if (!(el.dataset.i18nPlaceholder in STATIC_SEED)) STATIC_SEED[el.dataset.i18nPlaceholder] = el.getAttribute('placeholder') || '';
+    });
+    document.querySelectorAll('#screenshots .tab[data-cap-key]').forEach(el => {
+      if (!(el.dataset.capKey in STATIC_SEED)) STATIC_SEED[el.dataset.capKey] = el.dataset.cap || '';
+    });
+    KO_STRINGS[PAGE_STATIC_LANG] = STATIC_SEED;
+
+    let currentLangChoice = PAGE_STATIC_LANG === 'en' ? 'auto' : PAGE_STATIC_LANG;
+    let currentLang = PAGE_STATIC_LANG;
     let activeChartKey = 'pss';
     let latestStableTag = 'v1.5.2';
     let latestBetaTag = '';
@@ -2146,9 +2210,25 @@
       }
       return 'en';
     }
+    function loadLocaleJson(lang) {
+      if (KO_STRINGS[lang]) return Promise.resolve(KO_STRINGS[lang]);
+      if (KO_LOADING[lang]) return KO_LOADING[lang];
+      KO_LOADING[lang] = fetch(`${PAGE_BASE}locales/${lang}.json`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data) KO_STRINGS[lang] = data;
+          delete KO_LOADING[lang];
+          return KO_STRINGS[lang] || STATIC_SEED;
+        })
+        .catch(() => {
+          delete KO_LOADING[lang];
+          return STATIC_SEED;
+        });
+      return KO_LOADING[lang];
+    }
     function t(key, vars) {
-      const table = KO_STRINGS[currentLang] || KO_STRINGS.en || {};
-      let str = table[key] !== undefined ? table[key] : ((KO_STRINGS.en && KO_STRINGS.en[key]) || key);
+      const table = KO_STRINGS[currentLang] || STATIC_SEED;
+      let str = table[key] !== undefined ? table[key] : (STATIC_SEED[key] !== undefined ? STATIC_SEED[key] : key);
       if (vars) {
         for (const [k, v] of Object.entries(vars)) str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), v);
       }
@@ -2803,16 +2883,15 @@
       });
     });
 
-    function applyLocale(choice, persist) {
-      currentLangChoice = (choice && (choice === 'auto' || SUPPORTED_LANGS.has(choice))) ? choice : 'auto';
-      currentLang = resolveLocale(currentLangChoice);
-      if (persist) {
-        try { localStorage.setItem('ko_site_lang', currentLangChoice); } catch (_) {}
-      }
+    function renderAppliedLocale() {
       document.documentElement.lang = currentLang;
       document.title = t('meta_title');
       const desc = document.querySelector('meta[name="description"]');
       if (desc) desc.setAttribute('content', t('meta_desc'));
+      const canon = document.querySelector('link[rel="canonical"]');
+      if (canon) {
+        canon.setAttribute('href', currentLang === 'en' ? 'https://waddey.github.io/ko/' : `https://waddey.github.io/ko/${currentLang}/`);
+      }
       if (langSelect) {
         const sysLang = resolveLocale('auto');
         if (langSelect.options[0]) {
@@ -2844,11 +2923,28 @@
       applyVersionStrings();
     }
 
-    let initialLang = 'auto';
+    function applyLocale(choice, persist) {
+      currentLangChoice = (choice && (choice === 'auto' || SUPPORTED_LANGS.has(choice))) ? choice : 'auto';
+      const targetLang = resolveLocale(currentLangChoice);
+      if (persist) {
+        try { localStorage.setItem('ko_site_lang', currentLangChoice); } catch (_) {}
+      }
+      if (KO_STRINGS[targetLang]) {
+        currentLang = targetLang;
+        renderAppliedLocale();
+      } else {
+        loadLocaleJson(targetLang).then(() => {
+          currentLang = targetLang;
+          renderAppliedLocale();
+        });
+      }
+    }
+
+    let initialLang = PAGE_STATIC_LANG === 'en' ? 'auto' : PAGE_STATIC_LANG;
     try {
       const q = new URLSearchParams(window.location.search).get('lang');
       if (q && (q === 'auto' || SUPPORTED_LANGS.has(q.toLowerCase()))) initialLang = q.toLowerCase();
-      else {
+      else if (PAGE_STATIC_LANG === 'en') {
         const saved = localStorage.getItem('ko_site_lang');
         if (saved && (saved === 'auto' || SUPPORTED_LANGS.has(saved))) initialLang = saved;
       }

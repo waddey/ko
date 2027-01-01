@@ -1,20 +1,19 @@
-ko. is a lightweight, pure-Kotlin console frontend for Android handhelds, built for low RAM use, low CPU overhead, and zero idle battery drain.
+ko. is a lightweight, pure-Kotlin console frontend for Android 12+ handhelds, built for low RAM use, low CPU overhead, and zero idle battery drain.
 
 While you browse your library, search, or change settings, OpenGL ES stays completely off (0 KB GLES, 0 FPS idle). The native graphics pipeline wakes only when you launch a game and shuts back down on exit. On a 3 GB handheld with ~3,500 games, ko. idles around 123 MB total PSS (22.5 MB native heap).
 
 Key Features:
-* 15 built-in classic platforms via libretro cores: Game Boy, Game Boy Color, Game Boy Advance, NES, SNES, Mega Drive, Master System, Game Gear, PC Engine, Neo Geo, Neo Geo Pocket, WonderSwan, Atari Lynx, Pokemon mini, and PICO-8.
-* Android Apps tab to launch installed games and apps from one place.
+* 18 built-in classic platforms via libretro cores: Game Boy, Game Boy Color, Game Boy Advance, NES, SNES, Mega Drive, Sega 32X, Master System, Game Gear, PC Engine, Neo Geo, Arcade (FinalBurn Neo), Neo Geo Pocket, WonderSwan, Atari 2600, Atari Lynx, Pokemon mini, and PICO-8.
+* Android Apps tab with Favorites, star badges, Hide from View, and a Hidden Apps manager.
 * Retail Box Covers (via Libretro Thumbnails) and Cartridge Labels mode, with per-platform card height scaling.
-* 5 themes: Dark, AMOLED Black, Light, Retro (warm cream and burgundy), and Playful (indigo, gold, and pink), plus 6 accent colors and 85% to 130% UI scaling.
-* 100% controller navigation with Xbox, Nintendo, and PlayStation glyph profiles, A/B swap, per-console key remapping, and configurable extra/quick keys.
-* Clean Game Titles toggle, multi-slot save states (Slots 1-4) with thumbnails, in-game pause menu brightness and audio mute, and per-platform shader, bezel, and frame blending presets.
-* Custom local cover art picker, Surprise Me random game picker, Continue Last Game quick button (or startup auto-launch), and RetroAchievements progress summary on game sheets.
-* Recents and All Games tab toggles, Remove from Recents, create/rename/delete custom collections, reorder platform tabs, search history chips with scope filter, playtime tracking, and R2 quick letter jump.
-* Search in both games and Settings (L2/SELECT) across all 7 Settings categories, plus optional synthesized UI sounds (off by default).
+* 7 themes: Dark, AMOLED Black, Light, Retro, Playful, Mono, and Terminal, plus 10 UI languages, 6 accent colors, Screen Orientation selector (Auto Landscape, Landscape, Reverse Landscape, Follow System), and 85% to 130% UI scaling.
+* 100% controller navigation with Xbox, Nintendo, and PlayStation glyph profiles, A/B swap, per-console key remapping, and remappable Fast Forward / Rewind hotkeys.
+* Clean Game Titles toggle, multi-slot save states (Slots 1-4) with thumbnails, live in-game Pause Menu shader/frame/screen-size preview, active cheat counter badge, and on-demand cheat downloads.
+* Custom local cover art picker, Surprise Me random game picker, Continue Last Game quick button, and RetroAchievements progress summary on game sheets.
+* Recents and All Games tab toggles, Remove from Recents, create/rename/delete custom collections, reorder platform tabs, search history chips with scope filter, playtime tracking, and L2/R2 A-Z letter jumping.
+* Search in both games and Settings (L2/SELECT) across all 7 Settings categories, Screen Dim / Screen Off idle timers, and optional synthesized Console UI sounds.
 * Kid-Safe Mode (hold START for 1.5 s to open Settings) and 15 to 90 minute Sleep Timer.
-* Single-ZIP backup and restore (saves, config, keybinds, hidden platforms, collections, playtime, and settings), duplicate ROM cleaner, and in-app GitHub updates (Stable / Beta) with Obtainium support.
-* In-app GitHub issue submission with optional non-personal device diagnostics.
+* Single-ZIP backup and restore (saves, config, keybinds, hidden platforms, collections, playtime, and settings), duplicate ROM cleaner, and in-app GitHub updates (Stable / Beta) with Obtainium and F-Droid repo support.
 
 Disclaimer:
 ko. is strictly an open-source library frontend and emulation host interface. It does not include, bundle, host, or distribute any games, ROMs, BIOS files, or copyrighted firmware. Users must provide their own legally obtained backups or homebrew software.
