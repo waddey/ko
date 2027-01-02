@@ -158,3 +158,25 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Notify IndexNow
+        run: |
+          curl -fsS -X POST "https://api.indexnow.org/IndexNow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{
+              "host": "kolauncher.com",
+              "key": "15db17981831482699fa614fca87106f",
+              "keyLocation": "https://kolauncher.com/15db17981831482699fa614fca87106f.txt",
+              "urlList": [
+                "https://kolauncher.com/",
+                "https://kolauncher.com/es/",
+                "https://kolauncher.com/fr/",
+                "https://kolauncher.com/de/",
+                "https://kolauncher.com/pt/",
+                "https://kolauncher.com/it/",
+                "https://kolauncher.com/ja/",
+                "https://kolauncher.com/ko/",
+                "https://kolauncher.com/zh/",
+                "https://kolauncher.com/ru/"
+              ]
+            }' || true
