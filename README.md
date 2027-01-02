@@ -1,8 +1,8 @@
 <p align="center"><img src=".github/resources/ko-32x-retro.png" alt="ko. Sega 32X in Retro Theme (1280×960)" width="100%"></p>
 
-# ko.
+# ko. Launcher (`ko.`)
 
-**A lightweight, pure-Kotlin console frontend for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 18 classic platforms.**
+**A lightweight, pure-Kotlin console frontend and retro game launcher for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 18 classic platforms.**
 
 [![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.5.2-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.5.2/ko-1.5.2-arm64.apk)
 [![Add to F-Droid / Droid-ify / Neo Store](https://img.shields.io/badge/F--Droid_Repo-Droid--ify_%7C_Neo_Store-1976D2?style=for-the-badge&logo=f-droid&logoColor=white)](https://fdroid.link/#https://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1)
