@@ -62,7 +62,7 @@ jobs:
           python3 - <<'PY'
           import os, json
           cfg = "\n".join([
-              'repo_url: "https://waddey.github.io/ko/fdroid/repo"',
+              'repo_url: "https://kolauncher.com/fdroid/repo"',
               'repo_name: "ko. F-Droid Repo"',
               'repo_icon: "icon.png"',
               'repo_description: "Official repository for ko., a lightweight pure-Kotlin console frontend for Android handhelds with 18 built-in classic cores."',
@@ -89,7 +89,7 @@ jobs:
           License: GPL-3.0-or-later
           AuthorName: waddey
           Name: ko. Launcher
-          WebSite: https://waddey.github.io/ko/
+          WebSite: https://kolauncher.com/
           SourceCode: https://github.com/waddey/ko
           IssueTracker: https://github.com/waddey/ko/issues
           Changelog: https://github.com/waddey/ko/blob/main/CHANGELOG.md
@@ -140,11 +140,11 @@ jobs:
           <html lang="en">
           <head>
             <meta charset="utf-8" />
-            <meta http-equiv="refresh" content="0; url=https://waddey.github.io/ko/#fdroid" />
+            <meta http-equiv="refresh" content="0; url=https://kolauncher.com/#fdroid" />
             <title>ko. F-Droid Repo</title>
           </head>
           <body>
-            <p>Redirecting to <a href="https://waddey.github.io/ko/#fdroid">ko. F-Droid repository setup</a>...</p>
+            <p>Redirecting to <a href="https://kolauncher.com/#fdroid">ko. F-Droid repository setup</a>...</p>
           </body>
           </html>
           HTML

@@ -67,9 +67,9 @@ function syncVersionInHtml(html, ver) {
 }
 
 function buildSitemapXml() {
-  const pageUrl = code => (code === 'en' ? 'https://waddey.github.io/ko/' : `https://waddey.github.io/ko/${code}/`);
+  const pageUrl = code => (code === 'en' ? 'https://kolauncher.com/' : `https://kolauncher.com/${code}/`);
   const alternates = [
-    `    <xhtml:link rel="alternate" hreflang="x-default" href="https://waddey.github.io/ko/" />`,
+    `    <xhtml:link rel="alternate" hreflang="x-default" href="https://kolauncher.com/" />`,
     ...LANGS.map(c => `    <xhtml:link rel="alternate" hreflang="${c}" href="${pageUrl(c)}" />`),
   ].join('\n');
 
@@ -87,7 +87,7 @@ function buildSitemapXml() {
 
 function renderLocalizedHtml(baseHtml, lang, dict, cleanVer) {
   const vTag = `v${cleanVer}`;
-  const pageUrl = `https://waddey.github.io/ko/${lang}/`;
+  const pageUrl = `https://kolauncher.com/${lang}/`;
   let out = baseHtml;
 
   // 1. Root <html> attributes
@@ -100,8 +100,8 @@ function renderLocalizedHtml(baseHtml, lang, dict, cleanVer) {
   out = out
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(dict.meta_title)}</title>`)
     .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escAttr(dict.meta_desc)}" />`)
-    .replace(/<link rel="canonical" href="https:\/\/waddey\.github\.io\/ko\/" \/>/, `<link rel="canonical" href="${pageUrl}" />`)
-    .replace(/<meta property="og:url" content="https:\/\/waddey\.github\.io\/ko\/" \/>/, `<meta property="og:url" content="${pageUrl}" />`)
+    .replace(/<link rel="canonical" href="https:\/\/kolauncher\.com\/" \/>/, `<link rel="canonical" href="${pageUrl}" />`)
+    .replace(/<meta property="og:url" content="https:\/\/kolauncher\.com\/" \/>/, `<meta property="og:url" content="${pageUrl}" />`)
     .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escAttr(dict.meta_title)}" />`)
     .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escAttr(dict.meta_desc)}" />`)
     .replace(/<meta property="og:locale" content="en_US" \/>/, `<meta property="og:locale" content="${OG_LOCALE[lang]}" />`)

@@ -5,9 +5,9 @@
 **A lightweight, pure-Kotlin console frontend and retro game launcher for Android handhelds (`com.ef50.ko`). Built for low RAM use, low CPU overhead, and zero idle battery drain, with built-in libretro cores for 18 classic platforms.**
 
 [![Download APK](https://img.shields.io/badge/%E2%AC%87_Download_APK-v1.5.2-22C55E?style=for-the-badge&logo=android&logoColor=white)](https://github.com/waddey/ko/releases/download/v1.5.2/ko-1.5.2-arm64.apk)
-[![Add to F-Droid / Droid-ify / Neo Store](https://img.shields.io/badge/F--Droid_Repo-Droid--ify_%7C_Neo_Store-1976D2?style=for-the-badge&logo=f-droid&logoColor=white)](https://fdroid.link/#https://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1)
+[![Add to F-Droid / Droid-ify / Neo Store](https://img.shields.io/badge/F--Droid_Repo-Droid--ify_%7C_Neo_Store-1976D2?style=for-the-badge&logo=f-droid&logoColor=white)](https://fdroid.link/#https://kolauncher.com/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1)
 [![Add to Obtainium](https://img.shields.io/badge/Add_to-Obtainium-8B5CF6?style=for-the-badge&logo=android&logoColor=white)](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.ef50.ko%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252Fwaddey%252Fko%2522%252C%2522author%2522%253A%2522waddey%2522%252C%2522name%2522%253A%2522ko.%2522%252C%2522preferredApkIndex%2522%253A0%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522includePrereleases%255C%2522%253Afalse%252C%255C%2522fallbackToOlderReleases%255C%2522%253Atrue%252C%255C%2522filterReleaseTitlesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522filterReleaseNotesByRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522verifyLatestTag%255C%2522%253Afalse%252C%255C%2522sortMethodChoice%255C%2522%253A%255C%2522date%255C%2522%252C%255C%2522useLatestAssetDateAsReleaseDate%255C%2522%253Afalse%252C%255C%2522releaseTitleAsVersion%255C%2522%253Afalse%252C%255C%2522trackOnly%255C%2522%253Afalse%252C%255C%2522versionExtractionRegEx%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522matchGroupToUse%255C%2522%253A%255C%2522%255C%2522%252C%255C%2522versionDetection%255C%2522%253Atrue%252C%255C%2522releaseDateAsVersion%255C%2522%253Afalse%252C%255C%2522useVersionCodeAsOSVersion%255C%2522%253Afalse%252C%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522ko-.*-arm64%255C%255C%255C%255C.apk%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%252C%255C%2522autoApkFilterByArch%255C%2522%253Atrue%252C%255C%2522appName%255C%2522%253A%255C%2522ko.%255C%2522%252C%255C%2522appAuthor%255C%2522%253A%255C%2522waddey%255C%2522%252C%255C%2522shizukuPretendToBeGooglePlay%255C%2522%253Afalse%252C%255C%2522allowInsecure%255C%2522%253Afalse%252C%255C%2522exemptFromBackgroundUpdates%255C%2522%253Afalse%252C%255C%2522skipUpdateNotifications%255C%2522%253Afalse%252C%255C%2522about%255C%2522%253A%255C%2522Lightweight%2520pure-Kotlin%2520console%2520frontend%2520for%2520Android%2520handhelds%2520with%252018%2520built-in%2520classic%2520cores.%255C%2522%252C%255C%2522refreshBeforeDownload%255C%2522%253Afalse%252C%255C%2522includeZips%255C%2522%253Afalse%252C%255C%2522zippedApkFilterRegEx%255C%2522%253A%255C%2522%255C%2522%257D%2522%257D)
-[![Project Page](https://img.shields.io/badge/Website-waddey.github.io%2Fko-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://waddey.github.io/ko/)
+[![Project Page](https://img.shields.io/badge/Website-kolauncher.com-38BDF8?style=for-the-badge&logo=googlechrome&logoColor=white)](https://kolauncher.com/)
 [![All Releases](https://img.shields.io/badge/All_Releases-GitHub-161920?style=for-the-badge&logo=github&logoColor=white)](https://github.com/waddey/ko/releases)
 
 ---
@@ -119,15 +119,15 @@ Most Android console frontends keep an OpenGL scene running in the background, u
 > **Arcade (FBNeo) Tip:** Use FBNeo v1.0.0.3 Non-Merged romsets with MAME shortnames (e.g., `sf2.zip`) and any required BIOS zips (`neogeo.zip`, `qsound_hle.zip`, `pgm.zip`), then run Refresh Library. You can switch between **Stable** and **Beta** anytime in **Settings -> System -> Update Channel**.
 
 > **System Requirements:** Android 12+ (`minSdk 31`), `arm64-v8a`, OpenGL ES 2.0+. Future updates install from **Settings → System → Check for Updates**, via **Obtainium** (`https://github.com/waddey/ko`, config: [`docs/obtainium-ko.json`](docs/obtainium-ko.json)), or via the official **F-Droid / Droid-ify / Neo Store** repository:
-> - **Repo URL:** `https://waddey.github.io/ko/fdroid/repo`
+> - **Repo URL:** `https://kolauncher.com/fdroid/repo`
 > - **Fingerprint:** `FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1`
-> - **One-tap add:** [`fdroid.link`](https://fdroid.link/#https://waddey.github.io/ko/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1)
+> - **One-tap add:** [`fdroid.link`](https://fdroid.link/#https://kolauncher.com/fdroid/repo?fingerprint=FE1AEB96DD669392777C7BA7ACC6A564623F85D452F5B6A14D0A6690B3EE0AD1)
 
 ---
 
 ## Compatible Devices
 
-Runs on any **Android 12+ (`API 31+`) ARM64** handheld, gaming phone, tablet, or Android TV box with automatic low-RAM tiering (`2 GB` to `16 GB+`) and landscape / reverse-landscape controller support (full list at [**waddey.github.io/ko/#devices**](https://waddey.github.io/ko/#devices)):
+Runs on any **Android 12+ (`API 31+`) ARM64** handheld, gaming phone, tablet, or Android TV box with automatic low-RAM tiering (`2 GB` to `16 GB+`) and landscape / reverse-landscape controller support (full list at [**kolauncher.com/#devices**](https://kolauncher.com/#devices)):
 
 - **AYANEO:** Pocket Air Mini, Pocket Air, Pocket S, Pocket Micro, Pocket Micro Classic, Pocket DMG, Pocket EVO, Pocket ACE
 - **Retroid:** Retroid Pocket 5, Retroid Pocket Mini, Retroid Pocket Flip 2, Retroid Pocket 4, Retroid Pocket 4 Pro
