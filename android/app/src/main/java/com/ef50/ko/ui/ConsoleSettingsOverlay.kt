@@ -1,6 +1,8 @@
 package com.ef50.ko.ui
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -1742,7 +1744,22 @@ internal class ConsoleSettingsOverlay(
                 ) {
                     onReportIssue()
                 })
-                rightRows.add(SettingRow("Version", "ko. — Modern Kotlin Console", "v$versionName", ConsoleTheme.inkSecondary, interactive = false))
+                rightRows.add(SettingRow(
+                    title = "Version & Website",
+                    subtitle = "ko. Launcher · kolauncher.com",
+                    value = "v$versionName",
+                    valueColor = ConsoleTheme.accent,
+                ) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://kolauncher.com/")).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                        )
+                    }.onFailure {
+                        note("kolauncher.com")
+                    }
+                })
                 rightRows.add(SettingRow("Credits & Open Source", "Baggio94 · Brandon Kowalski · Markus · Libretro · RA", "VIEW", ConsoleTheme.accent) {
                     onShowCredits()
                 })

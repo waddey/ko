@@ -151,16 +151,18 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                 val dialog = SlotModalDialog(
                     this,
                     "CREDITS & LIBRARIES",
-                    "ko. — Modern Kotlin Console (GPL-3.0-or-later)\n" +
+                    "ko. Launcher (GPL-3.0-or-later)\n" +
+                        "Website: https://kolauncher.com\n" +
+                        "Source: https://github.com/waddey/ko\n" +
                         "Scroll with D-Pad Up / Down\n\n" +
                         "STANDALONE APP\n" +
-                        "• waddey — ko. pure-Kotlin frontend, themes, hardware probe & key mapper\n\n" +
+                        "• waddey · ko. pure-Kotlin frontend, themes, hardware probe & key mapper\n\n" +
                         "UPSTREAM FOUNDATIONS & CREDITS\n" +
-                        "• Baggio94 — slot-for-android (Android native libretro runtime, RA, save sync & tooling)\n" +
-                        "• Brandon Kowalski — Original slot. playshell\n" +
-                        "• Markus (MarkusMaribu) — Original artwork\n\n" +
+                        "• Baggio94 · slot-for-android (Android native libretro runtime, RA, save sync & tooling)\n" +
+                        "• Brandon Kowalski · Original slot. playshell\n" +
+                        "• Markus (MarkusMaribu) · Original artwork\n\n" +
                         "BUILT-IN LIBRETRO CORES\n" +
-                        "• Libretro Team / RetroArch — libretro API\n" +
+                        "• Libretro Team / RetroArch · libretro API\n" +
                         "• mGBA, gpSP, Gambatte, PokeDaisy (GBA / GB / GBC)\n" +
                         "• FCEUmm, Nestopia (NES)\n" +
                         "• Snes9x, bsnes (SNES)\n" +
@@ -172,7 +174,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                         "ANDROID & KOTLIN LIBRARIES\n" +
                         "• Kotlin Standard Library & Android Open Source Project (AOSP)\n" +
                         "• AndroidX Core (androidx.core)\n" +
-                        "• zstd-jni — Zstandard decoder (Meta / Luben Karavelov)\n" +
+                        "• zstd-jni · Zstandard decoder (Meta / Luben Karavelov)\n" +
                         "• JUnit 4 & org.json (JVM testing)\n\n" +
                         "RUST & NATIVE CRATES\n" +
                         "• jni, libc, libloading, gl\n" +
@@ -185,7 +187,7 @@ internal fun MainActivity.mountConsoleUi(frame: FrameLayout) {
                         "• SIL Open Font License (OFL) label fonts & system sans-serif / monospace\n" +
                         "• Custom geometric SVG vector icons & controller glyphs\n" +
                         "• RetroAchievements & rcheevos\n" +
-                        "• Libretro Thumbnails — Official box art catalog\n" +
+                        "• Libretro Thumbnails · Official box art catalog\n" +
                         "• ScreenScraper & RomM integrations",
                 )
                 dialog.addButton("Close") { dialog.dismiss() }
